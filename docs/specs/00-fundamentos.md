@@ -26,7 +26,7 @@ No incluye funcionalidad de negocio, autenticación ni CI/CD.
 | Capa | Elementos |
 |---|---|
 | Domain | Tipo base de entidad, `DomainError` y resultado de operación |
-| Application | `IUnitOfWork`, `ICurrentUser`, paginación |
+| Application | `IUnitOfWork`, `ICurrentUser`, paginación, registro de casos de uso |
 | Infrastructure | `BuenaOndaDbContext`, unidad de trabajo, registro de dependencias |
 | Api | Composición, grupos de endpoints por módulo, errores, OpenAPI, salud |
 
@@ -72,6 +72,8 @@ Decisiones:
 - [ ] Tipo base de entidad en `Domain`, con identificador e igualdad por identidad.
 - [ ] `DomainError` en `Domain`, con código estable (`sales.already_completed`), mensaje y tipo: validación, inexistente, conflicto o regla de negocio.
 - [ ] Resultado de operación en `Domain`: éxito con valor o fallo con un `DomainError`.
+- [ ] Ajuste de `IUnitOfWork`: revertir cuando el resultado es un fallo, salvo que el caso de uso pida confirmarlo de forma explícita.
+- [ ] La API no arranca si falta la cadena de conexión.
 - [ ] Puerto `ICurrentUser` en `Application` (identificador de usuario, rol y si está autenticado). Solo el contrato: la implementación con los claims del JWT se hace en la spec 01.
 - [ ] Paginación en `Application`: solicitud (`page`, por defecto 1; `pageSize`, por defecto 20 y máximo 100; un valor mayor devuelve 400) y respuesta con elementos y total.
 - [ ] Composición de la API y grupos de endpoints por módulo.

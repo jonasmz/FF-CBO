@@ -79,6 +79,7 @@ Decisiones:
 
 ### Etapa 1: Identity, roles y administrador inicial
 
+- [ ] Convención que nombra las claves primarias `<tabla>_pkey`.
 - [ ] Entidades de Identity, mapeo y migración.
 - [ ] Persistencia de claves de protección de datos.
 - [ ] Carga idempotente de roles y administrador desde configuración.

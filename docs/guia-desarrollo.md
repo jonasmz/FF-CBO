@@ -37,6 +37,7 @@ API REST para la operación de un único restaurante: ventas de mesa y directas,
 | Autenticación | JWT Bearer, refresh tokens rotativos, recuperación de contraseña |
 | Persistencia | Entity Framework Core 10 + `Npgsql.EntityFrameworkCore.PostgreSQL` |
 | Base de datos | PostgreSQL 17 |
+| Nombres en la base | `EFCore.NamingConventions` (`snake_case`) |
 | Correo | Puerto propio con adaptador SMTP (MailKit); Mailpit en desarrollo |
 | Pruebas | xUnit, `Microsoft.AspNetCore.Mvc.Testing`, `Testcontainers.PostgreSql` |
 | Entorno local | Compose (Docker o Podman) |
@@ -79,7 +80,7 @@ Dentro de cada proyecto, el código se agrupa por módulo (`Sales/`, `Cash/`, `I
 | Proyecto | Puede referenciar | No puede referenciar |
 |---|---|---|
 | `Domain` | Solo la biblioteca base de .NET | Cualquier paquete o proyecto |
-| `Application` | `Domain` | EF Core, ASP.NET Core, Identity, Npgsql |
+| `Application` | `Domain` y `Microsoft.Extensions.DependencyInjection.Abstractions` (solo para registrar casos de uso) | EF Core, ASP.NET Core, Identity, Npgsql |
 | `Infrastructure` | `Application`, `Domain` | `Api` |
 | `Api` | `Application`, `Infrastructure` (solo para componer) | Acceso directo a `DbContext` desde endpoints |
 
@@ -109,6 +110,8 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 - **Las migraciones de EF Core son la fuente de verdad.** El SQL v1.1 es la referencia que deben reproducir.
 - Cada módulo agrega solo sus tablas. Algunas restricciones de `stock_movements` y `cash_register_entries` se amplían en módulos posteriores.
 - Los nombres de tablas, columnas, restricciones e índices coinciden con el SQL de referencia (`snake_case`).
+- Las claves primarias se nombran `<tabla>_pkey`, como las genera el SQL de referencia.
+- El historial de migraciones conserva el nombre por defecto, `__EFMigrationsHistory`.
 - Lo que Fluent API no exprese (índices sobre `LOWER(...)`, algunas claves foráneas compuestas) se escribe con SQL en la migración.
 - No se editan migraciones ya integradas: se agrega una nueva.
 - Sin triggers, funciones ni procedimientos.
@@ -124,6 +127,7 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 | Se agregan `user_claims`, `role_claims`, `user_logins`, `user_tokens` | Tablas de Identity |
 | Se elimina `password_reset_tokens` | Identity genera tokens firmados sin tabla |
 | Se agrega `data_protection_keys` | Los tokens deben sobrevivir reinicios |
+| El índice único de email pasa de `LOWER(email)` a `normalized_email` | Normalización propia de Identity |
 
 El modelo final tiene 33 tablas, más el historial de migraciones.
 
@@ -145,7 +149,7 @@ El modelo final tiene 33 tablas, más el historial de migraciones.
 | Cantidad vendida | `decimal` | 3 decimales |
 | Stock y recetas | `decimal` | 4 decimales |
 
-Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver supuesto S-01). Las fechas se guardan en UTC; las fechas sin hora se evalúan en la zona horaria del restaurante.
+Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver supuesto S-01). Las fechas se guardan en UTC; las fechas sin hora se evalúan en la zona horaria del restaurante. Los valores de fecha por defecto del SQL se conservan en la base, pero la aplicación asigna siempre la fecha a partir de `TimeProvider`.
 
 ### API
 
@@ -166,6 +170,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 ### Transacciones y concurrencia
 
 - Un caso de uso equivale a una transacción, incluida su auditoría.
+- La transacción se revierte ante una excepción o un resultado de fallo. Un fallo solo se confirma si el caso de uso lo pide de forma explícita (intentos de sesión fallidos, reutilización de tokens).
 - Concurrencia optimista en agregados editables, usando `xmin` como versión.
 - El stock se actualiza de forma atómica, bloqueando ingredientes en orden de `id` para evitar interbloqueos.
 - Toda operación que escriba en una caja bloquea la fila de la sesión y verifica que siga abierta.
