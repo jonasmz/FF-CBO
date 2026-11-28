@@ -6,6 +6,7 @@ namespace BuenaOnda.Application.Identity;
 /// Cuenta de usuario, tal como la administra un ADMIN.
 /// </summary>
 /// <param name="HasPassword">Falso mientras el usuario no la defina con el enlace que recibe.</param>
+/// <param name="EmployeeId">Empleado vinculado, si lo tiene.</param>
 /// <param name="Version">Cambia con cada modificación de la cuenta; evita pisar cambios ajenos.</param>
 public sealed record UserAccount(
     UserId Id,
@@ -13,6 +14,7 @@ public sealed record UserAccount(
     Role Role,
     bool IsActive,
     bool HasPassword,
+    long? EmployeeId,
     DateTimeOffset? LastLoginAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,

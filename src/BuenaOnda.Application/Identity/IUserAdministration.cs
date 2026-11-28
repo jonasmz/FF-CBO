@@ -32,6 +32,15 @@ public interface IUserAdministration
     /// <summary>Si, aparte del indicado, hay un ADMIN activo que pueda iniciar sesión.</summary>
     Task<bool> HasOtherActiveAdminAsync(UserId id, CancellationToken cancellationToken = default);
 
+    /// <summary>Si algún usuario está vinculado con el empleado.</summary>
+    Task<bool> IsEmployeeLinkedAsync(long employeeId, CancellationToken cancellationToken = default);
+
+    /// <summary>Vincula la cuenta con el empleado, o la desvincula si es <c>null</c>.</summary>
+    Task<UserAccount> SetEmployeeAsync(
+        UserId id,
+        long? employeeId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Crea una cuenta activa y sin contraseña.</summary>
     Task<Result<UserAccount>> CreateAsync(
         string email,

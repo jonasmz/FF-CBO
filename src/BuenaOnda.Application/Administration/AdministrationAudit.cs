@@ -15,6 +15,8 @@ public static class AdministrationAudit
     public const string EmployeeCreated = "employees.created";
     public const string EmployeeUpdated = "employees.updated";
     public const string EmployeeDeactivated = "employees.deactivated";
+    public const string UserEmployeeLinked = "users.employee_linked";
+    public const string UserEmployeeUnlinked = "users.employee_unlinked";
 
     /// <summary>Datos auditables de la configuración.</summary>
     internal static Dictionary<string, object?> Values(RestaurantSettings settings) => new()

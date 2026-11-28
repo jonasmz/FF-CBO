@@ -40,6 +40,14 @@ public static class AdministrationErrors
         "employees.code_taken",
         "Ya existe un empleado con ese código.");
 
+    public static readonly DomainError EmployeeAlreadyLinked = DomainError.Conflict(
+        "employees.already_linked",
+        "El empleado ya está vinculado con otro usuario.");
+
+    public static readonly DomainError EmployeeInactive = DomainError.BusinessRule(
+        "employees.inactive",
+        "El empleado está inactivo.");
+
     public static readonly DomainError InvalidEmployeeCode = DomainError.Validation(
         "employees.invalid_code",
         $"El código no puede superar los {Employee.CodeMaxLength} caracteres.");

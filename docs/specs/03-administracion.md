@@ -29,6 +29,8 @@ La configuración se carga al arrancar con el nombre `Buena Onda` y la moneda `A
 
 La edición de un empleado sigue el mismo criterio (409 `employees.modified`); un código repetido responde 409 `employees.code_taken` y distingue mayúsculas, como la referencia. El listado se pagina y se ordena por apellido y nombre. CASHIER recibe `phone` sin valor, y un empleado inactivo le responde 404. La reactivación se audita como `employees.updated`.
 
+El vínculo se envía como `{ "employeeId": 5 }`: el campo es obligatorio y `null` desvincula. Un empleado nuevo reemplaza al vinculado antes, y repetir el vínculo no produce cambios. Un empleado vinculado con otro usuario responde 409 `employees.already_linked`; uno inactivo, 422 `employees.inactive` (RN-03-07). Desactivar un empleado conserva su vínculo. La respuesta de usuarios incluye `employeeId`, y vincular cambia su `version`.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -38,7 +40,7 @@ La edición de un empleado sigue el mismo criterio (409 `employees.modified`); u
 | Puertos | `IRestaurantSettingsRepository`, `IEmployeeRepository` |
 | Infrastructure | Mapeos, repositorios y carga inicial de la configuración |
 
-**Auditoría:** `settings.updated`, `employees.created`, `employees.updated`, `employees.deactivated`, `users.employee_linked`.
+**Auditoría:** `settings.updated`, `employees.created`, `employees.updated`, `employees.deactivated`, `users.employee_linked`, `users.employee_unlinked`.
 
 ## API
 
@@ -68,8 +70,8 @@ La edición de un empleado sigue el mismo criterio (409 `employees.modified`); u
 
 ### Etapa 3: vínculo entre usuario y empleado
 
-- [ ] Migración de `users.employee_id`, única y con `RESTRICT`.
-- [ ] Caso de uso para vincular y desvincular.
+- [x] Migración de `users.employee_id`, única y con `RESTRICT`.
+- [x] Caso de uso para vincular y desvincular.
 
 **Hecho cuando:** vincular un empleado ya vinculado devuelve 409.
 

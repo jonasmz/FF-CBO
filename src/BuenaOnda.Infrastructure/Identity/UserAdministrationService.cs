@@ -75,6 +75,22 @@ internal sealed class UserAdministrationService(
             .AnyAsync(cancellationToken);
     }
 
+    public Task<bool> IsEmployeeLinkedAsync(long employeeId, CancellationToken cancellationToken = default) =>
+        dbContext.Users.AnyAsync(user => user.EmployeeId == employeeId, cancellationToken);
+
+    public async Task<UserAccount> SetEmployeeAsync(
+        UserId id,
+        long? employeeId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await GetAsync(id);
+        user.EmployeeId = employeeId;
+        user.UpdatedAt = timeProvider.GetUtcNow();
+        (await userManager.UpdateAsync(user)).EnsureSucceeded("vincular el empleado");
+
+        return await ToAccountAsync(user);
+    }
+
     public async Task<Result<UserAccount>> CreateAsync(
         string email,
         Role role,
@@ -189,6 +205,7 @@ internal sealed class UserAdministrationService(
             ?? throw new InvalidOperationException($"El usuario {user.Id} tiene un rol desconocido."),
         user.IsActive,
         user.PasswordHash is not null,
+        user.EmployeeId,
         user.LastLoginAt,
         user.CreatedAt,
         user.UpdatedAt,

@@ -379,6 +379,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("email_confirmed");
 
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("employee_id");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -445,6 +449,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("users_pkey");
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique()
+                        .HasDatabaseName("users_employee_id_key");
 
                     b.HasIndex("NormalizedEmail")
                         .IsUnique()
@@ -636,6 +644,15 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_audit_events_user");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Infrastructure.Identity.AppUser", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Administration.Employee", null)
+                        .WithOne()
+                        .HasForeignKey("BuenaOnda.Infrastructure.Identity.AppUser", "EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_employee");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<long>", b =>

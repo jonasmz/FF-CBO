@@ -7,6 +7,9 @@ namespace BuenaOnda.Infrastructure.Identity;
 /// </summary>
 public sealed class AppUser : IdentityUser<long>
 {
+    /// <summary>Empleado vinculado: como máximo uno, y cada empleado con un solo usuario (RN-03-05).</summary>
+    public long? EmployeeId { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset? LastLoginAt { get; set; }

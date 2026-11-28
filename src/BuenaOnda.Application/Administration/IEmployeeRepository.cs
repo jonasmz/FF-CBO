@@ -10,6 +10,12 @@ public interface IEmployeeRepository
 
     Task<Employee?> FindAsync(long id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Como <see cref="FindAsync"/>, para asignarlo a una operación: hasta que termine la transacción en
+    /// curso, ninguna otra puede modificarlo ni asignarlo.
+    /// </summary>
+    Task<Employee?> FindForAssignmentAsync(long id, CancellationToken cancellationToken = default);
+
     /// <summary>Si otro empleado, distinto de <paramref name="exceptId"/>, ya usa el código.</summary>
     Task<bool> IsCodeTakenAsync(
         string employeeCode,

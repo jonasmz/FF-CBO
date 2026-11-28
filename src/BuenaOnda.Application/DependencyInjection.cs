@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<CreateEmployee>();
         services.AddScoped<UpdateEmployee>();
         services.AddScoped<EmployeeActivation>();
+        services.AddScoped<LinkUserEmployee>();
 
         return services;
     }
