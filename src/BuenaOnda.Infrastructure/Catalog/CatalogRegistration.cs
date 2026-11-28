@@ -1,0 +1,14 @@
+using BuenaOnda.Application.Catalog;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BuenaOnda.Infrastructure.Catalog;
+
+internal static class CatalogRegistration
+{
+    public static IServiceCollection AddCatalogAdapters(this IServiceCollection services)
+    {
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+
+        return services;
+    }
+}

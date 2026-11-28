@@ -1,5 +1,6 @@
 using BuenaOnda.Api.Administration;
 using BuenaOnda.Api.Audit;
+using BuenaOnda.Api.Catalog;
 using BuenaOnda.Api.Health;
 using BuenaOnda.Api.Identity;
 
@@ -23,5 +24,6 @@ internal static class Endpoints
         api.MapAuditEndpoints();
         api.MapSettingsEndpoints();
         api.MapEmployeeEndpoints();
+        api.MapCategoryEndpoints();
     }
 }

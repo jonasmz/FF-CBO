@@ -26,6 +26,8 @@ Incluye categorías, productos y mesas. Las recetas van en la spec 05. No incluy
 
 La ocupación de una mesa no se guarda: se deduce de la existencia de una venta abierta (se expone en la spec 08).
 
+La categoría se crea activa. `PUT` reemplaza sus datos y estado (`name`, `description`, `isActive`) con la versión leída: si cambió responde 409 `categories.modified`; un nombre repetido, 409 `categories.name_taken`. El listado incluye las inactivas para cualquier usuario autenticado, se pagina y se ordena por nombre. No hay consulta por identificador.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -35,7 +37,7 @@ La ocupación de una mesa no se guarda: se deduce de la existencia de una venta 
 | Puertos | `ICategoryRepository`, `IMenuItemRepository`, `IDiningTableRepository` |
 | Infrastructure | Mapeos y repositorios |
 
-**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo.
+**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo. Categorías: `categories.created`, `categories.updated` (incluye la reactivación) y `categories.deactivated`.
 
 ## Persistencia
 
@@ -60,7 +62,7 @@ La ocupación de una mesa no se guarda: se deduce de la existencia de una venta 
 
 ### Etapa 1: categorías
 
-- [ ] Dominio, migración, casos de uso y endpoints.
+- [x] Dominio, migración, casos de uso y endpoints.
 
 **Hecho cuando:** `"Bebidas"` y `"bebidas "` se consideran duplicadas.
 
