@@ -1,0 +1,157 @@
+# SPEC-08: Ventas, descuentos y cobros
+
+**Depende de:** 03, 04, 05, 07 · **Hito:** H4
+**Tablas:** `discounts`, `sales`, `sale_items`, `sale_discounts`, `sale_payments`
+
+## Objetivo
+
+Operar ventas de mesa y directas: cargar productos, aplicar descuentos, cobrar y completar, impactando en caja y stock.
+
+## Alcance
+
+Incluye el ciclo de la venta hasta completarla o cancelarla. Anulaciones, cortesías y reintegros van en la spec 09.
+No incluye comandas de cocina, división de cuentas, cambio de mesa, impuestos ni vuelto persistido.
+
+## Reglas de negocio
+
+### Venta y líneas
+
+| ID | Regla |
+|---|---|
+| RN-08-01 | `TABLE` exige una mesa activa; `DIRECT` no admite mesa |
+| RN-08-02 | Una mesa tiene como máximo una venta abierta |
+| RN-08-03 | El empleado es opcional; si se indica, debe estar activo |
+| RN-08-04 | Solo se agregan productos disponibles de categorías activas |
+| RN-08-05 | La línea copia nombre y precio del momento; el cliente no envía precios |
+| RN-08-06 | Cantidad mayor que 0; total de línea = cantidad × precio, redondeado |
+| RN-08-07 | Mientras esté `OPEN`, las líneas se editan y quitan libremente, salvo las que tengan un ajuste (spec 09) |
+| RN-08-08 | `total_amount = subtotal_amount − discount_amount`, recalculado por el dominio |
+| RN-08-09 | Una venta `COMPLETED` o `CANCELLED` no cambia de líneas ni de descuentos |
+
+### Descuentos
+
+| ID | Regla |
+|---|---|
+| RN-08-10 | Porcentaje mayor que 0 y menor que 100; importe fijo mayor que 0 |
+| RN-08-11 | Solo se aplican descuentos activos y vigentes en la fecha local del restaurante |
+| RN-08-12 | Un mismo descuento no se aplica dos veces a una venta |
+| RN-08-13 | Cada descuento se calcula sobre el subtotal y se recalcula si cambian las líneas (S-04) |
+| RN-08-14 | La suma de descuentos debe ser menor que el subtotal; si no, se rechaza la operación |
+
+Si quitar líneas dejara los descuentos iguales o mayores que el subtotal, la operación se rechaza hasta quitar el descuento. La excepción es dejar la venta sin líneas: los descuentos aplicados se eliminan.
+
+La vigencia se valida al aplicar el descuento.
+
+### Cobros
+
+| ID | Regla |
+|---|---|
+| RN-08-15 | Un cobro exige caja abierta, medio activo e importe mayor que 0 |
+| RN-08-16 | Se puede cobrar una venta abierta o completada, hasta el saldo pendiente (S-05) |
+| RN-08-17 | Se admiten varios cobros y medios por venta |
+| RN-08-18 | `amount` es lo aplicado a la venta; el vuelto no se guarda |
+| RN-08-19 | Los cobros no se editan ni eliminan |
+| RN-08-20 | No se puede reducir una venta abierta por debajo de lo ya cobrado |
+
+Como los cobros no se eliminan, un cobro mal registrado solo se revierte con un reintegro (spec 09).
+
+### Completar y cancelar
+
+| ID | Regla |
+|---|---|
+| RN-08-21 | Completar exige caja abierta, al menos una línea y total mayor que 0 |
+| RN-08-22 | Se puede completar sin cobros |
+| RN-08-23 | Completar ocurre una sola vez, en una única transacción |
+| RN-08-24 | Una venta con cobros no se puede cancelar (S-06, **pendiente de confirmar**) |
+| RN-08-25 | Cancelar no genera asientos ni consume stock; se pide motivo |
+| RN-08-26 | Una venta completada no se cancela: se corrige con la spec 09 |
+
+### Transacción de completar
+
+1. Bloquear la venta y la sesión de caja abierta.
+2. Validar estado, líneas y totales.
+3. Marcar `COMPLETED` con `completed_at`.
+4. Crear el asiento `SALE` por `total_amount`.
+5. Por cada línea con receta, crear un movimiento `SALE` por ingrediente: `−(cantidad × quantity_required)`.
+6. Actualizar el stock bloqueando ingredientes en orden de `id`.
+7. Registrar la auditoría.
+
+El stock insuficiente no impide la venta. La spec 09 amplía los pasos 4 y 5 con los ajustes.
+
+La mercadería preparada de una venta cancelada se carga como `WASTE` (spec 05).
+
+## Diseño
+
+| Capa | Elementos |
+|---|---|
+| Domain | `Sale` (agregado con líneas y descuentos), `Discount`, `Payment`, cálculo de totales, `SaleCompletion` (asientos y consumos) |
+| Application | Abrir, editar líneas, aplicar y quitar descuentos, cobrar, completar, cancelar, consultar; gestionar descuentos |
+| Puertos | `ISaleRepository`, `IDiscountRepository`, `IPaymentRepository`, `ICashLedger`, `IStockLedger`, `IRecipeRepository` |
+| Infrastructure | Mapeos, bloqueos y ampliación de `ICashFlowQuery` con los cobros |
+
+**Auditoría:** `sales.opened`, `sales.item_added`, `sales.item_changed`, `sales.item_removed`, `sales.discount_applied`, `sales.discount_removed`, `sales.payment_recorded`, `sales.completed`, `sales.cancelled`, `discounts.changed`.
+
+## Persistencia
+
+- Tablas, restricciones e índices según la referencia, incluidos `ux_sales_one_open_per_table` y `uq_sale_items_id_sale`.
+- `cash_register_entries`: columna `sale_id`, rama `SALE`, clave foránea e índice `ux_cash_entries_sale`.
+- `stock_movements`: columna `sale_item_id`, rama `SALE`, clave foránea, `ix_stock_movements_sale_item` y `ux_stock_movements_sale_item_ingredient`.
+- Quitar una línea elimina la fila; el rastro queda en la auditoría.
+
+## API
+
+| Método y ruta | Acceso |
+|---|---|
+| `GET /api/v1/discounts` | ADMIN, CASHIER |
+| `POST /api/v1/discounts`, `PUT /api/v1/discounts/{id}` | ADMIN |
+| `GET /api/v1/sales`, `GET /api/v1/sales/{id}` | ADMIN, CASHIER |
+| `POST /api/v1/sales` | ADMIN, CASHIER |
+| `PUT /api/v1/sales/{id}` (empleado y notas) | ADMIN, CASHIER |
+| `POST /api/v1/sales/{id}/items` | ADMIN, CASHIER |
+| `PUT`, `DELETE /api/v1/sales/{id}/items/{itemId}` | ADMIN, CASHIER |
+| `POST /api/v1/sales/{id}/discounts` | ADMIN, CASHIER |
+| `DELETE /api/v1/sales/{id}/discounts/{discountId}` | ADMIN, CASHIER |
+| `POST /api/v1/sales/{id}/payments` | ADMIN, CASHIER |
+| `POST /api/v1/sales/{id}/complete` | ADMIN, CASHIER |
+| `POST /api/v1/sales/{id}/cancel` | ADMIN, CASHIER |
+| `GET /api/v1/tables/occupancy` | ADMIN, CASHIER |
+
+La consulta de una venta incluye total, cobrado y saldo.
+
+## Etapas
+
+### Etapa 1: apertura y líneas de venta
+
+- [ ] Agregado `Sale`, totales, migración y endpoints.
+- [ ] Ocupación de mesas.
+
+**Hecho cuando:** se abre una venta, se editan líneas y una segunda venta en la misma mesa devuelve 409.
+
+### Etapa 2: descuentos
+
+- [ ] Gestión de descuentos, aplicación, recálculo y migración.
+
+**Hecho cuando:** las pruebas cubren vigencia, redondeo, combinación y el límite del subtotal.
+
+### Etapa 3: cobros
+
+- [ ] Registro de cobros, saldo e integración con el arqueo.
+
+**Hecho cuando:** un cobro en efectivo modifica el esperado y uno con tarjeta no.
+
+### Etapa 4: completar venta
+
+- [ ] Ampliación de caja y stock.
+- [ ] Caso de uso transaccional.
+
+**Hecho cuando:** completar crea un asiento y los consumos correctos; dos solicitudes simultáneas lo hacen una sola vez y un fallo intermedio revierte todo.
+
+### Etapa 5: cancelación y consultas
+
+- [ ] Cancelación y listados por estado, mesa, empleado y fechas.
+
+**Hecho cuando:** cancelar libera la mesa sin tocar caja ni stock.
+
+## Criterios de aceptación
+
+- Jornada completa probada: abrir caja, vender, cobrar, completar y cerrar sin diferencia.

@@ -1,0 +1,75 @@
+# SPEC-03: Restaurante y empleados
+
+**Depende de:** 02 · **Hito:** H2
+**Tablas:** `restaurant_settings`, `employees`, columna `users.employee_id`
+
+## Objetivo
+
+Administrar los datos del restaurante y su personal.
+
+## Alcance
+
+Incluye configuración única, empleados y su vínculo con usuarios. No incluye sucursales, turnos ni liquidaciones.
+
+## Reglas de negocio
+
+| ID | Regla |
+|---|---|
+| RN-03-01 | Existe una única configuración (`id = 1`) |
+| RN-03-02 | La moneda es un código de 3 letras; por defecto `ARS` |
+| RN-03-03 | El código de empleado es opcional y único |
+| RN-03-04 | Los empleados no se eliminan: se desactivan |
+| RN-03-05 | Un empleado se vincula como máximo con un usuario, y un usuario con un empleado |
+| RN-03-06 | Un empleado puede existir sin usuario, y un usuario sin empleado |
+| RN-03-07 | Un empleado inactivo no puede asignarse a operaciones nuevas |
+
+Desactivar un empleado no desactiva su usuario; se hace por separado.
+
+## Diseño
+
+| Capa | Elementos |
+|---|---|
+| Domain | `RestaurantSettings`, `Employee` |
+| Application | Leer y actualizar configuración; alta, edición, consulta y estado de empleados; vincular usuario |
+| Puertos | `IRestaurantSettingsRepository`, `IEmployeeRepository` |
+| Infrastructure | Mapeos, repositorios y carga inicial de la configuración |
+
+**Auditoría:** `settings.updated`, `employees.created`, `employees.updated`, `employees.deactivated`, `users.employee_linked`.
+
+## API
+
+| Método y ruta | Acceso |
+|---|---|
+| `GET /api/v1/settings` | Autenticado |
+| `PUT /api/v1/settings` | ADMIN |
+| `GET /api/v1/employees`, `GET /api/v1/employees/{id}` | Autenticado (CASHIER: solo activos y sin datos de contacto) |
+| `POST /api/v1/employees`, `PUT /api/v1/employees/{id}` | ADMIN |
+| `POST /api/v1/employees/{id}/activate`, `/deactivate` | ADMIN |
+| `PUT /api/v1/users/{id}/employee` | ADMIN |
+
+## Etapas
+
+### Etapa 1: configuración del restaurante
+
+- [ ] Dominio, migración con la restricción de fila única y carga inicial idempotente.
+- [ ] Endpoints de lectura y actualización.
+
+**Hecho cuando:** la configuración existe tras el arranque y no puede crearse una segunda.
+
+### Etapa 2: empleados
+
+- [ ] Dominio, migración, casos de uso y endpoints.
+
+**Hecho cuando:** se administran empleados y un código repetido devuelve 409.
+
+### Etapa 3: vínculo entre usuario y empleado
+
+- [ ] Migración de `users.employee_id`, única y con `RESTRICT`.
+- [ ] Caso de uso para vincular y desvincular.
+
+**Hecho cuando:** vincular un empleado ya vinculado devuelve 409.
+
+## Criterios de aceptación
+
+- El esquema de las tres estructuras coincide con la referencia.
+- Reglas, permisos y auditoría cubiertos por pruebas.

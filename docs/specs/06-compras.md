@@ -1,0 +1,84 @@
+# SPEC-06: Proveedores y compras
+
+**Depende de:** 05 · **Hito:** H3 · **Tablas:** `suppliers`, `purchase_orders`, `purchase_order_items`
+
+## Objetivo
+
+Registrar órdenes de compra y reflejar su recepción en el stock.
+
+## Alcance
+
+Incluye proveedores, órdenes y recepción total. No incluye recepción parcial, cuentas a pagar ni pagos a proveedores.
+
+Un pago a proveedor en efectivo se registra por separado como `CASH_OUT` (spec 07), sin vínculo con la orden.
+
+## Reglas de negocio
+
+| ID | Regla |
+|---|---|
+| RN-06-01 | Estados: `DRAFT` → `ORDERED` → `RECEIVED`; `CANCELLED` desde `DRAFT` u `ORDERED` |
+| RN-06-02 | Solo una orden `DRAFT` admite cambios en cabecera y líneas |
+| RN-06-03 | Para pasar a `ORDERED` necesita al menos una línea y un proveedor activo |
+| RN-06-04 | Cantidad mayor que 0 y precio mayor o igual que 0, en la unidad base del ingrediente |
+| RN-06-05 | Total de línea = cantidad × precio, redondeado a 2 decimales; total de orden = suma de líneas |
+| RN-06-06 | El número de orden es opcional y único |
+| RN-06-07 | Solo una orden `ORDERED` puede recibirse, completa y una sola vez |
+| RN-06-08 | La recepción crea un movimiento `PURCHASE` por línea, con su costo, y actualiza el stock |
+| RN-06-09 | La recepción actualiza el costo del ingrediente con el precio de compra (S-03) |
+| RN-06-10 | Una recepción errónea se corrige con un `ADJUSTMENT` |
+
+Si una orden repite un ingrediente, el costo final es el de la línea de mayor `id`.
+
+## Diseño
+
+| Capa | Elementos |
+|---|---|
+| Domain | `Supplier`, `PurchaseOrder` (agregado con líneas y estados) |
+| Application | Gestión de proveedores; crear, editar, ordenar, recibir y cancelar |
+| Puertos | `ISupplierRepository`, `IPurchaseOrderRepository`, `IStockLedger`, `IIngredientRepository` |
+| Infrastructure | Mapeos y repositorios |
+
+**Auditoría:** `purchases.supplier_changed`, `purchases.created`, `purchases.ordered`, `purchases.received`, `purchases.cancelled`.
+
+## Persistencia
+
+- Tablas y restricciones según la referencia, incluida `uq_purchase_order_items_id_ingredient`.
+- En `stock_movements`: columna `purchase_order_item_id`, rama `PURCHASE` de `ck_stock_movements_source`, clave foránea compuesta `(purchase_order_item_id, ingredient_id)` e índice único `ux_stock_movements_purchase_item`.
+
+## API
+
+| Método y ruta | Acceso |
+|---|---|
+| `GET /api/v1/suppliers`, `POST /api/v1/suppliers` | ADMIN |
+| `PUT /api/v1/suppliers/{id}` | ADMIN |
+| `GET /api/v1/purchase-orders`, `GET /api/v1/purchase-orders/{id}` | ADMIN |
+| `POST /api/v1/purchase-orders` | ADMIN |
+| `PUT /api/v1/purchase-orders/{id}` (cabecera y líneas) | ADMIN |
+| `POST /api/v1/purchase-orders/{id}/order` | ADMIN |
+| `POST /api/v1/purchase-orders/{id}/receive` | ADMIN |
+| `POST /api/v1/purchase-orders/{id}/cancel` | ADMIN |
+
+## Etapas
+
+### Etapa 1: proveedores
+
+- [ ] Dominio, migración, casos de uso y endpoints.
+
+**Hecho cuando:** se administran proveedores y se desactivan sin eliminarlos.
+
+### Etapa 2: órdenes de compra
+
+- [ ] Agregado, totales, transiciones, migración y endpoints.
+
+**Hecho cuando:** las transiciones no permitidas devuelven 409.
+
+### Etapa 3: recepción
+
+- [ ] Ampliación de `stock_movements`.
+- [ ] Caso de uso transaccional de recepción.
+
+**Hecho cuando:** dos recepciones simultáneas ingresan el stock una sola vez.
+
+## Criterios de aceptación
+
+- Un fallo en cualquier línea revierte toda la recepción.

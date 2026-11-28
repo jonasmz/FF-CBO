@@ -1,0 +1,125 @@
+# SPEC-01: Identidad y acceso
+
+**Depende de:** 00 · **Hito:** H1
+**Tablas:** `users`, `roles`, `user_roles`, `user_claims`, `role_claims`, `user_logins`, `user_tokens`, `refresh_tokens`, `data_protection_keys`
+
+## Objetivo
+
+Autenticar usuarios con ASP.NET Core Identity y JWT, mantener sesiones con refresh tokens y permitir recuperar la contraseña.
+
+## Alcance
+
+Incluye inicio y cierre de sesión, renovación, recuperación y cambio de contraseña, roles `ADMIN` y `CASHIER` y administración de usuarios.
+No incluye registro público, proveedores externos, doble factor ni passkeys.
+
+## Reglas de negocio
+
+| ID | Regla |
+|---|---|
+| RN-01-01 | No hay registro público: solo ADMIN crea usuarios |
+| RN-01-02 | El email es único sin distinguir mayúsculas |
+| RN-01-03 | Cada usuario tiene exactamente un rol |
+| RN-01-04 | Un usuario inactivo no puede iniciar sesión ni renovar tokens |
+| RN-01-05 | Tras 5 intentos fallidos la cuenta se bloquea 15 minutos (configurable) |
+| RN-01-06 | El access token dura 15 minutos; el refresh token, 7 días |
+| RN-01-07 | Del refresh token se guarda solo el hash |
+| RN-01-08 | Cada uso de un refresh token lo revoca y emite otro de la misma familia |
+| RN-01-09 | Reutilizar un token ya rotado revoca toda la familia |
+| RN-01-10 | Cambiar o restablecer la contraseña, desactivar el usuario o cambiar su rol revoca sus refresh tokens |
+| RN-01-11 | Las respuestas de inicio de sesión y recuperación no revelan si el email existe |
+| RN-01-12 | El enlace de recuperación vence en 1 hora y deja de servir al cambiar la contraseña |
+| RN-01-13 | Siempre queda al menos un ADMIN activo |
+
+Un access token ya emitido sigue siendo válido hasta vencer, incluso tras desactivar al usuario.
+
+## Diseño
+
+| Capa | Elementos |
+|---|---|
+| Domain | `UserId`, `Role`, `RefreshToken` (estado, rotación, revocación) |
+| Application | `Login`, `RefreshSession`, `Logout`, `ForgotPassword`, `ResetPassword`, `ChangePassword`, gestión de usuarios |
+| Puertos | `IIdentityService`, `IAccessTokenIssuer`, `IRefreshTokenGenerator`, `IRefreshTokenRepository`, `IEmailSender`, `ICurrentUser` |
+| Infrastructure | `AppUser : IdentityUser<long>`, `AppRole : IdentityRole<long>`, emisor JWT, SMTP, protección de datos |
+| Api | Endpoints, JWT Bearer, políticas de autorización, limitación de solicitudes |
+
+Decisiones:
+
+- `AddIdentityCore` con roles, stores de EF Core y proveedores de tokens por defecto. No se usa `MapIdentityApi`, porque no emite JWT.
+- El inicio de sesión comprueba la contraseña contabilizando fallos para el bloqueo.
+- Claims del JWT: `sub`, `email`, `role`, `jti`. Se validan emisor, audiencia, firma y vencimiento.
+- El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
+- La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
+- Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente.
+
+## Persistencia
+
+- `users`: columnas de Identity más `is_active`, `last_login_at`, `created_at`, `updated_at`. `employee_id` se agrega en la spec 03.
+- Índice único sobre `normalized_email`.
+- Tablas de Identity renombradas a `snake_case`; versión del esquema sin passkeys.
+- `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones.
+- `data_protection_keys`: claves persistidas con `PersistKeysToDbContext`.
+
+## API
+
+| Método y ruta | Descripción | Acceso |
+|---|---|---|
+| `POST /api/v1/auth/login` | Devuelve access y refresh token | Anónimo |
+| `POST /api/v1/auth/refresh` | Rota la sesión | Anónimo (con refresh token) |
+| `POST /api/v1/auth/logout` | Revoca la familia actual | Autenticado |
+| `POST /api/v1/auth/forgot-password` | Envía el enlace; responde 202 siempre | Anónimo |
+| `POST /api/v1/auth/reset-password` | Restablece con el token | Anónimo |
+| `POST /api/v1/auth/change-password` | Cambia la propia contraseña | Autenticado |
+| `GET /api/v1/auth/me` | Datos de la sesión | Autenticado |
+| `GET /api/v1/users`, `GET /api/v1/users/{id}` | Consulta | ADMIN |
+| `POST /api/v1/users` | Alta con rol | ADMIN |
+| `PUT /api/v1/users/{id}` | Edición y rol | ADMIN |
+| `POST /api/v1/users/{id}/activate`, `/deactivate` | Estado | ADMIN |
+
+## Etapas
+
+### Etapa 1: Identity, roles y administrador inicial
+
+- [ ] Entidades de Identity, mapeo y migración.
+- [ ] Persistencia de claves de protección de datos.
+- [ ] Carga idempotente de roles y administrador desde configuración.
+- [ ] Política de contraseñas y bloqueo.
+
+**Hecho cuando:** al arrancar sobre una base vacía existen los dos roles y un administrador, y repetir el arranque no duplica datos.
+
+### Etapa 2: inicio de sesión con JWT
+
+- [ ] Caso de uso `Login` y emisor JWT.
+- [ ] Validación JWT Bearer y políticas por rol.
+- [ ] Esquema Bearer en OpenAPI, para probar desde Scalar.
+- [ ] `GET /auth/me` y limitación de solicitudes en `/auth`.
+
+**Hecho cuando:** desde Scalar se inicia sesión y se llama a un endpoint protegido; sin token da 401 y con rol insuficiente 403.
+
+### Etapa 3: refresh tokens
+
+- [ ] Dominio de rotación y revocación.
+- [ ] Repositorio y casos `RefreshSession` y `Logout`.
+- [ ] Detección de reutilización.
+
+**Hecho cuando:** las pruebas cubren vencimiento, rotación, reutilización y dos renovaciones simultáneas.
+
+### Etapa 4: recuperación y cambio de contraseña
+
+- [ ] Adaptador SMTP y plantilla del correo.
+- [ ] Token codificado en Base64Url dentro del enlace a `Auth:PasswordResetUrl`.
+- [ ] Casos `ForgotPassword`, `ResetPassword`, `ChangePassword`.
+
+**Hecho cuando:** el correo llega a Mailpit, el enlace funciona una sola vez y las sesiones previas quedan revocadas.
+
+### Etapa 5: administración de usuarios
+
+- [ ] Alta, edición, activación y cambio de rol.
+- [ ] Protección del último administrador.
+- [ ] Alta sin contraseña en claro: el usuario la define con el enlace de recuperación.
+
+**Hecho cuando:** un ADMIN crea un CASHIER que define su contraseña e inicia sesión.
+
+## Criterios de aceptación
+
+- Todas las reglas RN-01 tienen pruebas.
+- Contraseñas, tokens y clave de firma no aparecen en logs ni respuestas de error.
