@@ -30,7 +30,9 @@ No incluye conversión de unidades, versiones de recetas, lotes ni vencimientos.
 
 El ingrediente se crea activo y con stock 0, con `name`, `baseUnit` y `unitPrice` obligatorios; el costo se redondea a cuatro decimales (S-01). `PUT` reemplaza sus datos y estado (`name`, `baseUnit`, `unitPrice`, `isActive`) con la versión leída: si cambió responde 409 `ingredients.modified`; un nombre repetido, 409 `ingredients.name_taken`. `stockQuantity` es de solo lectura: si se envía, se ignora. El listado incluye los inactivos, se pagina y se ordena por nombre.
 
-El bloqueo de la unidad base (RN-05-02) se agrega con las tablas que lo condicionan: movimientos en la etapa 2 y recetas en la 3.
+La unidad base no cambia con movimientos registrados (422 `ingredients.base_unit_locked`); el bloqueo por recetas se agrega en la etapa 3.
+
+La merma recibe `quantity`, positiva, y se guarda en negativo; el ajuste recibe `quantityDelta`, con signo. Ambos exigen `reason` (hasta 500 caracteres) y responden 201 con el movimiento. El movimiento guarda el costo vigente del ingrediente, el usuario y, si tiene, su empleado vinculado. Un ingrediente inactivo responde 422 `ingredients.inactive`; un saldo fuera de `NUMERIC(14,4)`, 422 `ingredients.stock_out_of_range`. Todo movimiento cambia la versión del ingrediente: una edición hecha con la versión anterior responde 409. El historial se pagina, del más reciente al más antiguo.
 
 ## Diseño
 
@@ -41,7 +43,7 @@ El bloqueo de la unidad base (RN-05-02) se agrega con las tablas que lo condicio
 | Puertos | `IIngredientRepository`, `IStockLedger`, `IRecipeRepository` |
 | Infrastructure | Actualización atómica del saldo con bloqueo de filas ordenado por `id` |
 
-`IStockLedger` es el único camino para mover stock: inserta el movimiento y actualiza el saldo. Las specs 06, 08 y 09 lo reutilizan.
+`IStockLedger` es el único camino para mover stock: inserta el movimiento y actualiza el saldo. Las specs 06, 08 y 09 lo reutilizan: `RecordAsync` recibe los movimientos de una operación y bloquea sus ingredientes en orden de `id`; `LockAsync` bloquea uno antes, cuando hay que decidir con sus datos vigentes. Ambos exigen una transacción.
 
 Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
@@ -76,9 +78,9 @@ Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
 ### Etapa 2: movimientos de stock
 
-- [ ] `IStockLedger`, migración y casos de merma y ajuste.
-- [ ] Historial paginado.
-- [ ] La unidad base no cambia si el ingrediente tiene movimientos (RN-05-02).
+- [x] `IStockLedger`, migración y casos de merma y ajuste.
+- [x] Historial paginado.
+- [x] La unidad base no cambia si el ingrediente tiene movimientos (RN-05-02).
 
 **Hecho cuando:** tras registrar mermas y ajustes, el saldo es igual a la suma de los movimientos.
 

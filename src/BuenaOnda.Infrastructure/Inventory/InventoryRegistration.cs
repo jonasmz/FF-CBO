@@ -8,6 +8,7 @@ internal static class InventoryRegistration
     public static IServiceCollection AddInventoryAdapters(this IServiceCollection services)
     {
         services.AddScoped<IIngredientRepository, IngredientRepository>();
+        services.AddScoped<IStockLedger, StockLedger>();
 
         return services;
     }

@@ -45,7 +45,7 @@ public sealed class Ingredient : Entity<long>
     public static Result<Ingredient> Create(string name, string baseUnit, decimal unitPrice, DateTimeOffset now)
     {
         var ingredient = new Ingredient { CreatedAt = now };
-        var applied = ingredient.Update(name, baseUnit, unitPrice, isActive: true, now);
+        var applied = ingredient.Update(name, baseUnit, unitPrice, isActive: true, hasMovements: false, now);
 
         if (applied.IsFailure)
         {
@@ -59,8 +59,17 @@ public sealed class Ingredient : Entity<long>
     /// Reemplaza los datos y el estado, sin tocar el saldo. Devuelve <c>false</c> si no cambió nada, y en
     /// ese caso conserva la fecha de modificación.
     /// </summary>
-    /// <remarks>Los textos se recortan y el costo se redondea a cuatro decimales.</remarks>
-    public Result<bool> Update(string name, string baseUnit, decimal unitPrice, bool isActive, DateTimeOffset now)
+    /// <remarks>
+    /// Los textos se recortan y el costo se redondea a cuatro decimales. Con movimientos registrados, la
+    /// unidad base no cambia (RN-05-02).
+    /// </remarks>
+    public Result<bool> Update(
+        string name,
+        string baseUnit,
+        decimal unitPrice,
+        bool isActive,
+        bool hasMovements,
+        DateTimeOffset now)
     {
         var newName = name?.Trim() ?? string.Empty;
         var newBaseUnit = baseUnit?.Trim() ?? string.Empty;
@@ -80,6 +89,11 @@ public sealed class Ingredient : Entity<long>
             return InventoryErrors.InvalidUnitPrice;
         }
 
+        if (hasMovements && newBaseUnit != BaseUnit)
+        {
+            return InventoryErrors.BaseUnitLocked;
+        }
+
         var newUnitPrice = Math.Round(unitPrice, UnitPriceDecimals, MidpointRounding.AwayFromZero);
 
         if (newName == Name && newBaseUnit == BaseUnit && newUnitPrice == UnitPrice && isActive == IsActive)
@@ -93,5 +107,30 @@ public sealed class Ingredient : Entity<long>
         IsActive = isActive;
         UpdatedAt = now;
         return true;
+    }
+
+    /// <summary>
+    /// Suma al saldo la cantidad de un movimiento, que puede dejarlo negativo (RN-05-04). Solo lo usa el
+    /// registro de movimientos: el saldo no cambia de otra forma (RN-05-03).
+    /// </summary>
+    public Result<Quantity> Apply(StockMovement movement)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+
+        if (movement.IngredientId != Id)
+        {
+            throw new ArgumentException("El movimiento es de otro ingrediente.", nameof(movement));
+        }
+
+        var balance = StockQuantity.Value + movement.QuantityDelta.Value;
+
+        if (Math.Abs(balance) > StockMovement.MaxQuantity)
+        {
+            return InventoryErrors.StockOutOfRange;
+        }
+
+        StockQuantity = Quantity.From(balance);
+        UpdatedAt = movement.OccurredAt;
+        return StockQuantity;
     }
 }

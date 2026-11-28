@@ -11,6 +11,7 @@ namespace BuenaOnda.Application.Inventory;
 /// </summary>
 public sealed class UpdateIngredient(
     IIngredientRepository ingredients,
+    IStockLedger ledger,
     TimeProvider timeProvider,
     IAuditWriter audit,
     IUnitOfWork unitOfWork)
@@ -39,7 +40,10 @@ public sealed class UpdateIngredient(
                 }
 
                 var oldValues = InventoryAudit.Values(ingredient);
-                var changed = ingredient.Update(name, baseUnit, unitPrice, isActive, timeProvider.GetUtcNow());
+                // Un movimiento simultáneo cambia la versión de la fila: esta edición se rechazaría.
+                var hasMovements = await ledger.HasMovementsAsync(id, token);
+                var changed = ingredient.Update(
+                    name, baseUnit, unitPrice, isActive, hasMovements, timeProvider.GetUtcNow());
 
                 if (changed.IsFailure)
                 {

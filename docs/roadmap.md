@@ -64,7 +64,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 - **[05 Inventario y recetas](specs/05-inventario-recetas.md)**
   - [x] Etapa 1: ingredientes
-  - [ ] Etapa 2: movimientos de stock
+  - [x] Etapa 2: movimientos de stock
   - [ ] Etapa 3: recetas
   - [ ] Integrada en `main` (rama `spec/05-inventario-recetas`)
 - **[06 Proveedores y compras](specs/06-compras.md)**

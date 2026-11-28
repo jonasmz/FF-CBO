@@ -469,6 +469,74 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("employee_id");
+
+                    b.Property<long>("IngredientId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ingredient_id");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("movement_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("QuantityDelta")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("stock_movements_pkey");
+
+                    b.HasIndex("IngredientId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
+
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_nonzero", "quantity_delta <> 0");
+
+                            t.HasCheckConstraint("ck_stock_movements_sign", "movement_type = 'ADJUSTMENT' OR (movement_type IN ('PURCHASE', 'RETURN') AND quantity_delta > 0) OR (movement_type IN ('SALE', 'WASTE') AND quantity_delta < 0)");
+
+                            t.HasCheckConstraint("ck_stock_movements_source", "movement_type IN ('WASTE', 'ADJUSTMENT')");
+
+                            t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE', 'SALE', 'WASTE', 'ADJUSTMENT', 'RETURN')");
+
+                            t.HasCheckConstraint("ck_stock_movements_unit_cost", "unit_cost IS NULL OR unit_cost >= 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Infrastructure.Audit.AuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -896,6 +964,22 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_replaced_by");
 
                     b.Navigation("ReplacedBy");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Administration.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_movements_employee");
+
+                    b.HasOne("BuenaOnda.Domain.Inventory.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_ingredient");
                 });
 
             modelBuilder.Entity("BuenaOnda.Infrastructure.Audit.AuditEvent", b =>

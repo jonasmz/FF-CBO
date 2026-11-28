@@ -1,4 +1,5 @@
 using BuenaOnda.Domain.Identity;
+using BuenaOnda.Domain.Inventory;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -15,6 +16,7 @@ internal sealed class ReferenceForeignKeyIndexConvention(ProviderConventionSetBu
     private static readonly HashSet<(Type Entity, string Property)> Unindexed =
     [
         (typeof(RefreshToken), "ReplacedByTokenId"),
+        (typeof(StockMovement), nameof(StockMovement.EmployeeId)),
     ];
 
     protected override IConventionIndex? CreateIndex(

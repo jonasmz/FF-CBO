@@ -1,0 +1,120 @@
+using BuenaOnda.Domain.Common;
+using BuenaOnda.Domain.Identity;
+
+namespace BuenaOnda.Domain.Inventory;
+
+/// <summary>
+/// Cambio de stock de un ingrediente. No se edita ni elimina: se corrige con otro (RN-05-08).
+/// </summary>
+public sealed class StockMovement : Entity<long>
+{
+    public const int ReasonMaxLength = 500;
+
+    /// <summary>Mayor cantidad, en valor absoluto, que admite la persistencia.</summary>
+    public const decimal MaxQuantity = 9_999_999_999.9999m;
+
+    // Para reconstruirlo desde la persistencia.
+    private StockMovement()
+    {
+    }
+
+    public long IngredientId { get; private set; }
+
+    public StockMovementType MovementType { get; private set; }
+
+    /// <summary>Cantidad con signo: positiva suma stock. Nunca 0 (RN-05-05).</summary>
+    public Quantity QuantityDelta { get; private set; }
+
+    /// <summary>Costo por unidad base al registrarlo.</summary>
+    public decimal? UnitCost { get; private set; }
+
+    /// <summary>Empleado vinculado con el usuario que lo registró, si tiene.</summary>
+    public long? EmployeeId { get; private set; }
+
+    public UserId? UserId { get; private set; }
+
+    public string? Reason { get; private set; }
+
+    public DateTimeOffset OccurredAt { get; private set; }
+
+    /// <summary>Merma: resta la cantidad perdida (RN-05-06).</summary>
+    /// <param name="quantity">Cantidad perdida, mayor que 0.</param>
+    public static Result<StockMovement> Waste(
+        Ingredient ingredient,
+        decimal quantity,
+        string reason,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        if (quantity is <= 0 or > MaxQuantity || Quantity.From(quantity) == Quantity.Zero)
+        {
+            return InventoryErrors.InvalidWasteQuantity;
+        }
+
+        return Manual(
+            StockMovementType.Waste, ingredient, Quantity.From(-quantity), reason, userId, employeeId, now);
+    }
+
+    /// <summary>Ajuste en cualquier sentido (RN-05-06).</summary>
+    /// <param name="quantityDelta">Cantidad que suma, o resta si es negativa.</param>
+    public static Result<StockMovement> Adjustment(
+        Ingredient ingredient,
+        decimal quantityDelta,
+        string reason,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        if (quantityDelta is < -MaxQuantity or > MaxQuantity || Quantity.From(quantityDelta) == Quantity.Zero)
+        {
+            return InventoryErrors.InvalidAdjustmentQuantity;
+        }
+
+        return Manual(
+            StockMovementType.Adjustment,
+            ingredient,
+            Quantity.From(quantityDelta),
+            reason,
+            userId,
+            employeeId,
+            now);
+    }
+
+    // Mermas y ajustes: exigen motivo y usuario (RN-05-07) y un ingrediente activo (RN-05-12).
+    private static Result<StockMovement> Manual(
+        StockMovementType type,
+        Ingredient ingredient,
+        Quantity quantityDelta,
+        string reason,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(ingredient);
+
+        var newReason = reason?.Trim() ?? string.Empty;
+
+        if (newReason.Length is 0 or > ReasonMaxLength)
+        {
+            return InventoryErrors.InvalidReason;
+        }
+
+        if (!ingredient.IsActive)
+        {
+            return InventoryErrors.IngredientInactive;
+        }
+
+        return new StockMovement
+        {
+            IngredientId = ingredient.Id,
+            MovementType = type,
+            QuantityDelta = quantityDelta,
+            UnitCost = ingredient.UnitPrice,
+            EmployeeId = employeeId,
+            UserId = userId,
+            Reason = newReason,
+            OccurredAt = now,
+        };
+    }
+}

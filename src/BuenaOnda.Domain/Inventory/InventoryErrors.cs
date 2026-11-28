@@ -27,4 +27,28 @@ public static class InventoryErrors
     public static readonly DomainError InvalidUnitPrice = DomainError.Validation(
         "ingredients.invalid_unit_price",
         "El costo unitario debe estar entre 0 y 9999999999,9999.");
+
+    public static readonly DomainError BaseUnitLocked = DomainError.BusinessRule(
+        "ingredients.base_unit_locked",
+        "La unidad base no se puede cambiar: el ingrediente ya tiene movimientos de stock.");
+
+    public static readonly DomainError IngredientInactive = DomainError.BusinessRule(
+        "ingredients.inactive",
+        "El ingrediente está inactivo y no admite movimientos.");
+
+    public static readonly DomainError StockOutOfRange = DomainError.BusinessRule(
+        "ingredients.stock_out_of_range",
+        "El movimiento deja el stock fuera del rango admitido.");
+
+    public static readonly DomainError InvalidWasteQuantity = DomainError.Validation(
+        "stock_movements.invalid_quantity",
+        "La cantidad de la merma debe ser mayor que 0 y no superar 9999999999,9999.");
+
+    public static readonly DomainError InvalidAdjustmentQuantity = DomainError.Validation(
+        "stock_movements.invalid_quantity_delta",
+        "La cantidad del ajuste no puede ser 0 ni superar 9999999999,9999 en ningún sentido.");
+
+    public static readonly DomainError InvalidReason = DomainError.Validation(
+        "stock_movements.invalid_reason",
+        $"El motivo es obligatorio y no puede superar los {StockMovement.ReasonMaxLength} caracteres.");
 }
