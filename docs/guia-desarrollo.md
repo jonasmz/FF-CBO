@@ -160,7 +160,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 | Conflicto de estado, unicidad o concurrencia | 409 |
 | Regla de negocio incumplida | 422 |
 
-- Listados paginados (`page`, `pageSize`, máximo 100).
+- Listados paginados: `page` (por defecto 1) y `pageSize` (por defecto 20, máximo 100; un valor mayor devuelve 400).
 - Todo endpoint declara autorización, respuestas posibles y descripción para Scalar.
 
 ### Transacciones y concurrencia

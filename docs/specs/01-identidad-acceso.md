@@ -90,6 +90,7 @@ Decisiones:
 
 - [ ] Caso de uso `Login` y emisor JWT.
 - [ ] Validación JWT Bearer y políticas por rol.
+- [ ] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
 - [ ] Esquema Bearer en OpenAPI, para probar desde Scalar.
 - [ ] `GET /auth/me` y limitación de solicitudes en `/auth`.
 

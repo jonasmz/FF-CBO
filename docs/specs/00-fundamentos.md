@@ -61,20 +61,28 @@ Decisiones:
 - [ ] `BuenaOndaDbContext` con Npgsql y convención `snake_case`.
 - [ ] Implementación de `IUnitOfWork`.
 - [ ] Herramienta `dotnet-ef` en el manifiesto local.
+- [ ] Migración inicial vacía.
+- [ ] Registro de dependencias de `Application` e `Infrastructure`.
 - [ ] Base de pruebas de integración con `Testcontainers.PostgreSql` que aplica las migraciones.
 
 **Hecho cuando:** una prueba de integración levanta PostgreSQL 17, migra y se conecta.
 
 ### Etapa 3: API transversal y Scalar
 
-- [ ] Manejador global de excepciones y traducción de errores de dominio a códigos HTTP.
+- [ ] Tipo base de entidad en `Domain`, con identificador e igualdad por identidad.
+- [ ] `DomainError` en `Domain`, con código estable (`sales.already_completed`), mensaje y tipo: validación, inexistente, conflicto o regla de negocio.
+- [ ] Resultado de operación en `Domain`: éxito con valor o fallo con un `DomainError`.
+- [ ] Puerto `ICurrentUser` en `Application` (identificador de usuario, rol y si está autenticado). Solo el contrato: la implementación con los claims del JWT se hace en la spec 01.
+- [ ] Paginación en `Application`: solicitud (`page`, por defecto 1; `pageSize`, por defecto 20 y máximo 100; un valor mayor devuelve 400) y respuesta con elementos y total.
+- [ ] Composición de la API y grupos de endpoints por módulo.
+- [ ] Manejador global de excepciones y traducción de errores de dominio a códigos HTTP: validación 400, inexistente 404, conflicto 409, regla de negocio 422.
 - [ ] Traducción de violaciones de unicidad y concurrencia a 409.
 - [ ] Validación de las solicitudes.
 - [ ] OpenAPI y Scalar.
 - [ ] Logs estructurados con identificador de correlación.
 - [ ] Endpoints de salud.
 
-**Hecho cuando:** `/scalar` muestra la API y `/health/ready` responde según el estado de la base.
+**Hecho cuando:** `/scalar` muestra la API, `/health/ready` responde según el estado de la base y cada tipo de `DomainError` tiene asignado en la traducción el código HTTP de la guía (esto último se comprueba revisando el código).
 
 ### Etapa 4: arranque documentado
 
