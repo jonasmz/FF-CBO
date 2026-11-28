@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 
@@ -11,6 +12,7 @@ public sealed class Logout(
     IRefreshTokenRepository refreshTokens,
     ICurrentUser currentUser,
     TimeProvider timeProvider,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     /// <remarks>
@@ -24,9 +26,15 @@ public sealed class Logout(
                 var current = await refreshTokens.FindForUpdateAsync(
                     refreshTokenGenerator.Hash(refreshToken), token);
 
-                if (current is not null && current.UserId == currentUser.UserId)
+                if (current is not null
+                    && current.UserId == currentUser.UserId
+                    && await refreshTokens.RevokeFamilyAsync(
+                        current.FamilyId, timeProvider.GetUtcNow(), token) > 0)
                 {
-                    await refreshTokens.RevokeFamilyAsync(current.FamilyId, timeProvider.GetUtcNow(), token);
+                    audit.Write(IdentityAudit.OnUser(IdentityAudit.LoggedOut, current.UserId) with
+                    {
+                        Metadata = IdentityAudit.Session(current),
+                    });
                 }
 
                 return Result.Success();

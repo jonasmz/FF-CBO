@@ -23,6 +23,7 @@ internal sealed class RefreshTokenRepository(BuenaOndaDbContext dbContext) : IRe
 
         // Consulta posterior al bloqueo: ve lo que confirmaron las transacciones anteriores.
         return await dbContext.Set<RefreshToken>()
+            .Include(token => token.ReplacedBy)
             .SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
     }
 

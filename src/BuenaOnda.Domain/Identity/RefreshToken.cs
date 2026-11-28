@@ -53,6 +53,9 @@ public sealed class RefreshToken : Entity<long>
     /// <summary>Token que lo reemplazó al rotarlo.</summary>
     public RefreshToken? ReplacedBy { get; private set; }
 
+    /// <summary>Si ya se usó para renovar la sesión: presentarlo otra vez es una reutilización.</summary>
+    public bool WasRotated => ReplacedBy is not null;
+
     public IPAddress? IpAddress { get; private set; }
 
     public string? UserAgent { get; private set; }

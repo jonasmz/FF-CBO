@@ -33,6 +33,32 @@ Los inicios de sesión fallidos se registran con actor `SYSTEM` y sin revelar si
 
 La auditoría es explícita: cada caso de uso declara qué evento escribe y qué valores incluye. No se capturan cambios automáticamente.
 
+## Eventos de identidad
+
+Todos refieren a la entidad `user`, salvo `identity.role_created` (`role`).
+
+| Evento | Cuándo | Actor | Datos |
+|---|---|---|---|
+| `identity.role_created` | Carga inicial de roles | `SYSTEM` | Nombre |
+| `identity.user_created` | Alta o administrador inicial | ADMIN o `SYSTEM` | Correo, rol y estado |
+| `identity.user_updated` | Cambio de correo o rol | ADMIN | Correo, rol y estado, antes y después |
+| `identity.user_activated`, `identity.user_deactivated` | Cambio de estado | ADMIN | Estado, antes y después |
+| `identity.logged_in` | Inicio de sesión | Usuario | Sesión |
+| `identity.login_failed` | Inicio de sesión rechazado | `SYSTEM` | Sin entidad ni datos |
+| `identity.session_refreshed` | Renovación | Usuario | Sesión |
+| `identity.logged_out` | Cierre de sesión | Usuario | Sesión |
+| `identity.refresh_token_reused` | Uso de un token ya rotado | `SYSTEM` | Sesión |
+| `identity.session_revoked` | Renovación con una sesión vencida o de un usuario inactivo | `SYSTEM` | Sesión y motivo (`EXPIRED`, `USER_INACTIVE`) |
+| `identity.account_locked` | Un intento fallido bloquea la cuenta | `SYSTEM` | — |
+| `identity.password_changed` | Cambio de contraseña | Usuario | — |
+| `identity.password_change_failed` | Contraseña actual errónea o cuenta bloqueada | Usuario | — |
+| `identity.password_reset` | Restablecimiento con el enlace | Usuario | — |
+
+- La sesión se identifica con `metadata.sessionId`, la familia de refresh tokens; nunca con un token.
+- Las revocaciones que provoca un cambio de contraseña, rol o estado no agregan eventos: las explica el de la operación.
+- No generan evento las solicitudes que no cambian estado (pedir la recuperación, repetir un cierre de sesión o una edición sin cambios), salvo los inicios de sesión fallidos.
+- El inicio de sesión fallido no guarda el correo enviado: el registro no se puede borrar y ese campo puede contener datos sensibles.
+
 ## Persistencia
 
 Según el SQL de referencia: `metadata` con valor por defecto `{}`, clave foránea a `users` con `SET NULL` y los tres índices.
@@ -55,8 +81,8 @@ Según el SQL de referencia: `metadata` con valor por defecto `{}`, clave forán
 
 ### Etapa 2: eventos de identidad
 
-- [ ] Auditar sesión, bloqueo, reutilización de token, contraseña y cambios de usuarios.
-- [ ] Revisar que no se persistan datos sensibles.
+- [x] Auditar sesión, bloqueo, reutilización de token, contraseña y cambios de usuarios.
+- [x] Revisar que no se persistan datos sensibles.
 
 **Hecho cuando:** cada operación de la spec 01 que cambia estado deja su evento.
 

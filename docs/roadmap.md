@@ -43,7 +43,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Integrada en `main` (rama `spec/01-identidad-acceso`)
 - **[02 Auditoría](specs/02-auditoria.md)**
   - [x] Etapa 1: registro de eventos
-  - [ ] Etapa 2: eventos de identidad
+  - [x] Etapa 2: eventos de identidad
   - [ ] Etapa 3: consulta
   - [ ] Integrada en `main` (rama `spec/02-auditoria`)
 
