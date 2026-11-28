@@ -1,4 +1,6 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Infrastructure.Audit;
 using BuenaOnda.Infrastructure.Email;
 using BuenaOnda.Infrastructure.Identity;
 using BuenaOnda.Infrastructure.Persistence;
@@ -42,6 +44,9 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.TryAddSingleton(TimeProvider.System);
+        // La auditoría toma la IP y el agente de usuario de la solicitud, si la hay.
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddIdentityAdapters(configuration);
         services.AddEmailAdapters(configuration);
 

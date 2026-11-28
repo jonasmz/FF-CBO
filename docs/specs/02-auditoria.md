@@ -27,7 +27,7 @@ Los inicios de sesión fallidos se registran con actor `SYSTEM` y sin revelar si
 
 | Capa | Elementos |
 |---|---|
-| Application | `IAuditWriter`, `AuditEntry`, consulta de eventos |
+| Application | `IAuditWriter`, `AuditEntry`, `AuditActor`, `IOperationContext`, consulta de eventos |
 | Infrastructure | Escritor sobre `audit_events` (`JSONB`), contexto de IP y agente de usuario |
 | Api | Endpoint de consulta, generación de `operation_id` |
 
@@ -48,8 +48,8 @@ Según el SQL de referencia: `metadata` con valor por defecto `{}`, clave forán
 
 ### Etapa 1: registro de eventos
 
-- [ ] Puerto, modelo y migración.
-- [ ] Escritor integrado a la unidad de trabajo.
+- [x] Puerto, modelo y migración.
+- [x] Escritor integrado a la unidad de trabajo.
 
 **Hecho cuando:** el evento se guarda en la misma transacción que la operación.
 
