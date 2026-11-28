@@ -32,4 +32,38 @@ public interface IUnitOfWork
         Func<DomainError, bool> commitFailureWhen,
         CancellationToken cancellationToken = default)
         where T : notnull;
+
+    /// <summary>
+    /// Para operaciones sin valor. La transacción solo se confirma si el resultado es exitoso.
+    /// </summary>
+    Task<Result> ExecuteAsync(
+        Func<CancellationToken, Task<Result>> operation,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(operation, static _ => false, cancellationToken);
+
+    /// <summary>
+    /// Para operaciones sin valor, confirmando también los fallos indicados.
+    /// </summary>
+    async Task<Result> ExecuteAsync(
+        Func<CancellationToken, Task<Result>> operation,
+        Func<DomainError, bool> commitFailureWhen,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await ExecuteAsync<bool>(
+            async token =>
+            {
+                var outcome = await operation(token);
+
+                if (outcome.IsFailure)
+                {
+                    return outcome.Error;
+                }
+
+                return true;
+            },
+            commitFailureWhen,
+            cancellationToken);
+
+        return result.IsSuccess ? Result.Success() : result.Error;
+    }
 }

@@ -1,4 +1,5 @@
 using BuenaOnda.Api.Health;
+using BuenaOnda.Api.Identity;
 
 namespace BuenaOnda.Api;
 
@@ -12,7 +13,10 @@ internal static class Endpoints
         routes.MapHealthEndpoints();
 
         // Cada módulo de negocio agrega su grupo bajo este prefijo: api.MapSalesEndpoints().
-        routes.MapGroup("/api/v1")
+        var api = routes.MapGroup("/api/v1")
             .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        api.MapAuthEndpoints();
+        api.MapUserEndpoints();
     }
 }

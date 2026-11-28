@@ -113,6 +113,8 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 - Las claves primarias se nombran `<tabla>_pkey`, como las genera el SQL de referencia.
 - El historial de migraciones conserva el nombre por defecto, `__EFMigrationsHistory`.
 - Lo que Fluent API no exprese (índices sobre `LOWER(...)`, algunas claves foráneas compuestas) se escribe con SQL en la migración.
+- Las claves foráneas de entidades de dominio hacia `users` (`UserId`) también se agregan en la migración: EF Core no relaciona ese tipo con la clave de Identity.
+- Las claves foráneas que el SQL de referencia deja sin índice se declaran en `ReferenceForeignKeyIndexConvention`.
 - No se editan migraciones ya integradas: se agrega una nueva.
 - Sin triggers, funciones ni procedimientos.
 - En producción se aplica un script generado con `dotnet ef migrations script --idempotent`, no migración automática al arrancar.
@@ -174,7 +176,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 
 - Un caso de uso equivale a una transacción, incluida su auditoría.
 - La transacción se revierte ante una excepción o un resultado de fallo. Un fallo solo se confirma si el caso de uso lo pide de forma explícita (intentos de sesión fallidos, reutilización de tokens).
-- Concurrencia optimista en agregados editables, usando `xmin` como versión.
+- Concurrencia optimista en agregados editables, usando `xmin` como versión. Los usuarios usan el `concurrency_stamp` de Identity.
 - El stock se actualiza de forma atómica, bloqueando ingredientes en orden de `id` para evitar interbloqueos.
 - Toda operación que escriba en una caja bloquea la fila de la sesión y verifica que siga abierta.
 
@@ -261,8 +263,12 @@ No se busca cobertura amplia. Solo se escriben:
 | `ConnectionStrings:Default` | PostgreSQL |
 | `Jwt:Issuer`, `Jwt:Audience`, `Jwt:SigningKey` | Emisión y validación de JWT |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | Duraciones (15 minutos y 7 días por defecto) |
-| `Email:Host`, `Email:Port`, `Email:From`, credenciales | SMTP |
+| `Email:Host`, `Email:Port`, `Email:From` | Servidor SMTP y remitente |
+| `Email:UserName`, `Email:Password` | Credenciales SMTP, si el servidor las pide |
+| `Email:Security` | Cifrado SMTP: `StartTls` (por defecto), `SslOnConnect` o `None` |
 | `Auth:PasswordResetUrl` | URL del cliente que recibe el token |
+| `Auth:Lockout:MaxFailedAttempts`, `Auth:Lockout:Minutes` | Bloqueo de cuentas (5 intentos y 15 minutos por defecto) |
+| `Auth:RateLimit:PermitLimit`, `Auth:RateLimit:WindowSeconds` | Solicitudes a `/auth` por IP (20 cada 60 segundos por defecto) |
 | `Restaurant:TimeZone` | `America/Argentina/Buenos_Aires` por defecto |
 | `OpenApi:Enabled` | Publica OpenAPI y Scalar. Sin valor, solo en desarrollo |
 | `Seed:AdminEmail`, `Seed:AdminPassword` | Administrador inicial |

@@ -50,6 +50,7 @@ internal static class ApiProblems
             StatusCodes.Status413PayloadTooLarge => ("Solicitud demasiado grande", "common.payload_too_large"),
             StatusCodes.Status415UnsupportedMediaType => ("Formato no admitido", "common.unsupported_media_type"),
             StatusCodes.Status422UnprocessableEntity => ("Regla de negocio incumplida", "common.business_rule"),
+            StatusCodes.Status429TooManyRequests => ("Demasiadas solicitudes", "common.too_many_requests"),
             StatusCodes.Status503ServiceUnavailable => ("Servicio no disponible", "common.unavailable"),
             >= StatusCodes.Status500InternalServerError => ("Error interno", "common.unexpected_error"),
             _ => ("Error en la solicitud", "common.request_error"),

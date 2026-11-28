@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BuenaOnda.Application;
@@ -7,5 +8,19 @@ public static class DependencyInjection
     /// <summary>
     /// Registra los casos de uso. Cada módulo agrega aquí los suyos.
     /// </summary>
-    public static IServiceCollection AddApplication(this IServiceCollection services) => services;
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<Login>();
+        services.AddScoped<RefreshSession>();
+        services.AddScoped<Logout>();
+        services.AddScoped<ForgotPassword>();
+        services.AddScoped<ResetPassword>();
+        services.AddScoped<ChangePassword>();
+        services.AddScoped<UserQueries>();
+        services.AddScoped<CreateUser>();
+        services.AddScoped<UpdateUser>();
+        services.AddScoped<UserActivation>();
+
+        return services;
+    }
 }

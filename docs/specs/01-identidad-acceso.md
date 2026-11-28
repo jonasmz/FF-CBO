@@ -49,15 +49,38 @@ Decisiones:
 - Una cuenta bloqueada responde 401 con el mismo mensaje que las credenciales inválidas; superar el límite de solicitudes responde 429.
 - Claims del JWT: `sub`, `email`, `role`, `jti`. Se validan emisor, audiencia, firma y vencimiento.
 - El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
-- La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
-- Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente.
+- La rotación es atómica: las operaciones sobre las sesiones de un usuario bloquean su fila, así que de varias solicitudes simultáneas con el mismo token solo una lo rota; las demás cuentan como reutilización y revocan la familia. El cliente debe renovar de a una solicitud por vez.
+- Cada rotación emite un token con 7 días propios: la sesión dura mientras se renueve.
+- Un refresh token inexistente, usado, vencido o de un usuario inactivo responde 401 `identity.invalid_refresh_token` y, si existe, revoca su familia. El bloqueo por intentos fallidos no impide renovar.
+- `logout` recibe el refresh token en el cuerpo (el access token no identifica la familia). Responde 204 aunque el token no exista o sea de otro usuario, sin tocarlo.
+- Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente. Por eso una ruta inexistente responde 401 sin token y 404 con él.
+- El access token se firma con HMAC-SHA256 (clave de al menos 32 bytes) y se valida sin tolerancia de reloj.
+- El inicio de sesión bloquea la fila del usuario, para que los intentos simultáneos cuenten para el bloqueo.
+- `/auth` admite 20 solicitudes por minuto y por dirección IP (configurable); el 429 incluye `Retry-After`. Detrás de un proxy habrá que configurar los encabezados reenviados (H6).
+- Contraseñas: al menos 10 caracteres, con mayúscula, minúscula y número; el símbolo no es obligatorio.
+- Los roles y el administrador inicial se cargan al arrancar. La API no arranca si la base no está disponible o migrada.
+- El administrador de `Seed:AdminEmail` se crea solo si no existe ningún usuario con rol `ADMIN`. Sin esas claves se registra una advertencia; si la contraseña no cumple la política, el arranque falla.
+
+- El correo se envía en segundo plano desde una cola en memoria (100 mensajes), para que ni la demora ni un fallo del servidor revelen si la cuenta existe. Los fallos se registran y los pendientes se pierden si la API se detiene.
+- El enlace es `Auth:PasswordResetUrl` con los parámetros `email` y `token`. Un usuario inactivo no lo recibe.
+- Restablecer la contraseña quita el bloqueo por intentos fallidos.
+- Cambiar la contraseña cierra todas las sesiones, incluida la actual. Una contraseña actual errónea cuenta para el bloqueo, y una cuenta bloqueada no puede cambiarla.
+- Un enlace inválido responde 400 `identity.invalid_reset_token`; una contraseña que no cumple la política, 400 `identity.weak_password`.
+
+- El alta envía al usuario el enlace para definir su contraseña, con la misma validez de 1 hora; si vence, usa la recuperación de contraseña.
+- La edición exige la versión leída (`concurrency_stamp` de Identity) y responde 409 `identity.user_modified` si cambió. También cambia con cada inicio de sesión.
+- Cambiar el rol o desactivar cierra las sesiones. Cambiar el correo las conserva e invalida los enlaces pendientes.
+- RN-01-13 cuenta solo administradores activos con contraseña definida; incumplirla responde 422 `identity.last_admin`. Los cambios de administradores se serializan bloqueando la fila del rol `ADMIN`.
+- Activar y desactivar responden 204 y repetirlos no produce cambios.
 
 ## Persistencia
 
 - `users`: columnas de Identity más `is_active`, `last_login_at`, `created_at`, `updated_at`. `employee_id` se agrega en la spec 03.
 - Índice único sobre `normalized_email`.
+- Índice único sobre `user_roles.user_id`, que hace cumplir RN-01-03.
+- `password_hash` admite nulo: el usuario nuevo define su contraseña con el enlace de recuperación.
 - Tablas de Identity renombradas a `snake_case`; versión del esquema sin passkeys.
-- `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones.
+- `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones. La clave foránea a `users` se crea en la migración.
 - `data_protection_keys`: claves persistidas con `PersistKeysToDbContext`.
 
 ## API
@@ -66,7 +89,7 @@ Decisiones:
 |---|---|---|
 | `POST /api/v1/auth/login` | Devuelve access y refresh token | Anónimo |
 | `POST /api/v1/auth/refresh` | Rota la sesión | Anónimo (con refresh token) |
-| `POST /api/v1/auth/logout` | Revoca la familia actual | Autenticado |
+| `POST /api/v1/auth/logout` | Revoca la familia del refresh token enviado | Autenticado |
 | `POST /api/v1/auth/forgot-password` | Envía el enlace; responde 202 siempre | Anónimo |
 | `POST /api/v1/auth/reset-password` | Restablece con el token | Anónimo |
 | `POST /api/v1/auth/change-password` | Cambia la propia contraseña | Autenticado |
@@ -80,47 +103,47 @@ Decisiones:
 
 ### Etapa 1: Identity, roles y administrador inicial
 
-- [ ] Convención que nombra las claves primarias `<tabla>_pkey`.
-- [ ] Entidades de Identity, mapeo y migración.
-- [ ] Persistencia de claves de protección de datos.
-- [ ] Carga idempotente de roles y administrador desde configuración.
-- [ ] Política de contraseñas y bloqueo.
+- [x] Convención que nombra las claves primarias `<tabla>_pkey`.
+- [x] Entidades de Identity, mapeo y migración.
+- [x] Persistencia de claves de protección de datos.
+- [x] Carga idempotente de roles y administrador desde configuración.
+- [x] Política de contraseñas y bloqueo.
 
 **Hecho cuando:** al arrancar sobre una base vacía existen los dos roles y un administrador, y repetir el arranque no duplica datos.
 
 ### Etapa 2: inicio de sesión con JWT
 
-- [ ] Caso de uso `Login` y emisor JWT.
-- [ ] Validación JWT Bearer y políticas por rol.
-- [ ] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
-- [ ] Tipos de `DomainError` para no autenticado (401) y sin permiso (403).
-- [ ] Esquema Bearer en OpenAPI, para probar desde Scalar.
-- [ ] `GET /auth/me` y limitación de solicitudes en `/auth`.
+- [x] Caso de uso `Login` y emisor JWT.
+- [x] Validación JWT Bearer y políticas por rol.
+- [x] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
+- [x] Tipos de `DomainError` para no autenticado (401) y sin permiso (403).
+- [x] Esquema Bearer en OpenAPI, para probar desde Scalar.
+- [x] `GET /auth/me` y limitación de solicitudes en `/auth`.
 
 **Hecho cuando:** desde Scalar se inicia sesión y se llama a un endpoint protegido; sin token da 401 y con rol insuficiente 403.
 
 ### Etapa 3: refresh tokens
 
-- [ ] Resultado de operación sin valor, para casos como `Logout`.
-- [ ] Dominio de rotación y revocación.
-- [ ] Repositorio y casos `RefreshSession` y `Logout`.
-- [ ] Detección de reutilización.
+- [x] Resultado de operación sin valor, para casos como `Logout`.
+- [x] Dominio de rotación y revocación.
+- [x] Repositorio y casos `RefreshSession` y `Logout`.
+- [x] Detección de reutilización.
 
 **Hecho cuando:** renovar entrega un token nuevo, y usar uno vencido o ya rotado se rechaza y revoca la familia.
 
 ### Etapa 4: recuperación y cambio de contraseña
 
-- [ ] Adaptador SMTP y plantilla del correo.
-- [ ] Token codificado en Base64Url dentro del enlace a `Auth:PasswordResetUrl`.
-- [ ] Casos `ForgotPassword`, `ResetPassword`, `ChangePassword`.
+- [x] Adaptador SMTP y plantilla del correo.
+- [x] Token codificado en Base64Url dentro del enlace a `Auth:PasswordResetUrl`.
+- [x] Casos `ForgotPassword`, `ResetPassword`, `ChangePassword`.
 
 **Hecho cuando:** el correo llega a Mailpit, el enlace funciona una sola vez y las sesiones previas quedan revocadas.
 
 ### Etapa 5: administración de usuarios
 
-- [ ] Alta, edición, activación y cambio de rol.
-- [ ] Protección del último administrador.
-- [ ] Alta sin contraseña en claro: el usuario la define con el enlace de recuperación.
+- [x] Alta, edición, activación y cambio de rol.
+- [x] Protección del último administrador.
+- [x] Alta sin contraseña en claro: el usuario la define con el enlace de recuperación.
 
 **Hecho cuando:** un ADMIN crea un CASHIER que define su contraseña e inicia sesión.
 

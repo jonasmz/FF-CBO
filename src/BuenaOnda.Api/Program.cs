@@ -20,6 +20,10 @@ app.UseExceptionHandler();
 app.UseStatusCodePages(context => TypedResults
     .Problem(ApiProblems.Create(context.HttpContext.Response.StatusCode))
     .ExecuteAsync(context.HttpContext));
+// Se limita antes de autenticar, para frenar el abuso con el menor trabajo posible.
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapApiDocumentation();
 app.MapEndpoints();
