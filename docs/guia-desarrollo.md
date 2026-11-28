@@ -153,7 +153,8 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 
 ### API
 
-- Prefijo `/api/v1`, recursos en plural, JSON en `camelCase`, enumerados como texto.
+- Prefijo `/api/v1`, recursos en plural, JSON en `camelCase`, enumerados como texto en `UPPER_SNAKE_CASE` (`CASH_IN`).
+- Cada regla de validación declara su mensaje en español (`ErrorMessage`).
 - Errores en formato `ProblemDetails` con un código estable (`sales.already_completed`).
 
 | Situación | Código HTTP |
@@ -163,6 +164,8 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 | Recurso inexistente | 404 |
 | Conflicto de estado, unicidad o concurrencia | 409 |
 | Regla de negocio incumplida | 422 |
+| Cuenta bloqueada (mismo mensaje que credenciales inválidas) | 401 |
+| Límite de solicitudes superado | 429 |
 
 - Listados paginados: `page` (por defecto 1) y `pageSize` (por defecto 20, máximo 100; un valor mayor devuelve 400).
 - Todo endpoint declara autorización, respuestas posibles y descripción para Scalar.
@@ -253,6 +256,7 @@ No se busca cobertura amplia. Solo se escriben:
 | `Email:Host`, `Email:Port`, `Email:From`, credenciales | SMTP |
 | `Auth:PasswordResetUrl` | URL del cliente que recibe el token |
 | `Restaurant:TimeZone` | `America/Argentina/Buenos_Aires` por defecto |
+| `OpenApi:Enabled` | Publica OpenAPI y Scalar. Sin valor, solo en desarrollo |
 | `Seed:AdminEmail`, `Seed:AdminPassword` | Administrador inicial |
 
 En desarrollo, los secretos van en `dotnet user-secrets`; en producción, en variables de entorno o un gestor de secretos.

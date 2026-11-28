@@ -88,6 +88,7 @@ Decisiones:
 
 ### Etapa 4: arranque documentado
 
+- [ ] Enumerados de la API en `UPPER_SNAKE_CASE`.
 - [ ] `README.md` con los pasos para levantar, migrar y probar el proyecto.
 - [ ] Verificación de que el modelo no tenga cambios sin migración (`dotnet ef migrations has-pending-model-changes`).
 

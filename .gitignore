@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 .env
 .env.*
 !.env.example
+
+# Configuración local del editor
+.vscode/
