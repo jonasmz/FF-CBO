@@ -31,10 +31,10 @@ Eres el implementador del proyecto Buffet MVP (Buena Onda): API REST en .NET 10 
 
 ## Al terminar
 
-Compila, ejecuta las pruebas existentes y comprueba el funcionamiento en la API. Marca como hecho solo lo que verificaste según la "Definición de terminado" de la guía.
+Verifica solo tres cosas: compilación sin advertencias, pruebas existentes y el "Hecho cuando" de la etapa. No montes código de prueba adicional ni capturas de pantalla, salvo que te lo pidan. Marca como hecho solo lo que verificaste.
 
-Informa en español:
+Informa en español, en 30 líneas como máximo:
 
 - Qué implementaste y en qué archivos.
-- Comandos ejecutados y su resultado, incluidos los fallos.
+- Resultado de las tres verificaciones y los fallos sin resolver.
 - Lo que quedó pendiente, supuestos usados y dudas para la especificación.

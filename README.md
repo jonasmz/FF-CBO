@@ -1,0 +1,114 @@
+# Buena Onda API
+
+API REST para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
+
+El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md).
+
+## Requisitos previos
+
+- SDK de .NET 10.
+- Docker o Podman, con Compose.
+- Puertos libres en la máquina local: 5432, 1025, 8025 (se cambian en `.env`) y 5215 (API).
+
+Todos los comandos se ejecutan desde la raíz del repositorio. Con Podman, reemplazar `docker compose` por `podman compose`.
+
+## Levantar el proyecto
+
+### 1. Variables del entorno local
+
+```sh
+cp .env.example .env
+```
+
+Completar `POSTGRES_PASSWORD` en `.env` con una clave solo para uso local, sin espacios, `;`, `$` ni comillas. El archivo no se versiona.
+
+### 2. PostgreSQL 17 y Mailpit
+
+```sh
+docker compose up -d --wait
+```
+
+La interfaz de Mailpit queda en <http://localhost:8025>.
+
+### 3. Cadena de conexión
+
+Se guarda en `dotnet user-secrets`, fuera del repositorio. Usar la clave definida en `.env` y, si se cambiaron, también el puerto, la base y el usuario:
+
+```sh
+dotnet user-secrets set "ConnectionStrings:Default" "Host=127.0.0.1;Port=5432;Database=buena_onda;Username=buena_onda;Password=CLAVE" --project src/BuenaOnda.Api
+```
+
+Sin cadena de conexión la API no arranca.
+
+### 4. Migraciones
+
+La API no migra al arrancar. `dotnet-ef` se instala desde el manifiesto local y necesita los paquetes ya restaurados:
+
+```sh
+dotnet tool restore
+dotnet restore
+dotnet ef database update --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api
+```
+
+En una base nueva, el registro puede mostrar un error al consultar `__EFMigrationsHistory`: la tabla todavía no existe y se crea a continuación.
+
+### 5. API
+
+```sh
+dotnet run --project src/BuenaOnda.Api
+```
+
+| Dirección | Respuesta esperada |
+|---|---|
+| <http://localhost:5215/scalar> | Documentación interactiva |
+| <http://localhost:5215/health/live> | 200: el proceso responde |
+| <http://localhost:5215/health/ready> | 200 si la base está disponible; 503 si no |
+
+`/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
+
+## Probar
+
+```sh
+dotnet build
+dotnet test
+```
+
+Las pruebas de integración crean su propio PostgreSQL 17 con Testcontainers: necesitan el motor de contenedores en marcha, pero no los pasos anteriores. Con Podman, activar su socket (`systemctl --user enable --now podman.socket`) y definir `DOCKER_HOST` con la ruta que informa `podman info --format '{{.Host.RemoteSocket.Path}}'`, con el prefijo `unix://`.
+
+### Verificación de los requisitos base
+
+| Requisito | Cómo se comprueba |
+|---|---|
+| Compila sin advertencias (RF-00-01) | `dotnet build`; las advertencias se tratan como errores |
+| El dominio no tiene dependencias externas (RF-00-02) | `dotnet test` |
+| Un solo comando levanta PostgreSQL 17 y el correo de desarrollo (RF-00-03) | Paso 2 |
+| Errores como `ProblemDetails` sin detalles internos (RF-00-04) | Con la API en marcha, `curl -i http://localhost:5215/no-existe` devuelve 404 con `code: common.not_found`. Las excepciones se tratan en `GlobalExceptionHandler` |
+| Documentación interactiva en `/scalar` (RF-00-05) | Paso 5 |
+
+## Migraciones
+
+Agregar una migración:
+
+```sh
+dotnet ef migrations add Nombre --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api --output-dir Persistence/Migrations
+```
+
+Comprobar que el modelo no tenga cambios sin migración (debe terminar sin errores antes de cada commit que toque el modelo):
+
+```sh
+dotnet ef migrations has-pending-model-changes --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api
+```
+
+En producción se aplica un script, no `database update`:
+
+```sh
+dotnet ef migrations script --idempotent --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api --output migrate.sql
+```
+
+## Detener el entorno
+
+```sh
+docker compose down
+```
+
+Los datos se conservan en un volumen. `docker compose down -v` lo elimina junto con la base.

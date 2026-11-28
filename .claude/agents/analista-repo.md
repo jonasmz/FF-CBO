@@ -2,7 +2,7 @@
 name: analista-repo
 description: Lectura de documentos y análisis del repositorio, sin modificar nada. Úsalo para localizar código o reglas, resumir documentos, rastrear dependencias y comprobar el estado del proyecto antes de especificar o implementar.
 model: claude-haiku-5-5
-effort: high
+effort: low
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -46,6 +46,7 @@ Decisiones:
 
 - `AddIdentityCore` con roles, stores de EF Core y proveedores de tokens por defecto. No se usa `MapIdentityApi`, porque no emite JWT.
 - El inicio de sesión comprueba la contraseña contabilizando fallos para el bloqueo.
+- Una cuenta bloqueada responde 401 con el mismo mensaje que las credenciales inválidas; superar el límite de solicitudes responde 429.
 - Claims del JWT: `sub`, `email`, `role`, `jti`. Se validan emisor, audiencia, firma y vencimiento.
 - El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
 - La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
@@ -79,6 +80,7 @@ Decisiones:
 
 ### Etapa 1: Identity, roles y administrador inicial
 
+- [ ] Convención que nombra las claves primarias `<tabla>_pkey`.
 - [ ] Entidades de Identity, mapeo y migración.
 - [ ] Persistencia de claves de protección de datos.
 - [ ] Carga idempotente de roles y administrador desde configuración.
@@ -90,6 +92,8 @@ Decisiones:
 
 - [ ] Caso de uso `Login` y emisor JWT.
 - [ ] Validación JWT Bearer y políticas por rol.
+- [ ] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
+- [ ] Tipos de `DomainError` para no autenticado (401) y sin permiso (403).
 - [ ] Esquema Bearer en OpenAPI, para probar desde Scalar.
 - [ ] `GET /auth/me` y limitación de solicitudes en `/auth`.
 
@@ -97,6 +101,7 @@ Decisiones:
 
 ### Etapa 3: refresh tokens
 
+- [ ] Resultado de operación sin valor, para casos como `Logout`.
 - [ ] Dominio de rotación y revocación.
 - [ ] Repositorio y casos `RefreshSession` y `Logout`.
 - [ ] Detección de reutilización.

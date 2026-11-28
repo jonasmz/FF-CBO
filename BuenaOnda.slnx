@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BuenaOnda.Api/BuenaOnda.Api.csproj" />
+    <Project Path="src/BuenaOnda.Application/BuenaOnda.Application.csproj" />
+    <Project Path="src/BuenaOnda.Domain/BuenaOnda.Domain.csproj" />
+    <Project Path="src/BuenaOnda.Infrastructure/BuenaOnda.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BuenaOnda.Domain.Tests/BuenaOnda.Domain.Tests.csproj" />
+    <Project Path="tests/BuenaOnda.Integration.Tests/BuenaOnda.Integration.Tests.csproj" />
+  </Folder>
+</Solution>

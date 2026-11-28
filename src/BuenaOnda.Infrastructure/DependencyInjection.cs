@@ -1,0 +1,47 @@
+using BuenaOnda.Application.Common;
+using BuenaOnda.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace BuenaOnda.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Etiqueta de las comprobaciones de salud que indican si se pueden atender solicitudes.
+    /// </summary>
+    public const string ReadinessTag = "ready";
+
+    /// <summary>
+    /// Registra los adaptadores de salida.
+    /// </summary>
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // Se valida al arrancar el host y no al registrar: así la API no inicia sin cadena de conexión,
+        // pero dotnet ef puede construir el modelo sin ella.
+        services.AddOptions<DatabaseOptions>()
+            .Configure(options => options.ConnectionString = configuration.GetConnectionString("Default"))
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.ConnectionString),
+                "Falta la cadena de conexión 'ConnectionStrings:Default'.")
+            .ValidateOnStart();
+
+        // La cadena de conexión se lee al crear el contexto, no al registrar los servicios.
+        services.AddDbContext<BuenaOndaDbContext>(options => options
+            .UseNpgsql(
+                configuration.GetConnectionString("Default"),
+                npgsql => npgsql.SetPostgresVersion(17, 0))
+            .UseSnakeCaseNamingConvention());
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddHealthChecks()
+            .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);
+
+        return services;
+    }
+}
