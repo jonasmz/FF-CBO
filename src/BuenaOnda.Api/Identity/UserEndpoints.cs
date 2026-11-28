@@ -1,4 +1,5 @@
 using BuenaOnda.Api.Common;
+using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Domain.Common;
@@ -63,6 +64,17 @@ internal static class UserEndpoints
                 + "ADMIN activo no se puede desactivar.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        users.MapPut("/{id:long}/employee", LinkEmployeeAsync)
+            .WithName("LinkUserEmployee")
+            .WithSummary("Vincula o desvincula un empleado")
+            .WithDescription(
+                "Solo ADMIN. employeeId reemplaza al vínculo actual; null lo quita. Un empleado vinculado "
+                + "con otro usuario responde 409 y uno inactivo, 422. Repetir el vínculo no produce cambios.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     private static async Task<Results<Ok<Page<UserResponse>>, ProblemHttpResult>> ListAsync(
@@ -109,6 +121,13 @@ internal static class UserEndpoints
         CancellationToken cancellationToken) =>
         ToResponse(await updateUser.ExecuteAsync(
             new UserId(id), request.Email, request.Role!.Value, request.Version, cancellationToken));
+
+    private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> LinkEmployeeAsync(
+        long id,
+        LinkEmployeeRequest request,
+        LinkUserEmployee linkUserEmployee,
+        CancellationToken cancellationToken) =>
+        ToResponse(await linkUserEmployee.ExecuteAsync(new UserId(id), request.EmployeeId, cancellationToken));
 
     private static async Task<Results<NoContent, ProblemHttpResult>> ActivateAsync(
         long id,

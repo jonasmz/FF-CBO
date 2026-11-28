@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,13 @@ public static class DependencyInjection
         services.AddScoped<UpdateUser>();
         services.AddScoped<UserActivation>();
         services.AddScoped<AuditQueries>();
+        services.AddScoped<SettingsQueries>();
+        services.AddScoped<UpdateSettings>();
+        services.AddScoped<EmployeeQueries>();
+        services.AddScoped<CreateEmployee>();
+        services.AddScoped<UpdateEmployee>();
+        services.AddScoped<EmployeeActivation>();
+        services.AddScoped<LinkUserEmployee>();
 
         return services;
     }

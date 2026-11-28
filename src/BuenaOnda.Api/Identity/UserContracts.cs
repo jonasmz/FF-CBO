@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Domain.Identity;
 
@@ -26,6 +27,11 @@ public sealed record UpdateUserRequest(
     string Version);
 
 /// <summary>
+/// Empleado del usuario. El campo es obligatorio, para no desvincular por omisión: <c>null</c> desvincula.
+/// </summary>
+public sealed record LinkEmployeeRequest([property: JsonRequired] long? EmployeeId);
+
+/// <summary>
 /// Usuario. <c>hasPassword</c> es falso mientras no defina su contraseña; <c>version</c> se envía al
 /// editarlo.
 /// </summary>
@@ -35,6 +41,7 @@ public sealed record UserResponse(
     Role Role,
     bool IsActive,
     bool HasPassword,
+    long? EmployeeId,
     DateTimeOffset? LastLoginAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
@@ -46,6 +53,7 @@ public sealed record UserResponse(
         user.Role,
         user.IsActive,
         user.HasPassword,
+        user.EmployeeId,
         user.LastLoginAt,
         user.CreatedAt,
         user.UpdatedAt,

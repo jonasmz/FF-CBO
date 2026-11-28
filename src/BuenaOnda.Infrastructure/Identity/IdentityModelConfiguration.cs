@@ -1,3 +1,4 @@
+using BuenaOnda.Domain.Administration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -40,6 +41,15 @@ internal sealed class IdentityModelConfiguration :
         builder.HasIndex(user => user.NormalizedEmail)
             .IsUnique()
             .HasDatabaseName("ux_users_normalized_email");
+
+        builder.HasOne<Employee>().WithOne()
+            .HasForeignKey<AppUser>(user => user.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_users_employee");
+        // En la migración se crea como restricción, con el nombre que le da el SQL de referencia.
+        builder.HasIndex(user => user.EmployeeId)
+            .IsUnique()
+            .HasDatabaseName("users_employee_id_key");
     }
 
     public void Configure(EntityTypeBuilder<AppRole> builder)

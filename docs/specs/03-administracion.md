@@ -25,6 +25,12 @@ Incluye configuración única, empleados y su vínculo con usuarios. No incluye 
 
 Desactivar un empleado no desactiva su usuario; se hace por separado.
 
+La configuración se carga al arrancar con el nombre `Buena Onda` y la moneda `ARS`; el arranque no modifica una existente. La moneda se guarda en mayúsculas. La actualización reemplaza todos los datos y exige la versión leída (409 `settings.modified`); si no cambia nada, no se registra auditoría.
+
+La edición de un empleado sigue el mismo criterio (409 `employees.modified`); un código repetido responde 409 `employees.code_taken` y distingue mayúsculas, como la referencia. El listado se pagina y se ordena por apellido y nombre. CASHIER recibe `phone` sin valor, y un empleado inactivo le responde 404. La reactivación se audita como `employees.updated`.
+
+El vínculo se envía como `{ "employeeId": 5 }`: el campo es obligatorio y `null` desvincula. Un empleado nuevo reemplaza al vinculado antes, y repetir el vínculo no produce cambios. Un empleado vinculado con otro usuario responde 409 `employees.already_linked`; uno inactivo, 422 `employees.inactive` (RN-03-07). Desactivar un empleado conserva su vínculo. La respuesta de usuarios incluye `employeeId`, y vincular cambia su `version`.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -34,7 +40,7 @@ Desactivar un empleado no desactiva su usuario; se hace por separado.
 | Puertos | `IRestaurantSettingsRepository`, `IEmployeeRepository` |
 | Infrastructure | Mapeos, repositorios y carga inicial de la configuración |
 
-**Auditoría:** `settings.updated`, `employees.created`, `employees.updated`, `employees.deactivated`, `users.employee_linked`.
+**Auditoría:** `settings.updated`, `employees.created`, `employees.updated`, `employees.deactivated`, `users.employee_linked`, `users.employee_unlinked`.
 
 ## API
 
@@ -51,21 +57,21 @@ Desactivar un empleado no desactiva su usuario; se hace por separado.
 
 ### Etapa 1: configuración del restaurante
 
-- [ ] Dominio, migración con la restricción de fila única y carga inicial idempotente.
-- [ ] Endpoints de lectura y actualización.
+- [x] Dominio, migración con la restricción de fila única y carga inicial idempotente.
+- [x] Endpoints de lectura y actualización.
 
 **Hecho cuando:** la configuración existe tras el arranque y no puede crearse una segunda.
 
 ### Etapa 2: empleados
 
-- [ ] Dominio, migración, casos de uso y endpoints.
+- [x] Dominio, migración, casos de uso y endpoints.
 
 **Hecho cuando:** se administran empleados y un código repetido devuelve 409.
 
 ### Etapa 3: vínculo entre usuario y empleado
 
-- [ ] Migración de `users.employee_id`, única y con `RESTRICT`.
-- [ ] Caso de uso para vincular y desvincular.
+- [x] Migración de `users.employee_id`, única y con `RESTRICT`.
+- [x] Caso de uso para vincular y desvincular.
 
 **Hecho cuando:** vincular un empleado ya vinculado devuelve 409.
 

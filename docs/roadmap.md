@@ -50,9 +50,9 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 ### H2. Datos maestros
 
 - **[03 Restaurante y empleados](specs/03-administracion.md)**
-  - [ ] Etapa 1: configuración del restaurante
-  - [ ] Etapa 2: empleados
-  - [ ] Etapa 3: vínculo entre usuario y empleado
+  - [x] Etapa 1: configuración del restaurante
+  - [x] Etapa 2: empleados
+  - [x] Etapa 3: vínculo entre usuario y empleado
   - [ ] Integrada en `main` (rama `spec/03-administracion`)
 - **[04 Catálogo y mesas](specs/04-catalogo-mesas.md)**
   - [ ] Etapa 1: categorías
