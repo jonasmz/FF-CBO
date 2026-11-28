@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Identity;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +55,20 @@ internal static class IdentityRegistration
                 "'Auth:Lockout:MaxFailedAttempts' y 'Auth:Lockout:Minutes' deben ser mayores que cero.")
             .ValidateOnStart();
 
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.Issuer)
+                    && !string.IsNullOrWhiteSpace(options.Audience)
+                    && options.AccessTokenMinutes > 0,
+                "Definir 'Jwt:Issuer', 'Jwt:Audience' y un 'Jwt:AccessTokenMinutes' mayor que cero.")
+            .Validate(
+                options => options.HasStrongSigningKey(),
+                $"'Jwt:SigningKey' es obligatoria y debe tener al menos {JwtOptions.MinSigningKeyBytes} bytes.")
+            .ValidateOnStart();
+
+        services.AddScoped<IIdentityService, IdentityService>();
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         services.AddHostedService<IdentitySeeder>();
 
         return services;

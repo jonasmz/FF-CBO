@@ -50,7 +50,10 @@ Decisiones:
 - Claims del JWT: `sub`, `email`, `role`, `jti`. Se validan emisor, audiencia, firma y vencimiento.
 - El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
 - La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
-- Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente.
+- Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente. Por eso una ruta inexistente responde 401 sin token y 404 con él.
+- El access token se firma con HMAC-SHA256 (clave de al menos 32 bytes) y se valida sin tolerancia de reloj.
+- El inicio de sesión bloquea la fila del usuario, para que los intentos simultáneos cuenten para el bloqueo.
+- `/auth` admite 20 solicitudes por minuto y por dirección IP (configurable); el 429 incluye `Retry-After`. Detrás de un proxy habrá que configurar los encabezados reenviados (H6).
 - Contraseñas: al menos 10 caracteres, con mayúscula, minúscula y número; el símbolo no es obligatorio.
 - Los roles y el administrador inicial se cargan al arrancar. La API no arranca si la base no está disponible o migrada.
 - El administrador de `Seed:AdminEmail` se crea solo si no existe ningún usuario con rol `ADMIN`. Sin esas claves se registra una advertencia; si la contraseña no cumple la política, el arranque falla.
@@ -95,12 +98,12 @@ Decisiones:
 
 ### Etapa 2: inicio de sesión con JWT
 
-- [ ] Caso de uso `Login` y emisor JWT.
-- [ ] Validación JWT Bearer y políticas por rol.
-- [ ] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
-- [ ] Tipos de `DomainError` para no autenticado (401) y sin permiso (403).
-- [ ] Esquema Bearer en OpenAPI, para probar desde Scalar.
-- [ ] `GET /auth/me` y limitación de solicitudes en `/auth`.
+- [x] Caso de uso `Login` y emisor JWT.
+- [x] Validación JWT Bearer y políticas por rol.
+- [x] Implementación de `ICurrentUser` a partir de los claims `sub` y `role`.
+- [x] Tipos de `DomainError` para no autenticado (401) y sin permiso (403).
+- [x] Esquema Bearer en OpenAPI, para probar desde Scalar.
+- [x] `GET /auth/me` y limitación de solicitudes en `/auth`.
 
 **Hecho cuando:** desde Scalar se inicia sesión y se llama a un endpoint protegido; sin token da 401 y con rol insuficiente 403.
 

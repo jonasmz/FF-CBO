@@ -16,6 +16,12 @@ public enum DomainErrorType
 
     /// <summary>Regla de negocio incumplida.</summary>
     BusinessRule,
+
+    /// <summary>No se pudo comprobar la identidad de quien pide la operación.</summary>
+    Unauthenticated,
+
+    /// <summary>La identidad se conoce, pero no tiene permiso.</summary>
+    Forbidden,
 }
 
 /// <summary>
@@ -52,4 +58,10 @@ public sealed record DomainError
 
     public static DomainError BusinessRule(string code, string message) =>
         new(code, message, DomainErrorType.BusinessRule);
+
+    public static DomainError Unauthenticated(string code, string message) =>
+        new(code, message, DomainErrorType.Unauthenticated);
+
+    public static DomainError Forbidden(string code, string message) =>
+        new(code, message, DomainErrorType.Forbidden);
 }

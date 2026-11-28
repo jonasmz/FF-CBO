@@ -264,6 +264,7 @@ No se busca cobertura amplia. Solo se escriben:
 | `Email:Host`, `Email:Port`, `Email:From`, credenciales | SMTP |
 | `Auth:PasswordResetUrl` | URL del cliente que recibe el token |
 | `Auth:Lockout:MaxFailedAttempts`, `Auth:Lockout:Minutes` | Bloqueo de cuentas (5 intentos y 15 minutos por defecto) |
+| `Auth:RateLimit:PermitLimit`, `Auth:RateLimit:WindowSeconds` | Solicitudes a `/auth` por IP (20 cada 60 segundos por defecto) |
 | `Restaurant:TimeZone` | `America/Argentina/Buenos_Aires` por defecto |
 | `OpenApi:Enabled` | Publica OpenAPI y Scalar. Sin valor, solo en desarrollo |
 | `Seed:AdminEmail`, `Seed:AdminPassword` | Administrador inicial |

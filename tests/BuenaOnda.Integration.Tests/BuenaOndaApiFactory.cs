@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using BuenaOnda.Infrastructure;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -50,5 +51,7 @@ public sealed class BuenaOndaApiFactory : WebApplicationFactory<Program>, IAsync
         // Un entorno propio evita cargar los user-secrets de desarrollo.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
+        // Clave de firma desechable, distinta en cada ejecución.
+        builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
     }
 }

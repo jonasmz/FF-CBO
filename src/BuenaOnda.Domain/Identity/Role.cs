@@ -18,4 +18,12 @@ public static class RoleCodes
         Role.Cashier => "CASHIER",
         _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Rol desconocido."),
     };
+
+    /// <summary>Rol con ese nombre, o <c>null</c> si no existe.</summary>
+    public static Role? FromCode(string? code) => code switch
+    {
+        "ADMIN" => Role.Admin,
+        "CASHIER" => Role.Cashier,
+        _ => null,
+    };
 }

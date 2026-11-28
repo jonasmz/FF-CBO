@@ -52,7 +52,13 @@ dotnet ef database update --project src/BuenaOnda.Infrastructure --startup-proje
 
 En una base nueva, el registro puede mostrar un error al consultar `__EFMigrationsHistory`: la tabla todavía no existe y se crea a continuación.
 
-### 5. Administrador inicial
+### 5. Clave de firma y administrador inicial
+
+La API firma los tokens con una clave de al menos 32 bytes y no arranca sin ella:
+
+```sh
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/BuenaOnda.Api
+```
 
 Al arrancar, la API crea los roles y, si no hay ningún administrador, el usuario definido en estas claves:
 
@@ -77,6 +83,8 @@ dotnet run --project src/BuenaOnda.Api
 | <http://localhost:5215/health/live> | 200: el proceso responde |
 | <http://localhost:5215/health/ready> | 200 si la base está disponible; 503 si no |
 
+Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrador, copiar `accessToken` en la autenticación Bearer y llamar a `GET /api/v1/auth/me`.
+
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 
 ## Probar
@@ -95,7 +103,7 @@ Las pruebas de integración crean su propio PostgreSQL 17 con Testcontainers: ne
 | Compila sin advertencias (RF-00-01) | `dotnet build`; las advertencias se tratan como errores |
 | El dominio no tiene dependencias externas (RF-00-02) | `dotnet test` |
 | Un solo comando levanta PostgreSQL 17 y el correo de desarrollo (RF-00-03) | Paso 2 |
-| Errores como `ProblemDetails` sin detalles internos (RF-00-04) | Con la API en marcha, `curl -i http://localhost:5215/no-existe` devuelve 404 con `code: common.not_found`. Las excepciones se tratan en `GlobalExceptionHandler` |
+| Errores como `ProblemDetails` sin detalles internos (RF-00-04) | Con la API en marcha, `curl -i http://localhost:5215/no-existe` devuelve 401 con `code: common.unauthorized`. Las excepciones se tratan en `GlobalExceptionHandler` |
 | Documentación interactiva en `/scalar` (RF-00-05) | Paso 6 |
 
 ## Migraciones

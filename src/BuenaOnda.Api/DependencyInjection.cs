@@ -1,13 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuenaOnda.Api.Common;
+using BuenaOnda.Api.Identity;
 
 namespace BuenaOnda.Api;
 
 internal static class DependencyInjection
 {
     /// <summary>
-    /// Registra el adaptador HTTP: JSON, validación, errores y documentación.
+    /// Registra el adaptador HTTP: JSON, validación, errores, documentación y seguridad.
     /// </summary>
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
@@ -27,6 +28,7 @@ internal static class DependencyInjection
         services.AddSingleton<IProblemDetailsWriter, FallbackProblemDetailsWriter>();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddApiDocumentation();
+        services.AddApiSecurity();
 
         return services;
     }

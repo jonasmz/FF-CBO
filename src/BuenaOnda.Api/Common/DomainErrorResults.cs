@@ -17,6 +17,8 @@ internal static class DomainErrorResults
         DomainErrorType.NotFound => StatusCodes.Status404NotFound,
         DomainErrorType.Conflict => StatusCodes.Status409Conflict,
         DomainErrorType.BusinessRule => StatusCodes.Status422UnprocessableEntity,
+        DomainErrorType.Unauthenticated => StatusCodes.Status401Unauthorized,
+        DomainErrorType.Forbidden => StatusCodes.Status403Forbidden,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Tipo de error sin código HTTP."),
     };
 }

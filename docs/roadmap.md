@@ -36,7 +36,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Integrada en `main` (rama `spec/00-fundamentos`)
 - **[01 Identidad y acceso](specs/01-identidad-acceso.md)**
   - [x] Etapa 1: Identity, roles y administrador inicial
-  - [ ] Etapa 2: inicio de sesión con JWT
+  - [x] Etapa 2: inicio de sesión con JWT
   - [ ] Etapa 3: refresh tokens
   - [ ] Etapa 4: recuperación y cambio de contraseña
   - [ ] Etapa 5: administración de usuarios
@@ -103,7 +103,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 - [ ] Recorrido de punta a punta: compra, apertura, venta, cobro, anulación, reintegro y cierre
 - [ ] Revisión manual de operaciones simultáneas sobre stock, caja y ventas
 - [ ] Comparación del esquema migrado con el SQL v1.1 y sus diferencias aprobadas
-- [ ] Revisión de seguridad: permisos por endpoint, secretos, límites de solicitudes, CORS y HTTPS
+- [ ] Revisión de seguridad: permisos por endpoint, secretos, límites de solicitudes (con la IP real tras un proxy), CORS y HTTPS
 - [ ] Imagen de contenedor de la API y configuración por entorno
 - [ ] Script de migración idempotente y procedimiento de despliegue
 - [ ] Copia de seguridad y restauración de PostgreSQL probadas
