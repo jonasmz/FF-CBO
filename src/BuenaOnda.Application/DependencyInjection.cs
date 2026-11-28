@@ -1,5 +1,6 @@
 using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
+using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +31,16 @@ public static class DependencyInjection
         services.AddScoped<UpdateEmployee>();
         services.AddScoped<EmployeeActivation>();
         services.AddScoped<LinkUserEmployee>();
+        services.AddScoped<CategoryQueries>();
+        services.AddScoped<CreateCategory>();
+        services.AddScoped<UpdateCategory>();
+        services.AddScoped<MenuItemQueries>();
+        services.AddScoped<CreateMenuItem>();
+        services.AddScoped<UpdateMenuItem>();
+        services.AddScoped<SetMenuItemAvailability>();
+        services.AddScoped<DiningTableQueries>();
+        services.AddScoped<CreateDiningTable>();
+        services.AddScoped<UpdateDiningTable>();
 
         return services;
     }
