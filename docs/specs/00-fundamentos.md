@@ -47,11 +47,11 @@ Decisiones:
 
 ### Etapa 1: solución y reglas de arquitectura
 
-- [ ] `git init`, `.gitignore`, `.editorconfig`.
-- [ ] `BuenaOnda.slnx` con los cuatro proyectos de `src/` y los dos de `tests/`.
-- [ ] `global.json` (SDK 10), `Directory.Build.props` (nulabilidad, advertencias como errores) y `Directory.Packages.props`.
-- [ ] Referencias entre proyectos según la guía.
-- [ ] Prueba única de que `Domain` no depende de paquetes externos.
+- [x] `git init`, `.gitignore`, `.editorconfig`.
+- [x] `BuenaOnda.slnx` con los cuatro proyectos de `src/` y los dos de `tests/`.
+- [x] `global.json` (SDK 10), `Directory.Build.props` (nulabilidad, advertencias como errores) y `Directory.Packages.props`.
+- [x] Referencias entre proyectos según la guía.
+- [x] Prueba única de que `Domain` no depende de paquetes externos.
 
 **Hecho cuando:** `dotnet build` y `dotnet test` pasan.
 

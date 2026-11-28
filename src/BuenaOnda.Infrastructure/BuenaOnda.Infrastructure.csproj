@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../BuenaOnda.Application/BuenaOnda.Application.csproj" />
+    <ProjectReference Include="../BuenaOnda.Domain/BuenaOnda.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
