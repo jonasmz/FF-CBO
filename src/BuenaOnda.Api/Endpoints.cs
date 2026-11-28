@@ -1,3 +1,4 @@
+using BuenaOnda.Api.Audit;
 using BuenaOnda.Api.Health;
 using BuenaOnda.Api.Identity;
 
@@ -18,5 +19,6 @@ internal static class Endpoints
 
         api.MapAuthEndpoints();
         api.MapUserEndpoints();
+        api.MapAuditEndpoints();
     }
 }

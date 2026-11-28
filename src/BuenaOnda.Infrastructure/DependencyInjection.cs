@@ -47,6 +47,7 @@ public static class DependencyInjection
         // La auditoría toma la IP y el agente de usuario de la solicitud, si la hay.
         services.AddHttpContextAccessor();
         services.AddScoped<IAuditWriter, AuditWriter>();
+        services.AddScoped<IAuditEventReader, AuditEventReader>();
         services.AddIdentityAdapters(configuration);
         services.AddEmailAdapters(configuration);
 

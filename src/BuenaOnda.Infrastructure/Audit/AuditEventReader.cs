@@ -1,0 +1,97 @@
+using System.Text.Json;
+using BuenaOnda.Application.Audit;
+using BuenaOnda.Application.Common;
+using BuenaOnda.Domain.Identity;
+using BuenaOnda.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace BuenaOnda.Infrastructure.Audit;
+
+internal sealed class AuditEventReader(BuenaOndaDbContext dbContext) : IAuditEventReader
+{
+    public async Task<Page<AuditEventRecord>> ListAsync(
+        AuditEventFilter filter,
+        PageRequest page,
+        CancellationToken cancellationToken = default)
+    {
+        var query = Apply(filter, dbContext.Set<AuditEvent>().AsNoTracking());
+        var total = await query.CountAsync(cancellationToken);
+        var events = await query
+            .OrderByDescending(audit => audit.OccurredAt)
+            .ThenByDescending(audit => audit.Id)
+            .Skip(page.Skip)
+            .Take(page.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new Page<AuditEventRecord>([.. events.Select(ToRecord)], total);
+    }
+
+    public async Task<AuditEventRecord?> FindAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var found = await dbContext.Set<AuditEvent>().AsNoTracking()
+            .SingleOrDefaultAsync(audit => audit.Id == id, cancellationToken);
+
+        return found is null ? null : ToRecord(found);
+    }
+
+    // Solo se agregan las condiciones pedidas, para que PostgreSQL pueda usar los índices.
+    private static IQueryable<AuditEvent> Apply(AuditEventFilter filter, IQueryable<AuditEvent> query)
+    {
+        if (filter.UserId is { Value: var userId })
+        {
+            query = query.Where(audit => audit.UserId == userId);
+        }
+
+        if (filter.EntityType is { } entityType)
+        {
+            query = query.Where(audit => audit.EntityType == entityType);
+        }
+
+        if (filter.EntityId is { } entityId)
+        {
+            query = query.Where(audit => audit.EntityId == entityId);
+        }
+
+        if (filter.EventType is { } eventType)
+        {
+            query = query.Where(audit => audit.EventType == eventType);
+        }
+
+        if (filter.OperationId is { } operationId)
+        {
+            query = query.Where(audit => audit.OperationId == operationId);
+        }
+
+        // La base solo admite instantes en UTC.
+        if (filter.From?.ToUniversalTime() is { } from)
+        {
+            query = query.Where(audit => audit.OccurredAt >= from);
+        }
+
+        if (filter.To?.ToUniversalTime() is { } to)
+        {
+            query = query.Where(audit => audit.OccurredAt < to);
+        }
+
+        return query;
+    }
+
+    private static AuditEventRecord ToRecord(AuditEvent audit) => new(
+        audit.Id,
+        audit.UserId is { } userId ? new UserId(userId) : null,
+        audit.ActorType,
+        audit.EventType,
+        audit.EntityType,
+        audit.EntityId,
+        audit.OperationId,
+        ParseOptional(audit.OldValues),
+        ParseOptional(audit.NewValues),
+        Parse(audit.Metadata),
+        audit.IpAddress?.ToString(),
+        audit.UserAgent,
+        audit.OccurredAt);
+
+    private static JsonElement? ParseOptional(string? json) => json is null ? null : Parse(json);
+
+    private static JsonElement Parse(string json) => JsonSerializer.Deserialize<JsonElement>(json);
+}
