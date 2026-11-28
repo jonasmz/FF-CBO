@@ -2,6 +2,9 @@ using BuenaOnda.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BuenaOnda.Infrastructure.Persistence;
 
@@ -20,6 +23,11 @@ public sealed class BuenaOndaDbContext(DbContextOptions<BuenaOndaDbContext> opti
         builder.ApplyConfigurationsFromAssembly(typeof(BuenaOndaDbContext).Assembly);
     }
 
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
         configurationBuilder.Conventions.Add(_ => new PrimaryKeyNamingConvention());
+        configurationBuilder.Conventions.Replace<ForeignKeyIndexConvention>(provider =>
+            new ReferenceForeignKeyIndexConvention(
+                provider.GetRequiredService<ProviderConventionSetBuilderDependencies>()));
+    }
 }

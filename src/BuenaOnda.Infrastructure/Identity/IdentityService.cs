@@ -40,6 +40,21 @@ internal sealed class IdentityService(
         user.LastLoginAt = timeProvider.GetUtcNow();
         EnsureSucceeded(await userManager.UpdateAsync(user));
 
+        return await ToAuthenticatedUserAsync(user);
+    }
+
+    public async Task<AuthenticatedUser?> FindActiveAsync(
+        UserId id,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await dbContext.Users.SingleOrDefaultAsync(
+            candidate => candidate.Id == id.Value, cancellationToken);
+
+        return user is { IsActive: true } ? await ToAuthenticatedUserAsync(user) : null;
+    }
+
+    private async Task<AuthenticatedUser> ToAuthenticatedUserAsync(AppUser user)
+    {
         var roleName = (await userManager.GetRolesAsync(user)).Single();
         var role = RoleCodes.FromCode(roleName)
             ?? throw new InvalidOperationException($"El usuario {user.Id} tiene un rol desconocido.");

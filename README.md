@@ -83,7 +83,7 @@ dotnet run --project src/BuenaOnda.Api
 | <http://localhost:5215/health/live> | 200: el proceso responde |
 | <http://localhost:5215/health/ready> | 200 si la base está disponible; 503 si no |
 
-Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrador, copiar `accessToken` en la autenticación Bearer y llamar a `GET /api/v1/auth/me`.
+Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrador, copiar `accessToken` en la autenticación Bearer y llamar a `GET /api/v1/auth/me`. `POST /api/v1/auth/refresh` cambia el `refreshToken` por credenciales nuevas; cada uno sirve una sola vez.
 
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 

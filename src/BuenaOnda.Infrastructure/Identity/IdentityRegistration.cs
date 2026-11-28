@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace BuenaOnda.Infrastructure.Identity;
 
@@ -60,8 +61,10 @@ internal static class IdentityRegistration
             .Validate(
                 options => !string.IsNullOrWhiteSpace(options.Issuer)
                     && !string.IsNullOrWhiteSpace(options.Audience)
-                    && options.AccessTokenMinutes > 0,
-                "Definir 'Jwt:Issuer', 'Jwt:Audience' y un 'Jwt:AccessTokenMinutes' mayor que cero.")
+                    && options.AccessTokenMinutes > 0
+                    && options.RefreshTokenDays > 0,
+                "Definir 'Jwt:Issuer' y 'Jwt:Audience'; 'Jwt:AccessTokenMinutes' y 'Jwt:RefreshTokenDays' "
+                + "deben ser mayores que cero.")
             .Validate(
                 options => options.HasStrongSigningKey(),
                 $"'Jwt:SigningKey' es obligatoria y debe tener al menos {JwtOptions.MinSigningKeyBytes} bytes.")
@@ -69,6 +72,10 @@ internal static class IdentityRegistration
 
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddSingleton(provider => new RefreshTokenPolicy(TimeSpan.FromDays(
+            provider.GetRequiredService<IOptions<JwtOptions>>().Value.RefreshTokenDays)));
         services.AddHostedService<IdentitySeeder>();
 
         return services;

@@ -23,6 +23,8 @@ public sealed class JwtOptions
 
     public int AccessTokenMinutes { get; set; } = 15;
 
+    public int RefreshTokenDays { get; set; } = 7;
+
     public SymmetricSecurityKey CreateSecurityKey() => new(Encoding.UTF8.GetBytes(SigningKey));
 
     internal bool HasStrongSigningKey() => Encoding.UTF8.GetByteCount(SigningKey) >= MinSigningKeyBytes;

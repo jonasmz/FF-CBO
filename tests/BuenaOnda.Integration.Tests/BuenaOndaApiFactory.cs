@@ -18,6 +18,11 @@ public sealed class BuenaOndaApiFactory : WebApplicationFactory<Program>, IAsync
 {
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:17").Build();
 
+    public string AdminEmail => "admin@example.test";
+
+    /// <summary>Contraseña desechable del administrador inicial, distinta en cada ejecución.</summary>
+    public string AdminPassword { get; } = $"Aa1{Convert.ToHexString(RandomNumberGenerator.GetBytes(12))}";
+
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync();
@@ -53,5 +58,7 @@ public sealed class BuenaOndaApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         // Clave de firma desechable, distinta en cada ejecución.
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
+        builder.UseSetting("Seed:AdminEmail", AdminEmail);
+        builder.UseSetting("Seed:AdminPassword", AdminPassword);
     }
 }

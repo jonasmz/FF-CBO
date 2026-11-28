@@ -12,8 +12,21 @@ public sealed record LoginRequest(
     [MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")]
     string Password);
 
-/// <summary>Sesión iniciada. El access token se envía como <c>Authorization: Bearer</c>.</summary>
-public sealed record LoginResponse(string AccessToken, DateTimeOffset AccessTokenExpiresAt);
+/// <summary>Refresh token de la sesión.</summary>
+public sealed record RefreshTokenRequest(
+    [Required(ErrorMessage = "El refresh token es obligatorio.")]
+    [MaxLength(256, ErrorMessage = "El refresh token no puede superar los 256 caracteres.")]
+    string RefreshToken);
+
+/// <summary>
+/// Credenciales de la sesión. El access token se envía como <c>Authorization: Bearer</c>; el refresh
+/// token sirve una sola vez para renovarla.
+/// </summary>
+public sealed record SessionTokensResponse(
+    string AccessToken,
+    DateTimeOffset AccessTokenExpiresAt,
+    string RefreshToken,
+    DateTimeOffset RefreshTokenExpiresAt);
 
 /// <summary>Datos de la sesión, según el access token.</summary>
 public sealed record SessionResponse(long UserId, string Email, Role Role);

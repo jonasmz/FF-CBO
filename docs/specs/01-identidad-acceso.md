@@ -49,7 +49,10 @@ Decisiones:
 - Una cuenta bloqueada responde 401 con el mismo mensaje que las credenciales inválidas; superar el límite de solicitudes responde 429.
 - Claims del JWT: `sub`, `email`, `role`, `jti`. Se validan emisor, audiencia, firma y vencimiento.
 - El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
-- La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
+- La rotación es atómica: las operaciones sobre las sesiones de un usuario bloquean su fila, así que de varias solicitudes simultáneas con el mismo token solo una lo rota; las demás cuentan como reutilización y revocan la familia. El cliente debe renovar de a una solicitud por vez.
+- Cada rotación emite un token con 7 días propios: la sesión dura mientras se renueve.
+- Un refresh token inexistente, usado, vencido o de un usuario inactivo responde 401 `identity.invalid_refresh_token` y, si existe, revoca su familia. El bloqueo por intentos fallidos no impide renovar.
+- `logout` recibe el refresh token en el cuerpo (el access token no identifica la familia). Responde 204 aunque el token no exista o sea de otro usuario, sin tocarlo.
 - Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente. Por eso una ruta inexistente responde 401 sin token y 404 con él.
 - El access token se firma con HMAC-SHA256 (clave de al menos 32 bytes) y se valida sin tolerancia de reloj.
 - El inicio de sesión bloquea la fila del usuario, para que los intentos simultáneos cuenten para el bloqueo.
@@ -65,7 +68,7 @@ Decisiones:
 - Índice único sobre `user_roles.user_id`, que hace cumplir RN-01-03.
 - `password_hash` admite nulo: el usuario nuevo define su contraseña con el enlace de recuperación.
 - Tablas de Identity renombradas a `snake_case`; versión del esquema sin passkeys.
-- `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones.
+- `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones. La clave foránea a `users` se crea en la migración.
 - `data_protection_keys`: claves persistidas con `PersistKeysToDbContext`.
 
 ## API
@@ -74,7 +77,7 @@ Decisiones:
 |---|---|---|
 | `POST /api/v1/auth/login` | Devuelve access y refresh token | Anónimo |
 | `POST /api/v1/auth/refresh` | Rota la sesión | Anónimo (con refresh token) |
-| `POST /api/v1/auth/logout` | Revoca la familia actual | Autenticado |
+| `POST /api/v1/auth/logout` | Revoca la familia del refresh token enviado | Autenticado |
 | `POST /api/v1/auth/forgot-password` | Envía el enlace; responde 202 siempre | Anónimo |
 | `POST /api/v1/auth/reset-password` | Restablece con el token | Anónimo |
 | `POST /api/v1/auth/change-password` | Cambia la propia contraseña | Autenticado |
@@ -109,10 +112,10 @@ Decisiones:
 
 ### Etapa 3: refresh tokens
 
-- [ ] Resultado de operación sin valor, para casos como `Logout`.
-- [ ] Dominio de rotación y revocación.
-- [ ] Repositorio y casos `RefreshSession` y `Logout`.
-- [ ] Detección de reutilización.
+- [x] Resultado de operación sin valor, para casos como `Logout`.
+- [x] Dominio de rotación y revocación.
+- [x] Repositorio y casos `RefreshSession` y `Logout`.
+- [x] Detección de reutilización.
 
 **Hecho cuando:** renovar entrega un token nuevo, y usar uno vencido o ya rotado se rechaza y revoca la familia.
 

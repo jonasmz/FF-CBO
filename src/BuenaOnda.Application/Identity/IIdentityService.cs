@@ -1,3 +1,5 @@
+using BuenaOnda.Domain.Identity;
+
 namespace BuenaOnda.Application.Identity;
 
 /// <summary>
@@ -17,4 +19,7 @@ public interface IIdentityService
         string email,
         string password,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Usuario activo con ese identificador, o <c>null</c> si no existe o está inactivo.</summary>
+    Task<AuthenticatedUser?> FindActiveAsync(UserId id, CancellationToken cancellationToken = default);
 }

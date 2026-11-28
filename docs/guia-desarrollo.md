@@ -113,6 +113,8 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 - Las claves primarias se nombran `<tabla>_pkey`, como las genera el SQL de referencia.
 - El historial de migraciones conserva el nombre por defecto, `__EFMigrationsHistory`.
 - Lo que Fluent API no exprese (índices sobre `LOWER(...)`, algunas claves foráneas compuestas) se escribe con SQL en la migración.
+- Las claves foráneas de entidades de dominio hacia `users` (`UserId`) también se agregan en la migración: EF Core no relaciona ese tipo con la clave de Identity.
+- Las claves foráneas que el SQL de referencia deja sin índice se declaran en `ReferenceForeignKeyIndexConvention`.
 - No se editan migraciones ya integradas: se agrega una nueva.
 - Sin triggers, funciones ni procedimientos.
 - En producción se aplica un script generado con `dotnet ef migrations script --idempotent`, no migración automática al arrancar.

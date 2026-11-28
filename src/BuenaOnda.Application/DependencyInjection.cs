@@ -11,6 +11,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<Login>();
+        services.AddScoped<RefreshSession>();
+        services.AddScoped<Logout>();
 
         return services;
     }

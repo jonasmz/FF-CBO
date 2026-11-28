@@ -10,4 +10,8 @@ public static class IdentityErrors
     public static readonly DomainError InvalidCredentials = DomainError.Unauthenticated(
         "identity.invalid_credentials",
         "El correo o la contraseña no son válidos.");
+
+    public static readonly DomainError InvalidRefreshToken = DomainError.Unauthenticated(
+        "identity.invalid_refresh_token",
+        "La sesión no es válida o venció. Inicie sesión nuevamente.");
 }

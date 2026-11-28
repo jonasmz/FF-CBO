@@ -2,6 +2,8 @@ using System.Security.Claims;
 using BuenaOnda.Api.Common;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Identity;
+using BuenaOnda.Domain.Common;
+using BuenaOnda.Domain.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Identity;
@@ -20,8 +22,28 @@ internal static class AuthEndpoints
             .WithName("Login")
             .WithSummary("Inicia sesión")
             .WithDescription(
-                "Acceso anónimo. Devuelve un access token. Responde 401 con el mismo mensaje si las "
-                + "credenciales no son válidas o la cuenta está inactiva o bloqueada.")
+                "Acceso anónimo. Devuelve un access token y un refresh token. Responde 401 con el mismo "
+                + "mensaje si las credenciales no son válidas o la cuenta está inactiva o bloqueada.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        auth.MapPost("/refresh", RefreshAsync)
+            .AllowAnonymous()
+            .WithName("RefreshSession")
+            .WithSummary("Renueva la sesión")
+            .WithDescription(
+                "Acceso anónimo con el refresh token, que queda revocado y se reemplaza por otro. Usar uno "
+                + "ya utilizado o vencido responde 401 y cierra la sesión.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        auth.MapPost("/logout", LogoutAsync)
+            .RequireAuthorization()
+            .WithName("Logout")
+            .WithSummary("Cierra la sesión")
+            .WithDescription(
+                "Requiere autenticación. Revoca la sesión del refresh token enviado, si es del usuario. "
+                + "El access token sigue válido hasta vencer.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
@@ -33,16 +55,30 @@ internal static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
-    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> LoginAsync(
+    private static async Task<Results<Ok<SessionTokensResponse>, ProblemHttpResult>> LoginAsync(
         LoginRequest request,
         Login login,
+        HttpContext httpContext,
+        CancellationToken cancellationToken) =>
+        ToResponse(await login.ExecuteAsync(
+            request.Email, request.Password, ClientOf(httpContext), cancellationToken));
+
+    private static async Task<Results<Ok<SessionTokensResponse>, ProblemHttpResult>> RefreshAsync(
+        RefreshTokenRequest request,
+        RefreshSession refreshSession,
+        HttpContext httpContext,
+        CancellationToken cancellationToken) =>
+        ToResponse(await refreshSession.ExecuteAsync(
+            request.RefreshToken, ClientOf(httpContext), cancellationToken));
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> LogoutAsync(
+        RefreshTokenRequest request,
+        Logout logout,
         CancellationToken cancellationToken)
     {
-        var result = await login.ExecuteAsync(request.Email, request.Password, cancellationToken);
+        var result = await logout.ExecuteAsync(request.RefreshToken, cancellationToken);
 
-        return result.IsSuccess
-            ? TypedResults.Ok(new LoginResponse(result.Value.Value, result.Value.ExpiresAt))
-            : result.Error.ToProblem();
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
     }
 
     private static Ok<SessionResponse> GetSession(ICurrentUser currentUser, ClaimsPrincipal principal) =>
@@ -50,4 +86,26 @@ internal static class AuthEndpoints
             currentUser.UserId!.Value.Value,
             principal.FindFirstValue(AccessTokenClaims.Email)!,
             currentUser.Role!.Value));
+
+    private static ClientInfo ClientOf(HttpContext httpContext)
+    {
+        var userAgent = httpContext.Request.Headers.UserAgent.ToString();
+
+        return new ClientInfo(
+            httpContext.Connection.RemoteIpAddress,
+            userAgent.Length > 0 ? userAgent : null);
+    }
+
+    private static Results<Ok<SessionTokensResponse>, ProblemHttpResult> ToResponse(Result<SessionTokens> result)
+    {
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        var (access, refresh) = result.Value;
+
+        return TypedResults.Ok(new SessionTokensResponse(
+            access.Value, access.ExpiresAt, refresh.Value, refresh.ExpiresAt));
+    }
 }
