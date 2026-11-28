@@ -35,6 +35,7 @@ Decisiones:
 - `BuenaOndaDbContext` es único, para que Identity y el negocio compartan transacción.
 - OpenAPI con `AddOpenApi` y `MapOpenApi`; interfaz con `MapScalarApiReference`.
 - `/scalar` y el documento OpenAPI se publican en desarrollo. Fuera de él quedan deshabilitados salvo configuración explícita.
+- Los enumerados en `UPPER_SNAKE_CASE` se configuran en el JSON de la API (cuerpos y documento OpenAPI). Los parámetros de ruta y de consulta no pasan por ese conversor: la primera spec que reciba un enumerado por ellos debe resolverlo.
 
 ## API
 
@@ -88,9 +89,9 @@ Decisiones:
 
 ### Etapa 4: arranque documentado
 
-- [ ] Enumerados de la API en `UPPER_SNAKE_CASE`.
-- [ ] `README.md` con los pasos para levantar, migrar y probar el proyecto.
-- [ ] Verificación de que el modelo no tenga cambios sin migración (`dotnet ef migrations has-pending-model-changes`).
+- [x] Enumerados de la API en `UPPER_SNAKE_CASE`.
+- [x] `README.md` con los pasos para levantar, migrar y probar el proyecto.
+- [x] Verificación de que el modelo no tenga cambios sin migración (`dotnet ef migrations has-pending-model-changes`).
 
 **Hecho cuando:** el proyecto se levanta desde una copia limpia siguiendo el README.
 

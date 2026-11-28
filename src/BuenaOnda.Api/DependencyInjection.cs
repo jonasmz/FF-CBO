@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuenaOnda.Api.Common;
 
@@ -10,9 +11,10 @@ internal static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
-        // Los nombres en camelCase son el valor por defecto; los enumerados viajan como texto.
+        // Los nombres en camelCase son el valor por defecto; los enumerados viajan como texto
+        // en UPPER_SNAKE_CASE (CashIn -> CASH_IN), también en el documento OpenAPI.
         services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
-            new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
+            new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseUpper, allowIntegerValues: false)));
 
         // Valida con DataAnnotations los parámetros y cuerpos de los endpoints.
         // Los tipos de solicitud deben ser públicos: el generador ignora los demás sin avisar.
