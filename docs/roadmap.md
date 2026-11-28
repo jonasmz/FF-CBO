@@ -38,7 +38,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 1: Identity, roles y administrador inicial
   - [x] Etapa 2: inicio de sesión con JWT
   - [x] Etapa 3: refresh tokens
-  - [ ] Etapa 4: recuperación y cambio de contraseña
+  - [x] Etapa 4: recuperación y cambio de contraseña
   - [ ] Etapa 5: administración de usuarios
   - [ ] Integrada en `main` (rama `spec/01-identidad-acceso`)
 - **[02 Auditoría](specs/02-auditoria.md)**

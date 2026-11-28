@@ -69,7 +69,17 @@ dotnet user-secrets set "Seed:AdminPassword" "CLAVE" --project src/BuenaOnda.Api
 
 La contraseña necesita al menos 10 caracteres, con mayúscula, minúscula y número.
 
-### 6. API
+### 6. Correo
+
+En desarrollo no hace falta configurar nada: `appsettings.Development.json` apunta a Mailpit en el puerto 1025 y arma los enlaces con `http://localhost:3000/reset-password`. Si cambió `MAILPIT_SMTP_PORT`:
+
+```sh
+dotnet user-secrets set "Email:Port" "PUERTO" --project src/BuenaOnda.Api
+```
+
+En otros entornos son obligatorias `Email:Host`, `Email:Port`, `Email:From` y `Auth:PasswordResetUrl`. Las claves están en la [guía de desarrollo](docs/guia-desarrollo.md#8-configuración).
+
+### 7. API
 
 La API no arranca si la base no está disponible o le faltan migraciones.
 
@@ -84,6 +94,8 @@ dotnet run --project src/BuenaOnda.Api
 | <http://localhost:5215/health/ready> | 200 si la base está disponible; 503 si no |
 
 Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrador, copiar `accessToken` en la autenticación Bearer y llamar a `GET /api/v1/auth/me`. `POST /api/v1/auth/refresh` cambia el `refreshToken` por credenciales nuevas; cada uno sirve una sola vez.
+
+Para probar la recuperación: ejecutar `POST /api/v1/auth/forgot-password`, abrir el correo en Mailpit (<http://localhost:8025>) y enviar el `email` y el `token` del enlace a `POST /api/v1/auth/reset-password`. No hay cliente web en la dirección del enlace.
 
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 
@@ -104,7 +116,7 @@ Las pruebas de integración crean su propio PostgreSQL 17 con Testcontainers: ne
 | El dominio no tiene dependencias externas (RF-00-02) | `dotnet test` |
 | Un solo comando levanta PostgreSQL 17 y el correo de desarrollo (RF-00-03) | Paso 2 |
 | Errores como `ProblemDetails` sin detalles internos (RF-00-04) | Con la API en marcha, `curl -i http://localhost:5215/no-existe` devuelve 401 con `code: common.unauthorized`. Las excepciones se tratan en `GlobalExceptionHandler` |
-| Documentación interactiva en `/scalar` (RF-00-05) | Paso 6 |
+| Documentación interactiva en `/scalar` (RF-00-05) | Paso 7 |
 
 ## Migraciones
 

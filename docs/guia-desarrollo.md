@@ -263,7 +263,9 @@ No se busca cobertura amplia. Solo se escriben:
 | `ConnectionStrings:Default` | PostgreSQL |
 | `Jwt:Issuer`, `Jwt:Audience`, `Jwt:SigningKey` | Emisión y validación de JWT |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | Duraciones (15 minutos y 7 días por defecto) |
-| `Email:Host`, `Email:Port`, `Email:From`, credenciales | SMTP |
+| `Email:Host`, `Email:Port`, `Email:From` | Servidor SMTP y remitente |
+| `Email:UserName`, `Email:Password` | Credenciales SMTP, si el servidor las pide |
+| `Email:Security` | Cifrado SMTP: `StartTls` (por defecto), `SslOnConnect` o `None` |
 | `Auth:PasswordResetUrl` | URL del cliente que recibe el token |
 | `Auth:Lockout:MaxFailedAttempts`, `Auth:Lockout:Minutes` | Bloqueo de cuentas (5 intentos y 15 minutos por defecto) |
 | `Auth:RateLimit:PermitLimit`, `Auth:RateLimit:WindowSeconds` | Solicitudes a `/auth` por IP (20 cada 60 segundos por defecto) |

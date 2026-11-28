@@ -47,6 +47,33 @@ internal static class AuthEndpoints
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        auth.MapPost("/forgot-password", ForgotPasswordAsync)
+            .AllowAnonymous()
+            .WithName("ForgotPassword")
+            .WithSummary("Pide el enlace de recuperación")
+            .WithDescription(
+                "Acceso anónimo. Responde 202 siempre: si el correo es de un usuario activo, recibe un enlace "
+                + "que vence en 1 hora y sirve una sola vez.")
+            .ProducesValidationProblem();
+
+        auth.MapPost("/reset-password", ResetPasswordAsync)
+            .AllowAnonymous()
+            .WithName("ResetPassword")
+            .WithSummary("Restablece la contraseña")
+            .WithDescription(
+                "Acceso anónimo con el correo y el token del enlace. Cierra todas las sesiones del usuario.")
+            .ProducesValidationProblem();
+
+        auth.MapPost("/change-password", ChangePasswordAsync)
+            .RequireAuthorization()
+            .WithName("ChangePassword")
+            .WithSummary("Cambia la propia contraseña")
+            .WithDescription(
+                "Requiere autenticación. Cierra todas las sesiones del usuario, incluida la actual. Una "
+                + "contraseña actual errónea cuenta para el bloqueo de la cuenta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
         auth.MapGet("/me", GetSession)
             .RequireAuthorization()
             .WithName("GetSession")
@@ -77,6 +104,38 @@ internal static class AuthEndpoints
         CancellationToken cancellationToken)
     {
         var result = await logout.ExecuteAsync(request.RefreshToken, cancellationToken);
+
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
+    }
+
+    private static async Task<Accepted> ForgotPasswordAsync(
+        ForgotPasswordRequest request,
+        ForgotPassword forgotPassword,
+        CancellationToken cancellationToken)
+    {
+        await forgotPassword.ExecuteAsync(request.Email, cancellationToken);
+
+        return TypedResults.Accepted((string?)null);
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ResetPasswordAsync(
+        ResetPasswordRequest request,
+        ResetPassword resetPassword,
+        CancellationToken cancellationToken)
+    {
+        var result = await resetPassword.ExecuteAsync(
+            request.Email, request.Token, request.NewPassword, cancellationToken);
+
+        return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(
+        ChangePasswordRequest request,
+        ChangePassword changePassword,
+        CancellationToken cancellationToken)
+    {
+        var result = await changePassword.ExecuteAsync(
+            request.CurrentPassword, request.NewPassword, cancellationToken);
 
         return result.IsSuccess ? TypedResults.NoContent() : result.Error.ToProblem();
     }

@@ -61,6 +61,12 @@ Decisiones:
 - Los roles y el administrador inicial se cargan al arrancar. La API no arranca si la base no está disponible o migrada.
 - El administrador de `Seed:AdminEmail` se crea solo si no existe ningún usuario con rol `ADMIN`. Sin esas claves se registra una advertencia; si la contraseña no cumple la política, el arranque falla.
 
+- El correo se envía en segundo plano desde una cola en memoria (100 mensajes), para que ni la demora ni un fallo del servidor revelen si la cuenta existe. Los fallos se registran y los pendientes se pierden si la API se detiene.
+- El enlace es `Auth:PasswordResetUrl` con los parámetros `email` y `token`. Un usuario inactivo no lo recibe.
+- Restablecer la contraseña quita el bloqueo por intentos fallidos.
+- Cambiar la contraseña cierra todas las sesiones, incluida la actual. Una contraseña actual errónea cuenta para el bloqueo, y una cuenta bloqueada no puede cambiarla.
+- Un enlace inválido responde 400 `identity.invalid_reset_token`; una contraseña que no cumple la política, 400 `identity.weak_password`.
+
 ## Persistencia
 
 - `users`: columnas de Identity más `is_active`, `last_login_at`, `created_at`, `updated_at`. `employee_id` se agrega en la spec 03.
@@ -121,9 +127,9 @@ Decisiones:
 
 ### Etapa 4: recuperación y cambio de contraseña
 
-- [ ] Adaptador SMTP y plantilla del correo.
-- [ ] Token codificado en Base64Url dentro del enlace a `Auth:PasswordResetUrl`.
-- [ ] Casos `ForgotPassword`, `ResetPassword`, `ChangePassword`.
+- [x] Adaptador SMTP y plantilla del correo.
+- [x] Token codificado en Base64Url dentro del enlace a `Auth:PasswordResetUrl`.
+- [x] Casos `ForgotPassword`, `ResetPassword`, `ChangePassword`.
 
 **Hecho cuando:** el correo llega a Mailpit, el enlace funciona una sola vez y las sesiones previas quedan revocadas.
 

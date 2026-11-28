@@ -28,5 +28,32 @@ public sealed record SessionTokensResponse(
     string RefreshToken,
     DateTimeOffset RefreshTokenExpiresAt);
 
+/// <summary>Pedido del enlace de recuperación.</summary>
+public sealed record ForgotPasswordRequest(
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [MaxLength(320, ErrorMessage = "El correo no puede superar los 320 caracteres.")]
+    string Email);
+
+/// <summary>Contraseña nueva, con el correo y el token del enlace de recuperación.</summary>
+public sealed record ResetPasswordRequest(
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [MaxLength(320, ErrorMessage = "El correo no puede superar los 320 caracteres.")]
+    string Email,
+    [Required(ErrorMessage = "El token es obligatorio.")]
+    [MaxLength(2048, ErrorMessage = "El token no puede superar los 2048 caracteres.")]
+    string Token,
+    [Required(ErrorMessage = "La contraseña nueva es obligatoria.")]
+    [MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")]
+    string NewPassword);
+
+/// <summary>Cambio de la propia contraseña.</summary>
+public sealed record ChangePasswordRequest(
+    [Required(ErrorMessage = "La contraseña actual es obligatoria.")]
+    [MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")]
+    string CurrentPassword,
+    [Required(ErrorMessage = "La contraseña nueva es obligatoria.")]
+    [MaxLength(256, ErrorMessage = "La contraseña no puede superar los 256 caracteres.")]
+    string NewPassword);
+
 /// <summary>Datos de la sesión, según el access token.</summary>
 public sealed record SessionResponse(long UserId, string Email, Role Role);

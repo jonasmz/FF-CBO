@@ -41,6 +41,18 @@ internal static class IdentityRegistration
             .AddEntityFrameworkStores<BuenaOndaDbContext>()
             .AddDefaultTokenProviders();
 
+        services.Configure<DataProtectionTokenProviderOptions>(
+            options => options.TokenLifespan = PasswordResetSettings.TokenLifetime);
+
+        services.AddOptions<PasswordResetOptions>()
+            .Bind(configuration.GetSection(PasswordResetOptions.SectionName))
+            .Validate(
+                options => options.HasValidUrl(),
+                "'Auth:PasswordResetUrl' es obligatoria y debe ser una dirección http o https.")
+            .ValidateOnStart();
+        services.AddSingleton(provider => new PasswordResetSettings(
+            new Uri(provider.GetRequiredService<IOptions<PasswordResetOptions>>().Value.PasswordResetUrl)));
+
         services.AddOptions<IdentityOptions>()
             .Configure(options =>
             {

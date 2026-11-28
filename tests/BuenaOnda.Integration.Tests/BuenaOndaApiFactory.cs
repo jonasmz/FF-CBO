@@ -58,6 +58,11 @@ public sealed class BuenaOndaApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
         // Clave de firma desechable, distinta en cada ejecución.
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)));
+        // Las pruebas no envían correos; la API exige la configuración para arrancar.
+        builder.UseSetting("Email:Host", "127.0.0.1");
+        builder.UseSetting("Email:Port", "1025");
+        builder.UseSetting("Email:From", "pruebas@example.test");
+        builder.UseSetting("Auth:PasswordResetUrl", "http://localhost/reset-password");
         builder.UseSetting("Seed:AdminEmail", AdminEmail);
         builder.UseSetting("Seed:AdminPassword", AdminPassword);
     }

@@ -17,5 +17,9 @@ public interface IRefreshTokenRepository
         Guid familyId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RefreshToken>> ListUnrevokedByUserAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default);
+
     void Add(RefreshToken token);
 }

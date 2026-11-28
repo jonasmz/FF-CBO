@@ -1,4 +1,7 @@
+using System.Buffers.Text;
+using System.Text;
 using BuenaOnda.Application.Identity;
+using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +54,110 @@ internal sealed class IdentityService(
             candidate => candidate.Id == id.Value, cancellationToken);
 
         return user is { IsActive: true } ? await ToAuthenticatedUserAsync(user) : null;
+    }
+
+    public async Task<PasswordResetRequest?> CreatePasswordResetAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedEmail = userManager.NormalizeEmail(email.Trim());
+        var user = await dbContext.Users.SingleOrDefaultAsync(
+            candidate => candidate.NormalizedEmail == normalizedEmail, cancellationToken);
+
+        if (user is not { IsActive: true })
+        {
+            return null;
+        }
+
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+
+        // Base64Url para que viaje en un enlace sin alterarse.
+        return new PasswordResetRequest(user.Email!, Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token)));
+    }
+
+    public async Task<Result<UserId>> ResetPasswordAsync(
+        string email,
+        string token,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await FindByEmailForUpdateAsync(email, cancellationToken);
+
+        if (user is not { IsActive: true } || !Base64Url.IsValid(token))
+        {
+            return IdentityErrors.InvalidResetToken;
+        }
+
+        // Cambiar la contraseña renueva el sello de seguridad, así que el token no vuelve a servir.
+        var result = await userManager.ResetPasswordAsync(
+            user, Encoding.UTF8.GetString(Base64Url.DecodeFromChars(token)), newPassword);
+
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(error => error.Code == nameof(IdentityErrorDescriber.InvalidToken))
+                ? IdentityErrors.InvalidResetToken
+                : PasswordRejection(result);
+        }
+
+        // Quien recibió el enlace puede volver a entrar aunque la cuenta estuviera bloqueada.
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.UpdatedAt = timeProvider.GetUtcNow();
+        EnsureSucceeded(await userManager.UpdateAsync(user));
+
+        return new UserId(user.Id);
+    }
+
+    public async Task<Result> ChangePasswordAsync(
+        UserId id,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var users = await dbContext.Users
+            .FromSql($"SELECT * FROM users WHERE id = {id.Value} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
+        if (users is not [{ IsActive: true } user])
+        {
+            return IdentityErrors.AccountUnavailable;
+        }
+
+        // Bloqueada, no se comprueba nada: así no se puede seguir probando contraseñas.
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            return IdentityErrors.WrongCurrentPassword;
+        }
+
+        if (!await userManager.CheckPasswordAsync(user, currentPassword))
+        {
+            EnsureSucceeded(await userManager.AccessFailedAsync(user));
+            return IdentityErrors.WrongCurrentPassword;
+        }
+
+        var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+
+        if (!result.Succeeded)
+        {
+            return PasswordRejection(result);
+        }
+
+        user.AccessFailedCount = 0;
+        user.UpdatedAt = timeProvider.GetUtcNow();
+        EnsureSucceeded(await userManager.UpdateAsync(user));
+
+        return Result.Success();
+    }
+
+    // Solo se espera que falle la política de contraseñas; cualquier otro motivo es un error interno.
+    private static DomainError PasswordRejection(IdentityResult result)
+    {
+        if (!result.Errors.All(error => error.Code.StartsWith("Password", StringComparison.Ordinal)))
+        {
+            EnsureSucceeded(result);
+        }
+
+        return IdentityErrors.WeakPassword;
     }
 
     private async Task<AuthenticatedUser> ToAuthenticatedUserAsync(AppUser user)

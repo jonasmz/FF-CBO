@@ -33,5 +33,12 @@ internal sealed class RefreshTokenRepository(BuenaOndaDbContext dbContext) : IRe
             .Where(token => token.FamilyId == familyId && token.RevokedAt == null)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RefreshToken>> ListUnrevokedByUserAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default) =>
+        await dbContext.Set<RefreshToken>()
+            .Where(token => token.UserId == userId && token.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
     public void Add(RefreshToken token) => dbContext.Add(token);
 }
