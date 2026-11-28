@@ -2,6 +2,7 @@ using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
+using BuenaOnda.Application.Inventory;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BuenaOnda.Application;
@@ -41,6 +42,9 @@ public static class DependencyInjection
         services.AddScoped<DiningTableQueries>();
         services.AddScoped<CreateDiningTable>();
         services.AddScoped<UpdateDiningTable>();
+        services.AddScoped<IngredientQueries>();
+        services.AddScoped<CreateIngredient>();
+        services.AddScoped<UpdateIngredient>();
 
         return services;
     }

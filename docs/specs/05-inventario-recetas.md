@@ -28,6 +28,10 @@ No incluye conversión de unidades, versiones de recetas, lotes ni vencimientos.
 | RN-05-11 | Un producto sin receta no consume stock |
 | RN-05-12 | Un ingrediente inactivo no admite recetas, compras ni movimientos manuales nuevos |
 
+El ingrediente se crea activo y con stock 0, con `name`, `baseUnit` y `unitPrice` obligatorios; el costo se redondea a cuatro decimales (S-01). `PUT` reemplaza sus datos y estado (`name`, `baseUnit`, `unitPrice`, `isActive`) con la versión leída: si cambió responde 409 `ingredients.modified`; un nombre repetido, 409 `ingredients.name_taken`. `stockQuantity` es de solo lectura: si se envía, se ignora. El listado incluye los inactivos, se pagina y se ordena por nombre.
+
+El bloqueo de la unidad base (RN-05-02) se agrega con las tablas que lo condicionan: movimientos en la etapa 2 y recetas en la 3.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -41,7 +45,7 @@ No incluye conversión de unidades, versiones de recetas, lotes ni vencimientos.
 
 Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
-**Auditoría:** `inventory.ingredient_created`, `inventory.ingredient_updated`, `inventory.waste_recorded`, `inventory.adjustment_recorded`, `inventory.recipe_changed` (receta anterior y nueva).
+**Auditoría:** `inventory.ingredient_created`, `inventory.ingredient_updated` (incluye activar y desactivar), `inventory.waste_recorded`, `inventory.adjustment_recorded`, `inventory.recipe_changed` (receta anterior y nueva).
 
 ## Persistencia
 
@@ -66,7 +70,7 @@ Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
 ### Etapa 1: ingredientes
 
-- [ ] Dominio, migración, casos de uso y endpoints.
+- [x] Dominio, migración, casos de uso y endpoints.
 
 **Hecho cuando:** se administran ingredientes y el saldo no puede editarse directamente.
 
@@ -74,6 +78,7 @@ Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
 - [ ] `IStockLedger`, migración y casos de merma y ajuste.
 - [ ] Historial paginado.
+- [ ] La unidad base no cambia si el ingrediente tiene movimientos (RN-05-02).
 
 **Hecho cuando:** tras registrar mermas y ajustes, el saldo es igual a la suma de los movimientos.
 
@@ -81,6 +86,7 @@ Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 
 - [ ] Dominio, migración y reemplazo de receta.
 - [ ] Servicio de cálculo de consumo.
+- [ ] La unidad base no cambia si el ingrediente está en una receta (RN-05-02).
 
 **Hecho cuando:** pan 1 y carne 150 g para 2 unidades dan consumos de 2 y 300.
 
