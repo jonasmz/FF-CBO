@@ -1,0 +1,31 @@
+using System.Text.Json.Serialization;
+using BuenaOnda.Api.Common;
+
+namespace BuenaOnda.Api;
+
+internal static class DependencyInjection
+{
+    /// <summary>
+    /// Registra el adaptador HTTP: JSON, validación, errores y documentación.
+    /// </summary>
+    public static IServiceCollection AddApi(this IServiceCollection services)
+    {
+        // Los nombres en camelCase son el valor por defecto; los enumerados viajan como texto.
+        services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false)));
+
+        // Valida con DataAnnotations los parámetros y cuerpos de los endpoints.
+        // Los tipos de solicitud deben ser públicos: el generador ignora los demás sin avisar.
+        services.AddValidation();
+
+        // En todos los entornos, las solicitudes mal formadas pasan por el manejador de excepciones.
+        services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = ApiProblems.Customize);
+        services.AddSingleton<IProblemDetailsWriter, FallbackProblemDetailsWriter>();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddApiDocumentation();
+
+        return services;
+    }
+}

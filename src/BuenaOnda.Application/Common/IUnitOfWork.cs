@@ -1,18 +1,35 @@
+using BuenaOnda.Domain.Common;
+
 namespace BuenaOnda.Application.Common;
 
 /// <summary>
-/// Transacción de un caso de uso.
+/// Transacción de un caso de uso. No admite anidamiento.
 /// </summary>
+/// <remarks>
+/// Si la operación termina con éxito, guarda los cambios y confirma. Si devuelve un fallo o lanza una
+/// excepción, revierte todo. Una violación de unicidad o un conflicto de concurrencia revierten la
+/// transacción y se devuelven como un fallo de tipo <see cref="DomainErrorType.Conflict"/>.
+/// </remarks>
 public interface IUnitOfWork
 {
     /// <summary>
-    /// Ejecuta la operación en una transacción. Si termina sin excepciones, guarda los cambios y confirma,
-    /// sea cual sea el valor devuelto. Si lanza una excepción, revierte todo. No admite anidamiento.
+    /// Ejecuta la operación en una transacción que solo se confirma si el resultado es exitoso.
     /// </summary>
-    /// <remarks>
-    /// Como un resultado fallido también se confirma, el caso de uso debe validar antes de modificar datos.
-    /// </remarks>
-    Task<T> ExecuteAsync<T>(
-        Func<CancellationToken, Task<T>> operation,
-        CancellationToken cancellationToken = default);
+    Task<Result<T>> ExecuteAsync<T>(
+        Func<CancellationToken, Task<Result<T>>> operation,
+        CancellationToken cancellationToken = default)
+        where T : notnull;
+
+    /// <summary>
+    /// Como la anterior, pero además guarda y confirma los fallos que el caso de uso indique de forma
+    /// explícita (por ejemplo, un intento de sesión fallido que debe quedar registrado).
+    /// </summary>
+    /// <param name="operation">Trabajo del caso de uso.</param>
+    /// <param name="commitFailureWhen">Devuelve <c>true</c> para los errores cuyos cambios se conservan.</param>
+    /// <param name="cancellationToken">Cancelación de la operación.</param>
+    Task<Result<T>> ExecuteAsync<T>(
+        Func<CancellationToken, Task<Result<T>>> operation,
+        Func<DomainError, bool> commitFailureWhen,
+        CancellationToken cancellationToken = default)
+        where T : notnull;
 }
