@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../BuenaOnda.Application/BuenaOnda.Application.csproj" />
     <ProjectReference Include="../BuenaOnda.Domain/BuenaOnda.Domain.csproj" />
   </ItemGroup>

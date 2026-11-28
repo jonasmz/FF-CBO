@@ -57,13 +57,13 @@ Decisiones:
 
 ### Etapa 2: persistencia y entorno local
 
-- [ ] `compose.yaml` con `postgres:17` (volumen y verificación de salud) y Mailpit.
-- [ ] `BuenaOndaDbContext` con Npgsql y convención `snake_case`.
-- [ ] Implementación de `IUnitOfWork`.
-- [ ] Herramienta `dotnet-ef` en el manifiesto local.
-- [ ] Migración inicial vacía.
-- [ ] Registro de dependencias de `Application` e `Infrastructure`.
-- [ ] Base de pruebas de integración con `Testcontainers.PostgreSql` que aplica las migraciones.
+- [x] `compose.yaml` con `postgres:17` (volumen y verificación de salud) y Mailpit.
+- [x] `BuenaOndaDbContext` con Npgsql y convención `snake_case`.
+- [x] Implementación de `IUnitOfWork`.
+- [x] Herramienta `dotnet-ef` en el manifiesto local.
+- [x] Migración inicial vacía.
+- [x] Registro de dependencias de `Application` e `Infrastructure`.
+- [x] Base de pruebas de integración con `Testcontainers.PostgreSql` que aplica las migraciones.
 
 **Hecho cuando:** una prueba de integración levanta PostgreSQL 17, migra y se conecta.
 

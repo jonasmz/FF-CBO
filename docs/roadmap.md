@@ -30,7 +30,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 - **[00 Fundamentos](specs/00-fundamentos.md)**
   - [x] Etapa 1: solución y reglas de arquitectura
-  - [ ] Etapa 2: persistencia y entorno local
+  - [x] Etapa 2: persistencia y entorno local
   - [ ] Etapa 3: API transversal y Scalar
   - [ ] Etapa 4: arranque documentado
   - [ ] Integrada en `main` (rama `spec/00-fundamentos`)

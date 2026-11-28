@@ -1,5 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <UserSecretsId>03b4eff6-5279-4702-8cfd-d255387a7577</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Solo para la herramienta dotnet-ef; no se expone a otros proyectos. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../BuenaOnda.Application/BuenaOnda.Application.csproj" />
     <ProjectReference Include="../BuenaOnda.Infrastructure/BuenaOnda.Infrastructure.csproj" />
