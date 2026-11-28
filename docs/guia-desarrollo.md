@@ -69,9 +69,7 @@ src/
   BuenaOnda.Api/              Adaptador HTTP y composición
 tests/
   BuenaOnda.Domain.Tests/
-  BuenaOnda.Application.Tests/
   BuenaOnda.Integration.Tests/
-  BuenaOnda.Architecture.Tests/
 ```
 
 Dentro de cada proyecto, el código se agrupa por módulo (`Sales/`, `Cash/`, `Inventory/`), no por tipo técnico.
@@ -85,7 +83,7 @@ Dentro de cada proyecto, el código se agrupa por módulo (`Sales/`, `Cash/`, `I
 | `Infrastructure` | `Application`, `Domain` | `Api` |
 | `Api` | `Application`, `Infrastructure` (solo para componer) | Acceso directo a `DbContext` desde endpoints |
 
-Las pruebas de arquitectura verifican estas reglas y deben fallar la compilación en CI si se rompen.
+Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba verifica que `Domain` no dependa de paquetes externos.
 
 ### Dominio agnóstico
 
@@ -188,37 +186,57 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 | **Confirmar** anulaciones, cortesías y reintegros | Sí | No |
 | Consultar auditoría | Sí | No |
 
-## 7. Flujo de trabajo
+## 7. Método de trabajo
 
-1. Tomar la siguiente etapa del [roadmap](roadmap.md).
-2. Validar los supuestos de la especificación que afecten a esa etapa.
-3. Crear una rama `spec-XX/etapa-N-descripcion`.
-4. Desarrollar de adentro hacia afuera: dominio, caso de uso, adaptadores, endpoint.
-5. Escribir las pruebas junto al código.
-6. Cumplir la definición de terminado y abrir el pull request.
-7. Marcar la etapa en el roadmap y actualizar la especificación si algo cambió.
+**Prioridad: entregas rápidas y funcionales por encima de las pruebas.**
+
+### Ramas
+
+- El repositorio remoto es `origin`: <https://github.com/jonasmz/FF-CBO.git>.
+- No se usa CI/CD: la verificación se hace en local.
+- `main` es la fuente de verdad y representa el estado funcional del proyecto.
+- Cada especificación se desarrolla en su propia rama, creada desde `main`: `spec/NN-nombre` (`spec/00-fundamentos`).
+- Una spec empieza cuando sus dependencias ya están integradas en `main`.
+- No se hacen commits de código directamente en `main`. Las correcciones posteriores van en una rama `fix/descripcion`.
+- Los cambios de documentación ajenos a una spec pueden ir directo a `main`.
+
+### Ciclo de una spec
+
+1. Crear la rama desde `main`.
+2. Validar los supuestos que afecten a la spec.
+3. Desarrollar las etapas en orden, con al menos un commit por etapa: dominio, caso de uso, adaptadores y endpoint.
+4. Verificar cada etapa y marcarla en el [roadmap](roadmap.md). Actualizar la especificación si algo cambió.
+5. Cuando la spec cumpla su definición de terminado, integrarla con `git merge --no-ff`.
+6. Comprobar en `main` que compila, pasan las pruebas y la API arranca. Luego eliminar la rama.
 
 ### Definición de terminado
 
-- [ ] Cumple el "Hecho cuando" de la etapa.
-- [ ] Reglas de negocio cubiertas con pruebas de dominio o de aplicación.
-- [ ] Endpoints y persistencia cubiertos con pruebas de integración contra PostgreSQL 17.
-- [ ] Pruebas de arquitectura en verde.
+**Etapa**
+
+- [ ] Cumple su "Hecho cuando", comprobado ejecutando la API (Scalar o archivo `.http`).
+- [ ] Compila sin advertencias y las pruebas existentes pasan.
+
+**Spec, antes de integrar en `main`**
+
+- [ ] Todas las etapas terminadas y los criterios de aceptación cumplidos.
+- [ ] Pruebas mínimas de la spec en verde.
 - [ ] Migración revisada contra el SQL de referencia.
-- [ ] Endpoints visibles y documentados en Scalar.
-- [ ] Operaciones sensibles auditadas.
+- [ ] Endpoints documentados en Scalar y operaciones sensibles auditadas.
 - [ ] Sin secretos en el repositorio ni en los logs.
 
-### Estrategia de pruebas
+### Pruebas mínimas
 
-| Nivel | Qué prueba | Dependencias |
-|---|---|---|
-| Dominio | Invariantes, cálculos, transiciones de estado | Ninguna |
-| Aplicación | Orquestación y permisos | Puertos simulados |
-| Integración | HTTP, migraciones, restricciones, concurrencia | PostgreSQL 17 real |
-| Arquitectura | Dependencias entre capas | Ensamblados |
+No se busca cobertura amplia. Solo se escriben:
 
-No se usa el proveedor en memoria de EF Core: no aplica las restricciones.
+| Nivel | Qué se prueba |
+|---|---|
+| Dominio | Cálculos de dinero y stock: totales y descuentos, consumo por receta, efectivo esperado, límites de anulaciones y reintegros |
+| Integración | Un recorrido principal por spec contra PostgreSQL 17 real, incluida la aplicación de migraciones |
+
+- Las reglas restantes se verifican manualmente.
+- Un defecto corregido suma una prueba solo si afecta dinero o stock.
+- La concurrencia se resuelve en el diseño (bloqueos, índices únicos, versión de fila), sin exigir pruebas automatizadas.
+- No se usa el proveedor en memoria de EF Core: no aplica las restricciones.
 
 ## 8. Configuración
 

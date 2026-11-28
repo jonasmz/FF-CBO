@@ -125,13 +125,13 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 - [ ] Ampliación del libro de caja y del stock.
 - [ ] Confirmación y cambios en completar y cancelar venta.
 
-**Hecho cuando:** las pruebas cubren la tabla de efectos completa y no hay asientos duplicados.
+**Hecho cuando:** se cumple la tabla de efectos completa y no hay asientos duplicados.
 
 ### Etapa 3: reintegros
 
 - [ ] Dominio, migración, solicitud, confirmación, devoluciones y retornos.
 
-**Hecho cuando:** confirmaciones simultáneas no superan lo cobrado y los retornos parciales no superan el consumo.
+**Hecho cuando:** los reintegros sucesivos no superan lo cobrado y los retornos parciales no superan el consumo.
 
 ### Etapa 4: arqueo completo y resultado de ventas
 

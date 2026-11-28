@@ -72,4 +72,4 @@ Desactivar un empleado no desactiva su usuario; se hace por separado.
 ## Criterios de aceptación
 
 - El esquema de las tres estructuras coincide con la referencia.
-- Reglas, permisos y auditoría cubiertos por pruebas.
+- Reglas, permisos y auditoría verificados.

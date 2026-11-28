@@ -101,7 +101,7 @@ Decisiones:
 - [ ] Repositorio y casos `RefreshSession` y `Logout`.
 - [ ] Detección de reutilización.
 
-**Hecho cuando:** las pruebas cubren vencimiento, rotación, reutilización y dos renovaciones simultáneas.
+**Hecho cuando:** renovar entrega un token nuevo, y usar uno vencido o ya rotado se rechaza y revoca la familia.
 
 ### Etapa 4: recuperación y cambio de contraseña
 
@@ -121,5 +121,5 @@ Decisiones:
 
 ## Criterios de aceptación
 
-- Todas las reglas RN-01 tienen pruebas.
+- El recorrido de inicio de sesión y renovación tiene prueba de integración.
 - Contraseñas, tokens y clave de firma no aparecen en logs ni respuestas de error.

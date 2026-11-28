@@ -77,7 +77,7 @@ Si una orden repite un ingrediente, el costo final es el de la línea de mayor `
 - [ ] Ampliación de `stock_movements`.
 - [ ] Caso de uso transaccional de recepción.
 
-**Hecho cuando:** dos recepciones simultáneas ingresan el stock una sola vez.
+**Hecho cuando:** recibir una orden ingresa el stock y un segundo intento devuelve 409.
 
 ## Criterios de aceptación
 

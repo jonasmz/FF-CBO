@@ -4,19 +4,19 @@
 
 ## Objetivo
 
-Dejar una solución .NET 10 con arquitectura hexagonal, base de datos local, API documentada y pruebas automatizadas, sobre la que se construyan los módulos.
+Dejar una solución .NET 10 con arquitectura hexagonal, base de datos local, API documentada y pruebas mínimas, sobre la que se construyan los módulos.
 
 ## Alcance
 
-Incluye estructura, reglas de dependencia, `DbContext`, manejo de errores, OpenAPI con Scalar, observabilidad mínima y CI.
-No incluye funcionalidad de negocio ni autenticación.
+Incluye estructura, reglas de dependencia, `DbContext`, manejo de errores, OpenAPI con Scalar y observabilidad mínima.
+No incluye funcionalidad de negocio, autenticación ni CI/CD.
 
 ## Requisitos
 
 | ID | Requisito |
 |---|---|
 | RF-00-01 | La solución compila sin advertencias |
-| RF-00-02 | El dominio no tiene dependencias externas y una prueba lo verifica |
+| RF-00-02 | El dominio no tiene dependencias externas |
 | RF-00-03 | Un solo comando levanta PostgreSQL 17 y el servidor de correo de desarrollo |
 | RF-00-04 | Los errores se devuelven como `ProblemDetails` sin exponer detalles internos |
 | RF-00-05 | La documentación interactiva está disponible en `/scalar` |
@@ -48,12 +48,12 @@ Decisiones:
 ### Etapa 1: solución y reglas de arquitectura
 
 - [ ] `git init`, `.gitignore`, `.editorconfig`.
-- [ ] `BuenaOnda.slnx` con los cuatro proyectos de `src/` y los cuatro de `tests/`.
+- [ ] `BuenaOnda.slnx` con los cuatro proyectos de `src/` y los dos de `tests/`.
 - [ ] `global.json` (SDK 10), `Directory.Build.props` (nulabilidad, advertencias como errores) y `Directory.Packages.props`.
 - [ ] Referencias entre proyectos según la guía.
-- [ ] Pruebas de arquitectura para cada regla de dependencia.
+- [ ] Prueba única de que `Domain` no depende de paquetes externos.
 
-**Hecho cuando:** `dotnet build` y `dotnet test` pasan, y agregar EF Core al dominio hace fallar una prueba.
+**Hecho cuando:** `dotnet build` y `dotnet test` pasan.
 
 ### Etapa 2: persistencia y entorno local
 
@@ -76,15 +76,14 @@ Decisiones:
 
 **Hecho cuando:** `/scalar` muestra la API y `/health/ready` responde según el estado de la base.
 
-### Etapa 4: integración continua
+### Etapa 4: arranque documentado
 
-- [ ] Flujo que restaura, compila, verifica formato y ejecuta pruebas.
+- [ ] `README.md` con los pasos para levantar, migrar y probar el proyecto.
 - [ ] Verificación de que el modelo no tenga cambios sin migración (`dotnet ef migrations has-pending-model-changes`).
-- [ ] `README.md` con los pasos para levantar el proyecto.
 
-**Hecho cuando:** el flujo pasa en limpio y una persona nueva levanta el proyecto siguiendo el README.
+**Hecho cuando:** el proyecto se levanta desde una copia limpia siguiendo el README.
 
 ## Criterios de aceptación
 
-- Los requisitos RF-00-01 a RF-00-05 tienen una verificación automatizada o un paso documentado.
+- Los requisitos RF-00-01 a RF-00-05 tienen una verificación o un paso documentado.
 - No hay secretos versionados.

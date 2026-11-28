@@ -131,7 +131,7 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 - [ ] Gestión de descuentos, aplicación, recálculo y migración.
 
-**Hecho cuando:** las pruebas cubren vigencia, redondeo, combinación y el límite del subtotal.
+**Hecho cuando:** vigencia, redondeo, combinación y límite del subtotal dan el resultado esperado.
 
 ### Etapa 3: cobros
 
@@ -144,7 +144,7 @@ La consulta de una venta incluye total, cobrado y saldo.
 - [ ] Ampliación de caja y stock.
 - [ ] Caso de uso transaccional.
 
-**Hecho cuando:** completar crea un asiento y los consumos correctos; dos solicitudes simultáneas lo hacen una sola vez y un fallo intermedio revierte todo.
+**Hecho cuando:** completar crea un asiento y los consumos correctos; un segundo intento devuelve 409 sin duplicar nada.
 
 ### Etapa 5: cancelación y consultas
 

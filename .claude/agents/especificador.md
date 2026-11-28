@@ -35,7 +35,8 @@ Archivo `docs/specs/NN-nombre.md` con:
 - No reutilices ni renumeres identificadores de reglas o supuestos existentes.
 - Mantén la coherencia entre guía, roadmap, especificaciones y SQL: dependencias, tablas, permisos y etapas.
 - El dominio es agnóstico de tecnología.
-- Las reglas deben poder probarse; evita términos vagos.
+- Las reglas deben ser verificables; evita términos vagos.
+- No exijas pruebas más allá de las mínimas de la guía: se priorizan entregas rápidas y funcionales.
 - Escribe en español, con identificadores técnicos en inglés. Sé conciso.
 - No hagas commits salvo que la tarea lo pida.
 

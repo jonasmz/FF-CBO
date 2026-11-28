@@ -51,12 +51,12 @@ Según el SQL de referencia: `metadata` con valor por defecto `{}`, clave forán
 - [ ] Puerto, modelo y migración.
 - [ ] Escritor integrado a la unidad de trabajo.
 
-**Hecho cuando:** una prueba demuestra que si la operación se revierte, el evento tampoco se guarda.
+**Hecho cuando:** el evento se guarda en la misma transacción que la operación.
 
 ### Etapa 2: eventos de identidad
 
 - [ ] Auditar sesión, bloqueo, reutilización de token, contraseña y cambios de usuarios.
-- [ ] Prueba que revise que no se persistan datos sensibles.
+- [ ] Revisar que no se persistan datos sensibles.
 
 **Hecho cuando:** cada operación de la spec 01 que cambia estado deja su evento.
 
@@ -68,4 +68,4 @@ Según el SQL de referencia: `metadata` con valor por defecto `{}`, clave forán
 
 ## Criterios de aceptación
 
-- Cada spec posterior lista y prueba sus eventos.
+- Cada spec posterior lista y registra sus eventos.

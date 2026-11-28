@@ -1,6 +1,6 @@
 # Roadmap del MVP
 
-El orden respeta las dependencias entre módulos. Cada hito termina con algo ejecutable y probado. No incluye fechas ni estimaciones.
+El orden respeta las dependencias entre módulos. Cada spec se desarrolla en su rama y se integra en `main` cuando está terminada y funcional, según el [método de trabajo](guia-desarrollo.md#7-método-de-trabajo). No incluye fechas ni estimaciones.
 
 ## Hitos
 
@@ -32,17 +32,20 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [ ] Etapa 1: solución y reglas de arquitectura
   - [ ] Etapa 2: persistencia y entorno local
   - [ ] Etapa 3: API transversal y Scalar
-  - [ ] Etapa 4: integración continua
+  - [ ] Etapa 4: arranque documentado
+  - [ ] Integrada en `main` (rama `spec/00-fundamentos`)
 - **[01 Identidad y acceso](specs/01-identidad-acceso.md)**
   - [ ] Etapa 1: Identity, roles y administrador inicial
   - [ ] Etapa 2: inicio de sesión con JWT
   - [ ] Etapa 3: refresh tokens
   - [ ] Etapa 4: recuperación y cambio de contraseña
   - [ ] Etapa 5: administración de usuarios
+  - [ ] Integrada en `main` (rama `spec/01-identidad-acceso`)
 - **[02 Auditoría](specs/02-auditoria.md)**
   - [ ] Etapa 1: registro de eventos
   - [ ] Etapa 2: eventos de identidad
   - [ ] Etapa 3: consulta
+  - [ ] Integrada en `main` (rama `spec/02-auditoria`)
 
 ### H2. Datos maestros
 
@@ -50,10 +53,12 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [ ] Etapa 1: configuración del restaurante
   - [ ] Etapa 2: empleados
   - [ ] Etapa 3: vínculo entre usuario y empleado
+  - [ ] Integrada en `main` (rama `spec/03-administracion`)
 - **[04 Catálogo y mesas](specs/04-catalogo-mesas.md)**
   - [ ] Etapa 1: categorías
   - [ ] Etapa 2: productos
   - [ ] Etapa 3: mesas
+  - [ ] Integrada en `main` (rama `spec/04-catalogo-mesas`)
 
 ### H3. Inventario
 
@@ -61,10 +66,12 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [ ] Etapa 1: ingredientes
   - [ ] Etapa 2: movimientos de stock
   - [ ] Etapa 3: recetas
+  - [ ] Integrada en `main` (rama `spec/05-inventario-recetas`)
 - **[06 Proveedores y compras](specs/06-compras.md)**
   - [ ] Etapa 1: proveedores
   - [ ] Etapa 2: órdenes de compra
   - [ ] Etapa 3: recepción
+  - [ ] Integrada en `main` (rama `spec/06-compras`)
 
 ### H4. Operación
 
@@ -73,12 +80,14 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [ ] Etapa 2: apertura de caja
   - [ ] Etapa 3: movimientos manuales
   - [ ] Etapa 4: arqueo y cierre
+  - [ ] Integrada en `main` (rama `spec/07-caja`)
 - **[08 Ventas](specs/08-ventas.md)**
   - [ ] Etapa 1: apertura y líneas de venta
   - [ ] Etapa 2: descuentos
   - [ ] Etapa 3: cobros
   - [ ] Etapa 4: completar venta
   - [ ] Etapa 5: cancelación y consultas
+  - [ ] Integrada en `main` (rama `spec/08-ventas`)
 
 ### H5. Reversas
 
@@ -87,11 +96,12 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [ ] Etapa 2: confirmación e integración con la venta
   - [ ] Etapa 3: reintegros
   - [ ] Etapa 4: arqueo completo y resultado de ventas
+  - [ ] Integrada en `main` (rama `spec/09-anulaciones-reintegros`)
 
 ### H6. Cierre del MVP
 
-- [ ] Prueba de punta a punta: compra, apertura, venta, cobro, anulación, reintegro y cierre
-- [ ] Pruebas de concurrencia sobre stock, caja y ventas
+- [ ] Recorrido de punta a punta: compra, apertura, venta, cobro, anulación, reintegro y cierre
+- [ ] Revisión manual de operaciones simultáneas sobre stock, caja y ventas
 - [ ] Comparación del esquema migrado con el SQL v1.1 y sus diferencias aprobadas
 - [ ] Revisión de seguridad: permisos por endpoint, secretos, límites de solicitudes, CORS y HTTPS
 - [ ] Imagen de contenedor de la API y configuración por entorno

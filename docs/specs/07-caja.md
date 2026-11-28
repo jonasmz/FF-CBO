@@ -85,7 +85,7 @@ diferencia = contado − esperado
 
 - [ ] Agregado, migración y consulta de la sesión actual.
 
-**Hecho cuando:** dos aperturas simultáneas dejan una sola sesión y la otra recibe 409.
+**Hecho cuando:** abrir con una sesión ya abierta devuelve 409.
 
 ### Etapa 3: movimientos manuales
 

@@ -75,7 +75,7 @@ Si el saldo inicial de un ingrediente no es 0, se carga con un `ADJUSTMENT`.
 - [ ] `IStockLedger`, migración y casos de merma y ajuste.
 - [ ] Historial paginado.
 
-**Hecho cuando:** movimientos simultáneos sobre un ingrediente dejan el saldo igual a la suma de los movimientos.
+**Hecho cuando:** tras registrar mermas y ajustes, el saldo es igual a la suma de los movimientos.
 
 ### Etapa 3: recetas
 
