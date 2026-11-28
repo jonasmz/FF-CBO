@@ -33,7 +33,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 2: persistencia y entorno local
   - [x] Etapa 3: API transversal y Scalar
   - [x] Etapa 4: arranque documentado
-  - [ ] Integrada en `main` (rama `spec/00-fundamentos`)
+  - [x] Integrada en `main` (rama `spec/00-fundamentos`)
 - **[01 Identidad y acceso](specs/01-identidad-acceso.md)**
   - [ ] Etapa 1: Identity, roles y administrador inicial
   - [ ] Etapa 2: inicio de sesión con JWT
