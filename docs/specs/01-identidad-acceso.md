@@ -151,3 +151,4 @@ Decisiones:
 
 - El recorrido de inicio de sesión y renovación tiene prueba de integración.
 - Contraseñas, tokens y clave de firma no aparecen en logs ni respuestas de error.
+- La auditoría de las operaciones de este módulo se agrega en la [etapa 2 de la spec 02](02-auditoria.md#etapa-2-eventos-de-identidad).
