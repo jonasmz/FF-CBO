@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 
@@ -10,6 +11,7 @@ public sealed class ResetPassword(
     IIdentityService identity,
     IRefreshTokenRepository refreshTokens,
     TimeProvider timeProvider,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     public Task<Result> ExecuteAsync(
@@ -28,6 +30,11 @@ public sealed class ResetPassword(
                 }
 
                 await refreshTokens.RevokeAllAsync(reset.Value, timeProvider.GetUtcNow(), ct);
+                // La solicitud es anónima: el enlace identifica al usuario.
+                audit.Write(IdentityAudit.OnUser(IdentityAudit.PasswordReset, reset.Value) with
+                {
+                    Actor = AuditActor.User(reset.Value),
+                });
                 return Result.Success();
             },
             cancellationToken);

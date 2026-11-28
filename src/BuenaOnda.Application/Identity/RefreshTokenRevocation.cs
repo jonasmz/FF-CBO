@@ -4,7 +4,8 @@ namespace BuenaOnda.Application.Identity;
 
 internal static class RefreshTokenRevocation
 {
-    public static async Task RevokeFamilyAsync(
+    /// <returns>Cuántos tokens revocó.</returns>
+    public static async Task<int> RevokeFamilyAsync(
         this IRefreshTokenRepository refreshTokens,
         Guid familyId,
         DateTimeOffset now,
@@ -13,18 +14,20 @@ internal static class RefreshTokenRevocation
 
     /// <summary>Cierra todas las sesiones del usuario.</summary>
     /// <remarks>La transacción debe haber bloqueado antes al usuario.</remarks>
-    public static async Task RevokeAllAsync(
+    public static async Task<int> RevokeAllAsync(
         this IRefreshTokenRepository refreshTokens,
         UserId userId,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         Revoke(await refreshTokens.ListUnrevokedByUserAsync(userId, cancellationToken), now);
 
-    private static void Revoke(IReadOnlyList<RefreshToken> tokens, DateTimeOffset now)
+    private static int Revoke(IReadOnlyList<RefreshToken> tokens, DateTimeOffset now)
     {
         foreach (var token in tokens)
         {
             token.Revoke(now);
         }
+
+        return tokens.Count;
     }
 }

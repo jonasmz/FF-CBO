@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
@@ -11,6 +12,7 @@ public sealed class UpdateUser(
     IUserAdministration users,
     IRefreshTokenRepository refreshTokens,
     TimeProvider timeProvider,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     public Task<Result<UserAccount>> ExecuteAsync(
@@ -44,9 +46,23 @@ public sealed class UpdateUser(
 
                 var updated = await users.UpdateAsync(id, email, role, token);
 
-                if (updated.IsSuccess && role != current.Role)
+                if (updated.IsFailure)
+                {
+                    return updated;
+                }
+
+                if (role != current.Role)
                 {
                     await refreshTokens.RevokeAllAsync(id, timeProvider.GetUtcNow(), token);
+                }
+
+                if (role != current.Role || updated.Value.Email != current.Email)
+                {
+                    audit.Write(IdentityAudit.OnUser(IdentityAudit.UserUpdated, id) with
+                    {
+                        OldValues = IdentityAudit.Values(current),
+                        NewValues = IdentityAudit.Values(updated.Value),
+                    });
                 }
 
                 return updated;

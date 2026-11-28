@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
@@ -11,6 +12,7 @@ public sealed class UserActivation(
     IUserAdministration users,
     IRefreshTokenRepository refreshTokens,
     TimeProvider timeProvider,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     public Task<Result> ActivateAsync(UserId id, CancellationToken cancellationToken = default) =>
@@ -50,6 +52,13 @@ public sealed class UserActivation(
                 {
                     await refreshTokens.RevokeAllAsync(id, timeProvider.GetUtcNow(), token);
                 }
+
+                var eventType = isActive ? IdentityAudit.UserActivated : IdentityAudit.UserDeactivated;
+                audit.Write(IdentityAudit.OnUser(eventType, id) with
+                {
+                    OldValues = new Dictionary<string, object?> { ["isActive"] = current.IsActive },
+                    NewValues = new Dictionary<string, object?> { ["isActive"] = isActive },
+                });
 
                 return Result.Success();
             },

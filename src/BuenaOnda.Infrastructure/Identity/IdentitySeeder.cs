@@ -1,3 +1,5 @@
+using BuenaOnda.Application.Audit;
+using BuenaOnda.Application.Identity;
 using BuenaOnda.Domain.Identity;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -26,19 +28,22 @@ internal sealed class IdentitySeeder(
         var dbContext = scope.ServiceProvider.GetRequiredService<BuenaOndaDbContext>();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var audit = scope.ServiceProvider.GetRequiredService<IAuditWriter>();
 
         // Un usuario no puede quedar creado sin su rol.
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        await SeedRolesAsync(roleManager);
-        await SeedAdminAsync(userManager);
+        await SeedRolesAsync(roleManager, audit);
+        await SeedAdminAsync(userManager, audit);
 
+        // Guarda los eventos de auditoría: Identity ya guardó lo demás.
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private static async Task SeedRolesAsync(RoleManager<AppRole> roleManager)
+    private static async Task SeedRolesAsync(RoleManager<AppRole> roleManager, IAuditWriter audit)
     {
         foreach (var role in Enum.GetValues<Role>())
         {
@@ -46,13 +51,18 @@ internal sealed class IdentitySeeder(
 
             if (!await roleManager.RoleExistsAsync(name))
             {
-                (await roleManager.CreateAsync(new AppRole(name))).EnsureSucceeded($"crear el rol {name}");
+                var created = new AppRole(name);
+                (await roleManager.CreateAsync(created)).EnsureSucceeded($"crear el rol {name}");
+                audit.Write(new AuditEntry(IdentityAudit.RoleCreated, IdentityAudit.RoleEntity, created.Id)
+                {
+                    NewValues = new Dictionary<string, object?> { ["name"] = name },
+                });
             }
         }
     }
 
     // Solo actúa si no hay ningún administrador: cambiar la configuración no agrega ni modifica usuarios.
-    private async Task SeedAdminAsync(UserManager<AppUser> userManager)
+    private async Task SeedAdminAsync(UserManager<AppUser> userManager, IAuditWriter audit)
     {
         var adminRole = Role.Admin.ToCode();
 
@@ -90,6 +100,15 @@ internal sealed class IdentitySeeder(
 
         (await userManager.CreateAsync(admin, password)).EnsureSucceeded("crear el administrador inicial");
         (await userManager.AddToRoleAsync(admin, adminRole)).EnsureSucceeded("asignar el rol al administrador");
+        audit.Write(new AuditEntry(IdentityAudit.UserCreated, IdentityAudit.UserEntity, admin.Id)
+        {
+            NewValues = new Dictionary<string, object?>
+            {
+                ["email"] = email,
+                ["role"] = Role.Admin,
+                ["isActive"] = admin.IsActive,
+            },
+        });
 
         logger.LogInformation("Administrador inicial creado con el identificador {UserId}", admin.Id);
     }

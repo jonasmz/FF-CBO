@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
+using BuenaOnda.Application.Common;
 
 namespace BuenaOnda.Api;
 
@@ -29,6 +30,7 @@ internal static class DependencyInjection
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddApiDocumentation();
         services.AddApiSecurity();
+        services.AddScoped<IOperationContext, OperationContext>();
 
         return services;
     }

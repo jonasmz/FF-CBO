@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
@@ -12,6 +13,7 @@ public sealed class CreateUser(
     IIdentityService identity,
     IEmailSender emailSender,
     PasswordResetSettings settings,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     public async Task<Result<UserAccount>> ExecuteAsync(
@@ -20,7 +22,20 @@ public sealed class CreateUser(
         CancellationToken cancellationToken = default)
     {
         var result = await unitOfWork.ExecuteAsync(
-            token => users.CreateAsync(email, role, token),
+            async token =>
+            {
+                var created = await users.CreateAsync(email, role, token);
+
+                if (created.IsSuccess)
+                {
+                    audit.Write(IdentityAudit.OnUser(IdentityAudit.UserCreated, created.Value.Id) with
+                    {
+                        NewValues = IdentityAudit.Values(created.Value),
+                    });
+                }
+
+                return created;
+            },
             cancellationToken);
 
         if (result.IsFailure)

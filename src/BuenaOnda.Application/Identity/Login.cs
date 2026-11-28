@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
@@ -14,6 +15,7 @@ public sealed class Login(
     IRefreshTokenRepository refreshTokens,
     RefreshTokenPolicy policy,
     TimeProvider timeProvider,
+    IAuditWriter audit,
     IUnitOfWork unitOfWork)
 {
     public Task<Result<SessionTokens>> ExecuteAsync(
@@ -24,10 +26,24 @@ public sealed class Login(
         unitOfWork.ExecuteAsync<SessionTokens>(
             async token =>
             {
-                var user = await identity.AuthenticateAsync(email, password, token);
+                var attempt = await identity.AuthenticateAsync(email, password, token);
 
-                if (user is null)
+                if (attempt.User is not { } user)
                 {
+                    // Sin usuario ni correo: el evento no revela si la cuenta existe.
+                    audit.Write(new AuditEntry(IdentityAudit.LoginFailed, IdentityAudit.UserEntity)
+                    {
+                        Actor = AuditActor.System,
+                    });
+
+                    if (attempt.LockedUserId is { } locked)
+                    {
+                        audit.Write(IdentityAudit.OnUser(IdentityAudit.AccountLocked, locked) with
+                        {
+                            Actor = AuditActor.System,
+                        });
+                    }
+
                     return IdentityErrors.InvalidCredentials;
                 }
 
@@ -35,12 +51,17 @@ public sealed class Login(
                 var refreshToken = RefreshToken.StartFamily(
                     user.Id, secret.Hash, timeProvider.GetUtcNow(), policy.Lifetime, client);
                 refreshTokens.Add(refreshToken);
+                audit.Write(IdentityAudit.OnUser(IdentityAudit.LoggedIn, user.Id) with
+                {
+                    Actor = AuditActor.User(user.Id),
+                    Metadata = IdentityAudit.Session(refreshToken),
+                });
 
                 return new SessionTokens(
                     accessTokens.Issue(user),
                     new IssuedRefreshToken(secret.Value, refreshToken.ExpiresAt));
             },
-            // El intento fallido debe quedar registrado para el bloqueo de la cuenta.
+            // El intento fallido debe quedar registrado, para el bloqueo de la cuenta y la auditoría.
             commitFailureWhen: error => error == IdentityErrors.InvalidCredentials,
             cancellationToken);
 }

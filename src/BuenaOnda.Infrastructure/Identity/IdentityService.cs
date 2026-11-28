@@ -16,7 +16,7 @@ internal sealed class IdentityService(
 {
     private const string UpdateAction = "actualizar el usuario";
 
-    public async Task<AuthenticatedUser?> AuthenticateAsync(
+    public async Task<AuthenticationAttempt> AuthenticateAsync(
         string email,
         string password,
         CancellationToken cancellationToken = default)
@@ -27,25 +27,26 @@ internal sealed class IdentityService(
         {
             // Mismo costo que una comprobación real, para que el tiempo de respuesta no delate la cuenta.
             userManager.PasswordHasher.HashPassword(new AppUser(), password);
-            return null;
+            return new AuthenticationAttempt(null);
         }
 
         if (!await userManager.CheckPasswordAsync(user, password))
         {
-            (await userManager.AccessFailedAsync(user)).EnsureSucceeded(UpdateAction);
-            return null;
+            return new AuthenticationAttempt(
+                null,
+                await RegisterFailedAttemptAsync(user) ? new UserId(user.Id) : null);
         }
 
         if (!user.IsActive)
         {
-            return null;
+            return new AuthenticationAttempt(null);
         }
 
         user.AccessFailedCount = 0;
         user.LastLoginAt = timeProvider.GetUtcNow();
         (await userManager.UpdateAsync(user)).EnsureSucceeded(UpdateAction);
 
-        return await ToAuthenticatedUserAsync(user);
+        return new AuthenticationAttempt(await ToAuthenticatedUserAsync(user));
     }
 
     public async Task<AuthenticatedUser?> FindActiveAsync(
@@ -110,7 +111,7 @@ internal sealed class IdentityService(
         return new UserId(user.Id);
     }
 
-    public async Task<Result> ChangePasswordAsync(
+    public async Task<PasswordChange> ChangePasswordAsync(
         UserId id,
         string currentPassword,
         string newPassword,
@@ -122,33 +123,41 @@ internal sealed class IdentityService(
 
         if (users is not [{ IsActive: true } user])
         {
-            return IdentityErrors.AccountUnavailable;
+            return new PasswordChange(IdentityErrors.AccountUnavailable);
         }
 
         // Bloqueada, no se comprueba nada: así no se puede seguir probando contraseñas.
         if (await userManager.IsLockedOutAsync(user))
         {
-            return IdentityErrors.WrongCurrentPassword;
+            return new PasswordChange(IdentityErrors.WrongCurrentPassword);
         }
 
         if (!await userManager.CheckPasswordAsync(user, currentPassword))
         {
-            (await userManager.AccessFailedAsync(user)).EnsureSucceeded(UpdateAction);
-            return IdentityErrors.WrongCurrentPassword;
+            return new PasswordChange(
+                IdentityErrors.WrongCurrentPassword,
+                await RegisterFailedAttemptAsync(user));
         }
 
         var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
 
         if (!result.Succeeded)
         {
-            return PasswordRejection(result);
+            return new PasswordChange(PasswordRejection(result));
         }
 
         user.AccessFailedCount = 0;
         user.UpdatedAt = timeProvider.GetUtcNow();
         (await userManager.UpdateAsync(user)).EnsureSucceeded(UpdateAction);
 
-        return Result.Success();
+        return new PasswordChange(Result.Success());
+    }
+
+    // Cuenta un intento fallido de una cuenta sin bloqueo e indica si con él quedó bloqueada.
+    private async Task<bool> RegisterFailedAttemptAsync(AppUser user)
+    {
+        (await userManager.AccessFailedAsync(user)).EnsureSucceeded(UpdateAction);
+        return await userManager.IsLockedOutAsync(user);
     }
 
     // Solo se espera que falle la política de contraseñas; cualquier otro motivo es un error interno.

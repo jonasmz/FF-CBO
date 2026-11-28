@@ -9,14 +9,14 @@ namespace BuenaOnda.Application.Identity;
 public interface IIdentityService
 {
     /// <summary>
-    /// Comprueba las credenciales. Devuelve <c>null</c> si no son válidas o la cuenta está inactiva o
+    /// Comprueba las credenciales. No devuelve usuario si no son válidas o la cuenta está inactiva o
     /// bloqueada.
     /// </summary>
     /// <remarks>
     /// Registra los intentos fallidos y el último acceso: debe llamarse dentro de una transacción, que
-    /// se confirma también cuando devuelve <c>null</c>.
+    /// se confirma también cuando las credenciales se rechazan.
     /// </remarks>
-    Task<AuthenticatedUser?> AuthenticateAsync(
+    Task<AuthenticationAttempt> AuthenticateAsync(
         string email,
         string password,
         CancellationToken cancellationToken = default);
@@ -53,12 +53,21 @@ public interface IIdentityService
     /// sesiones del usuario. Ante <see cref="IdentityErrors.WrongCurrentPassword"/> registra el intento,
     /// por lo que la transacción debe confirmarse.
     /// </remarks>
-    Task<Result> ChangePasswordAsync(
+    Task<PasswordChange> ChangePasswordAsync(
         UserId id,
         string currentPassword,
         string newPassword,
         CancellationToken cancellationToken = default);
 }
+
+/// <summary>Resultado de comprobar unas credenciales.</summary>
+/// <param name="User">Usuario identificado, o <c>null</c> si se rechazan.</param>
+/// <param name="LockedUserId">Cuenta que este intento dejó bloqueada, si lo hizo.</param>
+public sealed record AuthenticationAttempt(AuthenticatedUser? User, UserId? LockedUserId = null);
+
+/// <summary>Resultado de un cambio de contraseña.</summary>
+/// <param name="LockedAccount">Si este intento dejó bloqueada la cuenta.</param>
+public sealed record PasswordChange(Result Result, bool LockedAccount = false);
 
 /// <summary>Datos de un enlace de recuperación. El token es opaco.</summary>
 public sealed record PasswordResetRequest(string Email, string Token);
