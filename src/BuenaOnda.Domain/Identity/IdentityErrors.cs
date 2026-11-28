@@ -31,4 +31,24 @@ public static class IdentityErrors
     public static readonly DomainError AccountUnavailable = DomainError.Unauthenticated(
         "identity.account_unavailable",
         "La cuenta no está disponible.");
+
+    public static readonly DomainError UserNotFound = DomainError.NotFound(
+        "identity.user_not_found",
+        "El usuario no existe.");
+
+    public static readonly DomainError EmailInUse = DomainError.Conflict(
+        "identity.email_in_use",
+        "Ya existe un usuario con ese correo.");
+
+    public static readonly DomainError InvalidEmail = DomainError.Validation(
+        "identity.invalid_email",
+        "El correo no es válido.");
+
+    public static readonly DomainError UserModified = DomainError.Conflict(
+        "identity.user_modified",
+        "El usuario cambió desde que se consultó. Vuelva a consultarlo e intente de nuevo.");
+
+    public static readonly DomainError LastAdmin = DomainError.BusinessRule(
+        "identity.last_admin",
+        "Debe quedar al menos un administrador activo con contraseña definida.");
 }

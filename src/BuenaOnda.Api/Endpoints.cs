@@ -17,5 +17,6 @@ internal static class Endpoints
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         api.MapAuthEndpoints();
+        api.MapUserEndpoints();
     }
 }

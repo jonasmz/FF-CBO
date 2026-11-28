@@ -176,7 +176,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 
 - Un caso de uso equivale a una transacción, incluida su auditoría.
 - La transacción se revierte ante una excepción o un resultado de fallo. Un fallo solo se confirma si el caso de uso lo pide de forma explícita (intentos de sesión fallidos, reutilización de tokens).
-- Concurrencia optimista en agregados editables, usando `xmin` como versión.
+- Concurrencia optimista en agregados editables, usando `xmin` como versión. Los usuarios usan el `concurrency_stamp` de Identity.
 - El stock se actualiza de forma atómica, bloqueando ingredientes en orden de `id` para evitar interbloqueos.
 - Toda operación que escriba en una caja bloquea la fila de la sesión y verifica que siga abierta.
 

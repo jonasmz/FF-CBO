@@ -14,6 +14,8 @@ internal sealed class IdentityService(
     UserManager<AppUser> userManager,
     TimeProvider timeProvider) : IIdentityService
 {
+    private const string UpdateAction = "actualizar el usuario";
+
     public async Task<AuthenticatedUser?> AuthenticateAsync(
         string email,
         string password,
@@ -30,7 +32,7 @@ internal sealed class IdentityService(
 
         if (!await userManager.CheckPasswordAsync(user, password))
         {
-            EnsureSucceeded(await userManager.AccessFailedAsync(user));
+            (await userManager.AccessFailedAsync(user)).EnsureSucceeded(UpdateAction);
             return null;
         }
 
@@ -41,7 +43,7 @@ internal sealed class IdentityService(
 
         user.AccessFailedCount = 0;
         user.LastLoginAt = timeProvider.GetUtcNow();
-        EnsureSucceeded(await userManager.UpdateAsync(user));
+        (await userManager.UpdateAsync(user)).EnsureSucceeded(UpdateAction);
 
         return await ToAuthenticatedUserAsync(user);
     }
@@ -103,7 +105,7 @@ internal sealed class IdentityService(
         user.AccessFailedCount = 0;
         user.LockoutEnd = null;
         user.UpdatedAt = timeProvider.GetUtcNow();
-        EnsureSucceeded(await userManager.UpdateAsync(user));
+        (await userManager.UpdateAsync(user)).EnsureSucceeded(UpdateAction);
 
         return new UserId(user.Id);
     }
@@ -131,7 +133,7 @@ internal sealed class IdentityService(
 
         if (!await userManager.CheckPasswordAsync(user, currentPassword))
         {
-            EnsureSucceeded(await userManager.AccessFailedAsync(user));
+            (await userManager.AccessFailedAsync(user)).EnsureSucceeded(UpdateAction);
             return IdentityErrors.WrongCurrentPassword;
         }
 
@@ -144,7 +146,7 @@ internal sealed class IdentityService(
 
         user.AccessFailedCount = 0;
         user.UpdatedAt = timeProvider.GetUtcNow();
-        EnsureSucceeded(await userManager.UpdateAsync(user));
+        (await userManager.UpdateAsync(user)).EnsureSucceeded(UpdateAction);
 
         return Result.Success();
     }
@@ -154,7 +156,7 @@ internal sealed class IdentityService(
     {
         if (!result.Errors.All(error => error.Code.StartsWith("Password", StringComparison.Ordinal)))
         {
-            EnsureSucceeded(result);
+            result.EnsureSucceeded(UpdateAction);
         }
 
         return IdentityErrors.WeakPassword;
@@ -178,14 +180,5 @@ internal sealed class IdentityService(
             .ToListAsync(cancellationToken);
 
         return users.SingleOrDefault();
-    }
-
-    private static void EnsureSucceeded(IdentityResult result)
-    {
-        if (!result.Succeeded)
-        {
-            var codes = string.Join(", ", result.Errors.Select(error => error.Code));
-            throw new InvalidOperationException($"No se pudo actualizar el usuario: {codes}.");
-        }
     }
 }

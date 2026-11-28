@@ -67,6 +67,12 @@ Decisiones:
 - Cambiar la contraseña cierra todas las sesiones, incluida la actual. Una contraseña actual errónea cuenta para el bloqueo, y una cuenta bloqueada no puede cambiarla.
 - Un enlace inválido responde 400 `identity.invalid_reset_token`; una contraseña que no cumple la política, 400 `identity.weak_password`.
 
+- El alta envía al usuario el enlace para definir su contraseña, con la misma validez de 1 hora; si vence, usa la recuperación de contraseña.
+- La edición exige la versión leída (`concurrency_stamp` de Identity) y responde 409 `identity.user_modified` si cambió. También cambia con cada inicio de sesión.
+- Cambiar el rol o desactivar cierra las sesiones. Cambiar el correo las conserva e invalida los enlaces pendientes.
+- RN-01-13 cuenta solo administradores activos con contraseña definida; incumplirla responde 422 `identity.last_admin`. Los cambios de administradores se serializan bloqueando la fila del rol `ADMIN`.
+- Activar y desactivar responden 204 y repetirlos no produce cambios.
+
 ## Persistencia
 
 - `users`: columnas de Identity más `is_active`, `last_login_at`, `created_at`, `updated_at`. `employee_id` se agrega en la spec 03.
@@ -135,9 +141,9 @@ Decisiones:
 
 ### Etapa 5: administración de usuarios
 
-- [ ] Alta, edición, activación y cambio de rol.
-- [ ] Protección del último administrador.
-- [ ] Alta sin contraseña en claro: el usuario la define con el enlace de recuperación.
+- [x] Alta, edición, activación y cambio de rol.
+- [x] Protección del último administrador.
+- [x] Alta sin contraseña en claro: el usuario la define con el enlace de recuperación.
 
 **Hecho cuando:** un ADMIN crea un CASHIER que define su contraseña e inicia sesión.
 

@@ -46,7 +46,7 @@ internal sealed class IdentitySeeder(
 
             if (!await roleManager.RoleExistsAsync(name))
             {
-                EnsureSucceeded(await roleManager.CreateAsync(new AppRole(name)), $"crear el rol {name}");
+                (await roleManager.CreateAsync(new AppRole(name))).EnsureSucceeded($"crear el rol {name}");
             }
         }
     }
@@ -88,19 +88,9 @@ internal sealed class IdentitySeeder(
             UpdatedAt = now,
         };
 
-        EnsureSucceeded(await userManager.CreateAsync(admin, password), "crear el administrador inicial");
-        EnsureSucceeded(await userManager.AddToRoleAsync(admin, adminRole), "asignar el rol al administrador");
+        (await userManager.CreateAsync(admin, password)).EnsureSucceeded("crear el administrador inicial");
+        (await userManager.AddToRoleAsync(admin, adminRole)).EnsureSucceeded("asignar el rol al administrador");
 
         logger.LogInformation("Administrador inicial creado con el identificador {UserId}", admin.Id);
-    }
-
-    private static void EnsureSucceeded(IdentityResult result, string action)
-    {
-        if (!result.Succeeded)
-        {
-            // Solo los códigos: las descripciones pueden repetir datos de la configuración.
-            var codes = string.Join(", ", result.Errors.Select(error => error.Code));
-            throw new InvalidOperationException($"No se pudo {action}: {codes}.");
-        }
     }
 }

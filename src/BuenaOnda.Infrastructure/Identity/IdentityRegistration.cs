@@ -83,6 +83,7 @@ internal static class IdentityRegistration
             .ValidateOnStart();
 
         services.AddScoped<IIdentityService, IdentityService>();
+        services.AddScoped<IUserAdministration, UserAdministrationService>();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
         services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

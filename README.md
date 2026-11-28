@@ -97,6 +97,8 @@ Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrado
 
 Para probar la recuperación: ejecutar `POST /api/v1/auth/forgot-password`, abrir el correo en Mailpit (<http://localhost:8025>) y enviar el `email` y el `token` del enlace a `POST /api/v1/auth/reset-password`. No hay cliente web en la dirección del enlace.
 
+Para dar de alta un usuario: con la sesión del administrador, ejecutar `POST /api/v1/users` con `email` y `role` (`ADMIN` o `CASHIER`). El usuario recibe en Mailpit el enlace para definir su contraseña, que se envía a `reset-password` como en la recuperación.
+
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 
 ## Probar

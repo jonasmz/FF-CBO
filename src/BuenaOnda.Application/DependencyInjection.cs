@@ -16,6 +16,10 @@ public static class DependencyInjection
         services.AddScoped<ForgotPassword>();
         services.AddScoped<ResetPassword>();
         services.AddScoped<ChangePassword>();
+        services.AddScoped<UserQueries>();
+        services.AddScoped<CreateUser>();
+        services.AddScoped<UpdateUser>();
+        services.AddScoped<UserActivation>();
 
         return services;
     }

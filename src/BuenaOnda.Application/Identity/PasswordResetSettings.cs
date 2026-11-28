@@ -8,4 +8,13 @@ public sealed record PasswordResetSettings(Uri ClientUrl)
 {
     /// <summary>Validez de un enlace.</summary>
     public static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(1);
+
+    internal string LinkFor(PasswordResetRequest request)
+    {
+        var url = ClientUrl.AbsoluteUri;
+        var separator = url.Contains('?') ? '&' : '?';
+
+        return $"{url}{separator}email={Uri.EscapeDataString(request.Email)}"
+            + $"&token={Uri.EscapeDataString(request.Token)}";
+    }
 }
