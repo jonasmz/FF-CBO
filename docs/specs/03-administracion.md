@@ -25,6 +25,8 @@ Incluye configuración única, empleados y su vínculo con usuarios. No incluye 
 
 Desactivar un empleado no desactiva su usuario; se hace por separado.
 
+La configuración se carga al arrancar con el nombre `Buena Onda` y la moneda `ARS`; el arranque no modifica una existente. La moneda se guarda en mayúsculas. La actualización reemplaza todos los datos y exige la versión leída (409 `settings.modified`); si no cambia nada, no se registra auditoría.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -51,8 +53,8 @@ Desactivar un empleado no desactiva su usuario; se hace por separado.
 
 ### Etapa 1: configuración del restaurante
 
-- [ ] Dominio, migración con la restricción de fila única y carga inicial idempotente.
-- [ ] Endpoints de lectura y actualización.
+- [x] Dominio, migración con la restricción de fila única y carga inicial idempotente.
+- [x] Endpoints de lectura y actualización.
 
 **Hecho cuando:** la configuración existe tras el arranque y no puede crearse una segunda.
 

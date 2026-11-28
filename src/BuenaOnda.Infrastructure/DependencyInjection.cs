@@ -1,5 +1,6 @@
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Infrastructure.Administration;
 using BuenaOnda.Infrastructure.Audit;
 using BuenaOnda.Infrastructure.Email;
 using BuenaOnda.Infrastructure.Identity;
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditEventReader, AuditEventReader>();
         services.AddIdentityAdapters(configuration);
         services.AddEmailAdapters(configuration);
+        services.AddAdministrationAdapters();
 
         services.AddHealthChecks()
             .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);
