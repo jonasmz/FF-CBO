@@ -30,11 +30,11 @@ public static class InventoryErrors
 
     public static readonly DomainError BaseUnitLocked = DomainError.BusinessRule(
         "ingredients.base_unit_locked",
-        "La unidad base no se puede cambiar: el ingrediente ya tiene movimientos de stock.");
+        "La unidad base no se puede cambiar: el ingrediente ya tiene movimientos de stock o está en una receta.");
 
     public static readonly DomainError IngredientInactive = DomainError.BusinessRule(
         "ingredients.inactive",
-        "El ingrediente está inactivo y no admite movimientos.");
+        "El ingrediente está inactivo y no admite movimientos ni recetas.");
 
     public static readonly DomainError StockOutOfRange = DomainError.BusinessRule(
         "ingredients.stock_out_of_range",
@@ -51,4 +51,12 @@ public static class InventoryErrors
     public static readonly DomainError InvalidReason = DomainError.Validation(
         "stock_movements.invalid_reason",
         $"El motivo es obligatorio y no puede superar los {StockMovement.ReasonMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidRecipeQuantity = DomainError.Validation(
+        "recipes.invalid_quantity",
+        "Las cantidades de la receta deben ser mayores que 0 y no superar 9999999999,9999.");
+
+    public static readonly DomainError DuplicateRecipeIngredient = DomainError.Validation(
+        "recipes.duplicate_ingredient",
+        "La receta no puede repetir ingredientes.");
 }

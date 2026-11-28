@@ -46,8 +46,8 @@ internal static class IngredientEndpoints
             .WithSummary("Cambia los datos y el estado de un ingrediente")
             .WithDescription(
                 "Solo ADMIN. Reemplaza el nombre, la unidad base, el costo y el estado; el saldo no se puede "
-                + "editar. isActive en false lo desactiva. Con movimientos de stock, la unidad base no cambia "
-                + "(422). Requiere la versión leída: si el ingrediente cambió desde entonces, también por un "
+                + "editar. isActive en false lo desactiva. Con movimientos de stock o en una receta, la "
+                + "unidad base no cambia (422). Requiere la versión leída: si el ingrediente cambió desde entonces, también por un "
                 + "movimiento, responde 409, igual que con un nombre repetido.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)

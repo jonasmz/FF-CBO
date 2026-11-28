@@ -9,6 +9,7 @@ internal static class InventoryRegistration
     {
         services.AddScoped<IIngredientRepository, IngredientRepository>();
         services.AddScoped<IStockLedger, StockLedger>();
+        services.AddScoped<IRecipeRepository, RecipeRepository>();
 
         return services;
     }

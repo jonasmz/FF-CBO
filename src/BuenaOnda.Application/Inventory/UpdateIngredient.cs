@@ -12,6 +12,7 @@ namespace BuenaOnda.Application.Inventory;
 public sealed class UpdateIngredient(
     IIngredientRepository ingredients,
     IStockLedger ledger,
+    IRecipeRepository recipes,
     TimeProvider timeProvider,
     IAuditWriter audit,
     IUnitOfWork unitOfWork)
@@ -27,7 +28,8 @@ public sealed class UpdateIngredient(
         unitOfWork.ExecuteAsync<Ingredient>(
             async token =>
             {
-                var ingredient = await ingredients.FindAsync(id, token);
+                // Bloqueado: mientras se edita no se le pueden registrar movimientos ni agregar a una receta.
+                var ingredient = await ledger.LockAsync(id, token);
 
                 if (ingredient is null)
                 {
@@ -40,10 +42,10 @@ public sealed class UpdateIngredient(
                 }
 
                 var oldValues = InventoryAudit.Values(ingredient);
-                // Un movimiento simultáneo cambia la versión de la fila: esta edición se rechazaría.
-                var hasMovements = await ledger.HasMovementsAsync(id, token);
+                var isBaseUnitInUse = await ledger.HasMovementsAsync(id, token)
+                    || await recipes.UsesIngredientAsync(id, token);
                 var changed = ingredient.Update(
-                    name, baseUnit, unitPrice, isActive, hasMovements, timeProvider.GetUtcNow());
+                    name, baseUnit, unitPrice, isActive, isBaseUnitInUse, timeProvider.GetUtcNow());
 
                 if (changed.IsFailure)
                 {

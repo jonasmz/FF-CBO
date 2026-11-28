@@ -45,7 +45,7 @@ public sealed class Ingredient : Entity<long>
     public static Result<Ingredient> Create(string name, string baseUnit, decimal unitPrice, DateTimeOffset now)
     {
         var ingredient = new Ingredient { CreatedAt = now };
-        var applied = ingredient.Update(name, baseUnit, unitPrice, isActive: true, hasMovements: false, now);
+        var applied = ingredient.Update(name, baseUnit, unitPrice, isActive: true, isBaseUnitInUse: false, now);
 
         if (applied.IsFailure)
         {
@@ -60,15 +60,15 @@ public sealed class Ingredient : Entity<long>
     /// ese caso conserva la fecha de modificación.
     /// </summary>
     /// <remarks>
-    /// Los textos se recortan y el costo se redondea a cuatro decimales. Con movimientos registrados, la
-    /// unidad base no cambia (RN-05-02).
+    /// Los textos se recortan y el costo se redondea a cuatro decimales. La unidad base no cambia si ya hay
+    /// cantidades expresadas en ella: movimientos registrados o recetas (RN-05-02).
     /// </remarks>
     public Result<bool> Update(
         string name,
         string baseUnit,
         decimal unitPrice,
         bool isActive,
-        bool hasMovements,
+        bool isBaseUnitInUse,
         DateTimeOffset now)
     {
         var newName = name?.Trim() ?? string.Empty;
@@ -89,7 +89,7 @@ public sealed class Ingredient : Entity<long>
             return InventoryErrors.InvalidUnitPrice;
         }
 
-        if (hasMovements && newBaseUnit != BaseUnit)
+        if (isBaseUnitInUse && newBaseUnit != BaseUnit)
         {
             return InventoryErrors.BaseUnitLocked;
         }

@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<UpdateIngredient>();
         services.AddScoped<StockMovementQueries>();
         services.AddScoped<ManualStockMovements>();
+        services.AddScoped<RecipeQueries>();
+        services.AddScoped<SetRecipe>();
 
         return services;
     }

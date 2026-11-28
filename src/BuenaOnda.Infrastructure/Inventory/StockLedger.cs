@@ -12,6 +12,11 @@ internal sealed class StockLedger(BuenaOndaDbContext dbContext) : IStockLedger
     public async Task<Ingredient?> LockAsync(long ingredientId, CancellationToken cancellationToken = default) =>
         (await LockAllAsync([ingredientId], cancellationToken)).SingleOrDefault();
 
+    public async Task<IReadOnlyList<Ingredient>> LockManyAsync(
+        IReadOnlyCollection<long> ingredientIds,
+        CancellationToken cancellationToken = default) =>
+        await LockAllAsync([.. ingredientIds.Distinct()], cancellationToken);
+
     public async Task<Result> RecordAsync(
         IReadOnlyCollection<StockMovement> movements,
         CancellationToken cancellationToken = default)

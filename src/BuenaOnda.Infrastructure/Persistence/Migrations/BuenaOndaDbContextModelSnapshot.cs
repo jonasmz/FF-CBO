@@ -469,6 +469,56 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.RecipeItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("IngredientId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ingredient_id");
+
+                    b.Property<long>("MenuItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("menu_item_id");
+
+                    b.Property<decimal>("QuantityRequired")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("quantity_required");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id")
+                        .HasName("recipe_items_pkey");
+
+                    b.HasIndex("IngredientId")
+                        .HasDatabaseName("ix_recipe_items_ingredient_id");
+
+                    b.HasIndex("MenuItemId", "IngredientId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_recipe_items_menu_item_ingredient");
+
+                    b.ToTable("recipe_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_recipe_items_quantity", "quantity_required > 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>
                 {
                     b.Property<long>("Id")
@@ -964,6 +1014,23 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_replaced_by");
 
                     b.Navigation("ReplacedBy");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.RecipeItem", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Inventory.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_items_ingredient");
+
+                    b.HasOne("BuenaOnda.Domain.Catalog.MenuItem", null)
+                        .WithMany()
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_items_menu_item");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>

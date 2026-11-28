@@ -8,7 +8,7 @@ namespace BuenaOnda.Application.Inventory;
 /// Libro de stock: el único camino para mover stock.
 /// </summary>
 /// <remarks>
-/// <see cref="LockAsync"/> y <see cref="RecordAsync"/> se llaman dentro de una transacción.
+/// Los bloqueos y <see cref="RecordAsync"/> se llaman dentro de una transacción.
 /// </remarks>
 public interface IStockLedger
 {
@@ -16,6 +16,14 @@ public interface IStockLedger
     /// Ingrediente con sus datos vigentes; hasta que termine la transacción ninguna otra puede cambiarlo.
     /// </summary>
     Task<Ingredient?> LockAsync(long ingredientId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Como <see cref="LockAsync"/> para varios ingredientes, bloqueados en orden de identificador. Omite los
+    /// que no existen.
+    /// </summary>
+    Task<IReadOnlyList<Ingredient>> LockManyAsync(
+        IReadOnlyCollection<long> ingredientIds,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Guarda los movimientos y actualiza los saldos, bloqueando los ingredientes en orden de identificador.
