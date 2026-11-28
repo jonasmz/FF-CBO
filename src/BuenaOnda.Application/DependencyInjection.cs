@@ -25,6 +25,10 @@ public static class DependencyInjection
         services.AddScoped<AuditQueries>();
         services.AddScoped<SettingsQueries>();
         services.AddScoped<UpdateSettings>();
+        services.AddScoped<EmployeeQueries>();
+        services.AddScoped<CreateEmployee>();
+        services.AddScoped<UpdateEmployee>();
+        services.AddScoped<EmployeeActivation>();
 
         return services;
     }

@@ -9,6 +9,7 @@ internal static class AdministrationRegistration
     {
         services.AddScoped<IRestaurantSettingsRepository, RestaurantSettingsRepository>();
         services.AddHostedService<RestaurantSettingsSeeder>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
         return services;
     }

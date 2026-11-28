@@ -22,5 +22,6 @@ internal static class Endpoints
         api.MapUserEndpoints();
         api.MapAuditEndpoints();
         api.MapSettingsEndpoints();
+        api.MapEmployeeEndpoints();
     }
 }
