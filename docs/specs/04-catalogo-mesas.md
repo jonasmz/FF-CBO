@@ -28,6 +28,10 @@ La ocupación de una mesa no se guarda: se deduce de la existencia de una venta 
 
 La categoría se crea activa. `PUT` reemplaza sus datos y estado (`name`, `description`, `isActive`) con la versión leída: si cambió responde 409 `categories.modified`; un nombre repetido, 409 `categories.name_taken`. El listado incluye las inactivas para cualquier usuario autenticado, se pagina y se ordena por nombre. No hay consulta por identificador.
 
+El producto se crea disponible y su precio se redondea a dos decimales (S-01). `PUT` reemplaza sus datos (`categoryId`, `sku`, `name`, `description`, `price`) con la versión leída (409 `menu_items.modified`); la disponibilidad solo cambia en `/availability`, que recibe `isAvailable` sin versión. El SKU repetido responde 409 `menu_items.sku_taken` y distingue mayúsculas, como el índice. Una categoría inexistente responde 404 `categories.not_found`. No se puede crear un producto en una categoría inactiva ni pasarlo a una (422 `categories.inactive`); los que ya están en ella se pueden editar.
+
+Un producto se ofrece (`isOffered`) si está disponible y su categoría activa. El listado incluye todos para cualquier usuario autenticado, se pagina, se ordena por nombre y admite los filtros `categoryId`, `search` (nombre o SKU, sin distinguir mayúsculas) e `isOffered`.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -37,7 +41,7 @@ La categoría se crea activa. `PUT` reemplaza sus datos y estado (`name`, `descr
 | Puertos | `ICategoryRepository`, `IMenuItemRepository`, `IDiningTableRepository` |
 | Infrastructure | Mapeos y repositorios |
 
-**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo. Categorías: `categories.created`, `categories.updated` (incluye la reactivación) y `categories.deactivated`.
+**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo. Categorías: `categories.created`, `categories.updated` (incluye la reactivación) y `categories.deactivated`. Productos: `menu_items.created`, `menu_items.updated` (incluye volver a estar disponible), `menu_items.deactivated` (deja de estar disponible) y `catalog.price_changed`; una edición que solo cambia el precio registra solo este último.
 
 ## Persistencia
 
@@ -68,7 +72,7 @@ La categoría se crea activa. `PUT` reemplaza sus datos y estado (`name`, `descr
 
 ### Etapa 2: productos
 
-- [ ] Dominio, migración, casos de uso, filtros y paginación.
+- [x] Dominio, migración, casos de uso, filtros y paginación.
 
 **Hecho cuando:** se administra el menú y el cambio de precio queda auditado.
 

@@ -23,4 +23,36 @@ public static class CatalogErrors
     public static readonly DomainError InvalidCategoryDescription = DomainError.Validation(
         "categories.invalid_description",
         $"La descripción no puede superar los {Category.DescriptionMaxLength} caracteres.");
+
+    public static readonly DomainError CategoryInactive = DomainError.BusinessRule(
+        "categories.inactive",
+        "La categoría está inactiva y no admite productos.");
+
+    public static readonly DomainError MenuItemNotFound = DomainError.NotFound(
+        "menu_items.not_found",
+        "El producto no existe.");
+
+    public static readonly DomainError MenuItemModified = DomainError.Conflict(
+        "menu_items.modified",
+        "El producto cambió desde que se leyó. Vuelva a consultarlo e intente de nuevo.");
+
+    public static readonly DomainError MenuItemSkuTaken = DomainError.Conflict(
+        "menu_items.sku_taken",
+        "Ya existe un producto con ese SKU.");
+
+    public static readonly DomainError InvalidMenuItemSku = DomainError.Validation(
+        "menu_items.invalid_sku",
+        $"El SKU no puede superar los {MenuItem.SkuMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidMenuItemName = DomainError.Validation(
+        "menu_items.invalid_name",
+        $"El nombre es obligatorio y no puede superar los {MenuItem.NameMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidMenuItemDescription = DomainError.Validation(
+        "menu_items.invalid_description",
+        $"La descripción no puede superar los {MenuItem.DescriptionMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidMenuItemPrice = DomainError.Validation(
+        "menu_items.invalid_price",
+        "El precio debe estar entre 0 y 9999999999,99.");
 }

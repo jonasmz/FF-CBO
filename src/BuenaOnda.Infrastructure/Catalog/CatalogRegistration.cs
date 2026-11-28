@@ -8,6 +8,7 @@ internal static class CatalogRegistration
     public static IServiceCollection AddCatalogAdapters(this IServiceCollection services)
     {
         services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IMenuItemRepository, MenuItemRepository>();
 
         return services;
     }

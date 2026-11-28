@@ -14,6 +14,13 @@ public static class CatalogAudit
     public const string CategoryUpdated = "categories.updated";
     public const string CategoryDeactivated = "categories.deactivated";
 
+    public const string MenuItemEntity = "menu_item";
+
+    public const string MenuItemCreated = "menu_items.created";
+    public const string MenuItemUpdated = "menu_items.updated";
+    public const string MenuItemDeactivated = "menu_items.deactivated";
+    public const string PriceChanged = "catalog.price_changed";
+
     /// <summary>Datos auditables de una categoría.</summary>
     internal static Dictionary<string, object?> Values(Category category) => new()
     {
@@ -25,4 +32,19 @@ public static class CatalogAudit
     /// <summary>Evento sobre una categoría.</summary>
     internal static AuditEntry OnCategory(string eventType, long categoryId) =>
         new(eventType, CategoryEntity, categoryId);
+
+    /// <summary>Datos auditables de un producto.</summary>
+    internal static Dictionary<string, object?> Values(MenuItem item) => new()
+    {
+        ["categoryId"] = item.CategoryId,
+        ["sku"] = item.Sku,
+        ["name"] = item.Name,
+        ["description"] = item.Description,
+        ["price"] = item.Price.Amount,
+        ["isAvailable"] = item.IsAvailable,
+    };
+
+    /// <summary>Evento sobre un producto.</summary>
+    internal static AuditEntry OnMenuItem(string eventType, long menuItemId) =>
+        new(eventType, MenuItemEntity, menuItemId);
 }
