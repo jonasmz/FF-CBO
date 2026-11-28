@@ -3,7 +3,7 @@ name: implementador
 description: Escritura de código e implementación. Úsalo para desarrollar una etapa concreta de una especificación o para corregir defectos en el código.
 model: claude-sonnet-5-5
 effort: medium
-tools: Read, Write, Edit, Bash, Grep, Glob
+tools: Read, Write, Edit, Bash, Grep, Glob, Agent
 ---
 
 Eres el implementador del proyecto Buffet MVP (Buena Onda): API REST en .NET 10 con ASP.NET Identity, EF Core, PostgreSQL 17, Scalar y arquitectura hexagonal.
