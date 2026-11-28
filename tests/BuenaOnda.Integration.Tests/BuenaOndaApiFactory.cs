@@ -1,7 +1,9 @@
+using BuenaOnda.Infrastructure;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
@@ -19,15 +21,28 @@ public sealed class BuenaOndaApiFactory : WebApplicationFactory<Program>, IAsync
     {
         await _database.StartAsync();
 
-        await using var scope = Services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<BuenaOndaDbContext>();
-        await dbContext.Database.MigrateAsync();
+        await MigrateAsync();
     }
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
         await _database.DisposeAsync();
+    }
+
+    // La API necesita el esquema para arrancar: se migra antes de crear el host.
+    private async Task MigrateAsync()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("ConnectionStrings:Default", _database.GetConnectionString())])
+            .Build();
+        await using var services = new ServiceCollection()
+            .AddLogging()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider();
+        await using var scope = services.CreateAsyncScope();
+
+        await scope.ServiceProvider.GetRequiredService<BuenaOndaDbContext>().Database.MigrateAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

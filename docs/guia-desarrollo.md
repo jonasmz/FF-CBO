@@ -263,6 +263,7 @@ No se busca cobertura amplia. Solo se escriben:
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenDays` | Duraciones (15 minutos y 7 días por defecto) |
 | `Email:Host`, `Email:Port`, `Email:From`, credenciales | SMTP |
 | `Auth:PasswordResetUrl` | URL del cliente que recibe el token |
+| `Auth:Lockout:MaxFailedAttempts`, `Auth:Lockout:Minutes` | Bloqueo de cuentas (5 intentos y 15 minutos por defecto) |
 | `Restaurant:TimeZone` | `America/Argentina/Buenos_Aires` por defecto |
 | `OpenApi:Enabled` | Publica OpenAPI y Scalar. Sin valor, solo en desarrollo |
 | `Seed:AdminEmail`, `Seed:AdminPassword` | Administrador inicial |

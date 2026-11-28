@@ -1,8 +1,10 @@
 using BuenaOnda.Application.Common;
+using BuenaOnda.Infrastructure.Identity;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace BuenaOnda.Infrastructure;
@@ -38,6 +40,8 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddIdentityAdapters(configuration);
 
         services.AddHealthChecks()
             .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);

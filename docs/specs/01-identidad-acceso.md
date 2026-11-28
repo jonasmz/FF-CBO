@@ -51,11 +51,16 @@ Decisiones:
 - El refresh token es un valor aleatorio criptográfico (al menos 32 bytes) y se guarda como SHA-256.
 - La rotación es atómica: se revoca solo si sigue sin revocar, para resistir solicitudes simultáneas.
 - Todos los endpoints exigen autenticación por defecto; los anónimos se declaran explícitamente.
+- Contraseñas: al menos 10 caracteres, con mayúscula, minúscula y número; el símbolo no es obligatorio.
+- Los roles y el administrador inicial se cargan al arrancar. La API no arranca si la base no está disponible o migrada.
+- El administrador de `Seed:AdminEmail` se crea solo si no existe ningún usuario con rol `ADMIN`. Sin esas claves se registra una advertencia; si la contraseña no cumple la política, el arranque falla.
 
 ## Persistencia
 
 - `users`: columnas de Identity más `is_active`, `last_login_at`, `created_at`, `updated_at`. `employee_id` se agrega en la spec 03.
 - Índice único sobre `normalized_email`.
+- Índice único sobre `user_roles.user_id`, que hace cumplir RN-01-03.
+- `password_hash` admite nulo: el usuario nuevo define su contraseña con el enlace de recuperación.
 - Tablas de Identity renombradas a `snake_case`; versión del esquema sin passkeys.
 - `refresh_tokens`: igual que el SQL de referencia, incluidos índices y restricciones.
 - `data_protection_keys`: claves persistidas con `PersistKeysToDbContext`.
@@ -80,11 +85,11 @@ Decisiones:
 
 ### Etapa 1: Identity, roles y administrador inicial
 
-- [ ] Convención que nombra las claves primarias `<tabla>_pkey`.
-- [ ] Entidades de Identity, mapeo y migración.
-- [ ] Persistencia de claves de protección de datos.
-- [ ] Carga idempotente de roles y administrador desde configuración.
-- [ ] Política de contraseñas y bloqueo.
+- [x] Convención que nombra las claves primarias `<tabla>_pkey`.
+- [x] Entidades de Identity, mapeo y migración.
+- [x] Persistencia de claves de protección de datos.
+- [x] Carga idempotente de roles y administrador desde configuración.
+- [x] Política de contraseñas y bloqueo.
 
 **Hecho cuando:** al arrancar sobre una base vacía existen los dos roles y un administrador, y repetir el arranque no duplica datos.
 

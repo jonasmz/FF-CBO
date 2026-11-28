@@ -52,7 +52,20 @@ dotnet ef database update --project src/BuenaOnda.Infrastructure --startup-proje
 
 En una base nueva, el registro puede mostrar un error al consultar `__EFMigrationsHistory`: la tabla todavía no existe y se crea a continuación.
 
-### 5. API
+### 5. Administrador inicial
+
+Al arrancar, la API crea los roles y, si no hay ningún administrador, el usuario definido en estas claves:
+
+```sh
+dotnet user-secrets set "Seed:AdminEmail" "CORREO" --project src/BuenaOnda.Api
+dotnet user-secrets set "Seed:AdminPassword" "CLAVE" --project src/BuenaOnda.Api
+```
+
+La contraseña necesita al menos 10 caracteres, con mayúscula, minúscula y número.
+
+### 6. API
+
+La API no arranca si la base no está disponible o le faltan migraciones.
 
 ```sh
 dotnet run --project src/BuenaOnda.Api
@@ -83,7 +96,7 @@ Las pruebas de integración crean su propio PostgreSQL 17 con Testcontainers: ne
 | El dominio no tiene dependencias externas (RF-00-02) | `dotnet test` |
 | Un solo comando levanta PostgreSQL 17 y el correo de desarrollo (RF-00-03) | Paso 2 |
 | Errores como `ProblemDetails` sin detalles internos (RF-00-04) | Con la API en marcha, `curl -i http://localhost:5215/no-existe` devuelve 404 con `code: common.not_found`. Las excepciones se tratan en `GlobalExceptionHandler` |
-| Documentación interactiva en `/scalar` (RF-00-05) | Paso 5 |
+| Documentación interactiva en `/scalar` (RF-00-05) | Paso 6 |
 
 ## Migraciones
 
