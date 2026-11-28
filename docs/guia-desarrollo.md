@@ -232,6 +232,14 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 - [ ] Endpoints documentados en Scalar y operaciones sensibles auditadas.
 - [ ] Sin secretos en el repositorio ni en los logs.
 
+### Economía de verificación y contexto
+
+- Cada etapa se verifica solo con la compilación, las pruebas existentes y su "Hecho cuando". No se crean arneses temporales ni comprobaciones adicionales salvo pedido expreso.
+- La revisión de un trabajo delegado se limita al estado de git, la compilación y las pruebas; los diffs se leen por partes y solo si algo lo justifica.
+- Los informes son breves.
+- Se usa un agente solo cuando se pide; los agentes no delegan en otros.
+- Conviene iniciar una sesión limpia (`/clear`) antes de cada etapa o spec: el estado queda en git, el roadmap y las especificaciones.
+
 ### Pruebas mínimas
 
 No se busca cobertura amplia. Solo se escriben:
