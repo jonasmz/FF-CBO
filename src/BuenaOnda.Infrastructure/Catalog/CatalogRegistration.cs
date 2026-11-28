@@ -9,6 +9,7 @@ internal static class CatalogRegistration
     {
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IMenuItemRepository, MenuItemRepository>();
+        services.AddScoped<IDiningTableRepository, DiningTableRepository>();
 
         return services;
     }

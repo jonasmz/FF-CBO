@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<CreateMenuItem>();
         services.AddScoped<UpdateMenuItem>();
         services.AddScoped<SetMenuItemAvailability>();
+        services.AddScoped<DiningTableQueries>();
+        services.AddScoped<CreateDiningTable>();
+        services.AddScoped<UpdateDiningTable>();
 
         return services;
     }

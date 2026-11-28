@@ -55,4 +55,28 @@ public static class CatalogErrors
     public static readonly DomainError InvalidMenuItemPrice = DomainError.Validation(
         "menu_items.invalid_price",
         "El precio debe estar entre 0 y 9999999999,99.");
+
+    public static readonly DomainError TableNotFound = DomainError.NotFound(
+        "tables.not_found",
+        "La mesa no existe.");
+
+    public static readonly DomainError TableModified = DomainError.Conflict(
+        "tables.modified",
+        "La mesa cambió desde que se leyó. Vuelva a consultarla e intente de nuevo.");
+
+    public static readonly DomainError TableNumberTaken = DomainError.Conflict(
+        "tables.number_taken",
+        "Ya existe una mesa con ese número.");
+
+    public static readonly DomainError InvalidTableNumber = DomainError.Validation(
+        "tables.invalid_number",
+        "El número de mesa debe ser mayor que 0.");
+
+    public static readonly DomainError InvalidTableName = DomainError.Validation(
+        "tables.invalid_name",
+        $"El nombre no puede superar los {DiningTable.NameMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidTableCapacity = DomainError.Validation(
+        "tables.invalid_capacity",
+        $"La capacidad debe estar entre 1 y {DiningTable.MaxCapacity}.");
 }

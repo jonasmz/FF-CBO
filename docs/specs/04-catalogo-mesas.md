@@ -32,6 +32,8 @@ El producto se crea disponible y su precio se redondea a dos decimales (S-01). `
 
 Un producto se ofrece (`isOffered`) si está disponible y su categoría activa. El listado incluye todos para cualquier usuario autenticado, se pagina, se ordena por nombre y admite los filtros `categoryId`, `search` (nombre o SKU, sin distinguir mayúsculas) e `isOffered`.
 
+La mesa se crea activa, con `tableNumber` y `capacity` obligatorios (hasta 32767) y `name` opcional. `PUT` reemplaza sus datos y estado (`tableNumber`, `name`, `capacity`, `isActive`) con la versión leída: si cambió responde 409 `tables.modified`; un número repetido, 409 `tables.number_taken`. El listado incluye las inactivas para cualquier usuario autenticado, se pagina y se ordena por número. No hay consulta por identificador.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -41,7 +43,7 @@ Un producto se ofrece (`isOffered`) si está disponible y su categoría activa. 
 | Puertos | `ICategoryRepository`, `IMenuItemRepository`, `IDiningTableRepository` |
 | Infrastructure | Mapeos y repositorios |
 
-**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo. Categorías: `categories.created`, `categories.updated` (incluye la reactivación) y `categories.deactivated`. Productos: `menu_items.created`, `menu_items.updated` (incluye volver a estar disponible), `menu_items.deactivated` (deja de estar disponible) y `catalog.price_changed`; una edición que solo cambia el precio registra solo este último.
+**Auditoría:** altas, cambios y bajas lógicas; el cambio de precio como `catalog.price_changed` con valor anterior y nuevo. Categorías: `categories.created`, `categories.updated` (incluye la reactivación) y `categories.deactivated`. Productos: `menu_items.created`, `menu_items.updated` (incluye volver a estar disponible), `menu_items.deactivated` (deja de estar disponible) y `catalog.price_changed`; una edición que solo cambia el precio registra solo este último. Mesas: `tables.created`, `tables.updated` (incluye la reactivación) y `tables.deactivated`.
 
 ## Persistencia
 
@@ -78,7 +80,7 @@ Un producto se ofrece (`isOffered`) si está disponible y su categoría activa. 
 
 ### Etapa 3: mesas
 
-- [ ] Dominio, migración, casos de uso y endpoints.
+- [x] Dominio, migración, casos de uso y endpoints.
 
 **Hecho cuando:** un número de mesa repetido devuelve 409.
 

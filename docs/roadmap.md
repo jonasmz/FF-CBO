@@ -57,7 +57,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 - **[04 Catálogo y mesas](specs/04-catalogo-mesas.md)**
   - [x] Etapa 1: categorías
   - [x] Etapa 2: productos
-  - [ ] Etapa 3: mesas
+  - [x] Etapa 3: mesas
   - [ ] Integrada en `main` (rama `spec/04-catalogo-mesas`)
 
 ### H3. Inventario
