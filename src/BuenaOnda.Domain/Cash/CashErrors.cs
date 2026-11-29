@@ -4,6 +4,18 @@ namespace BuenaOnda.Domain.Cash;
 
 public static class CashErrors
 {
+    public static readonly DomainError NoOpenSession = DomainError.NotFound(
+        "cash.no_open_session",
+        "No hay una caja abierta.");
+
+    public static readonly DomainError SessionAlreadyOpen = DomainError.Conflict(
+        "cash.session_already_open",
+        "Ya hay una caja abierta.");
+
+    public static readonly DomainError InvalidOpeningAmount = DomainError.Validation(
+        "cash.invalid_opening_amount",
+        "El monto inicial debe estar entre 0 y 999999999999,99.");
+
     public static readonly DomainError PaymentMethodNotFound = DomainError.NotFound(
         "payment_methods.not_found",
         "El medio de pago no existe.");

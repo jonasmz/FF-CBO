@@ -31,6 +31,8 @@ El medio de pago se crea activo, con `code`, `name` y `affectsCashBalance` oblig
 
 El bloqueo de `affectsCashBalance` (RN-07-09) se agrega con las tablas que lo condicionan: cobros en la spec 08 y devoluciones en la 09.
 
+La apertura recibe `openingAmount`, redondeado a dos decimales; fuera de rango responde 400. Con una sesión ya abierta responde 409 `cash.session_already_open`; si dos aperturas llegan a la vez, la que pierde recibe 409 `common.unique_violation`. `GET /cash-sessions/current` sin caja abierta responde 404 `cash.no_open_session`.
+
 ### Efectivo esperado
 
 ```
@@ -87,7 +89,7 @@ diferencia = contado − esperado
 
 ### Etapa 2: apertura de caja
 
-- [ ] Agregado, migración y consulta de la sesión actual.
+- [x] Agregado, migración y consulta de la sesión actual.
 
 **Hecho cuando:** abrir con una sesión ya abierta devuelve 409.
 
@@ -100,6 +102,7 @@ diferencia = contado − esperado
 ### Etapa 4: arqueo y cierre
 
 - [ ] Cálculo de efectivo esperado y cierre bajo bloqueo.
+- [ ] Listado y consulta de sesiones por identificador.
 
 **Hecho cuando:** apertura 1000, ingreso 500, egreso 200 y contado 1250 dan esperado 1300 y diferencia −50.
 

@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<PaymentMethodQueries>();
         services.AddScoped<CreatePaymentMethod>();
         services.AddScoped<UpdatePaymentMethod>();
+        services.AddScoped<CashSessionQueries>();
+        services.AddScoped<OpenCashSession>();
 
         return services;
     }
