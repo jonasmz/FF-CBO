@@ -11,6 +11,15 @@ internal sealed class CashFlowQuery(BuenaOndaDbContext dbContext) : ICashFlowQue
     public async Task<CashFlow> GetAsync(long sessionId, CancellationToken cancellationToken = default)
     {
         // En SQL: EF no suma una propiedad convertida a Money.
+        var cashPayments = await dbContext.Database
+            .SqlQuery<decimal>(
+                $"""
+                SELECT COALESCE(SUM(payment.amount), 0) AS "Value"
+                FROM sale_payments AS payment
+                JOIN payment_methods AS method ON method.id = payment.payment_method_id
+                WHERE payment.cash_register_session_id = {sessionId} AND method.affects_cash_balance
+                """)
+            .SingleAsync(cancellationToken);
         var manualNet = await dbContext.Database
             .SqlQuery<decimal>(
                 $"""
@@ -21,6 +30,6 @@ internal sealed class CashFlowQuery(BuenaOndaDbContext dbContext) : ICashFlowQue
                 """)
             .SingleAsync(cancellationToken);
 
-        return new CashFlow(Money.From(manualNet));
+        return new CashFlow(Money.From(cashPayments), Money.From(manualNet));
     }
 }

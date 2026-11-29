@@ -5,6 +5,7 @@ using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Application.Inventory;
 using BuenaOnda.Application.Purchasing;
+using BuenaOnda.Application.Sales;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BuenaOnda.Application;
@@ -67,6 +68,17 @@ public static class DependencyInjection
         services.AddScoped<CloseCashSession>();
         services.AddScoped<CashEntryQueries>();
         services.AddScoped<RecordCashMovement>();
+        services.AddScoped<SaleQueries>();
+        services.AddScoped<OpenSale>();
+        services.AddScoped<UpdateSale>();
+        services.AddScoped<SaleItemOperations>();
+        services.AddScoped<SaleDiscountOperations>();
+        services.AddScoped<RecordPayment>();
+        services.AddScoped<CompleteSale>();
+        services.AddScoped<CancelSale>();
+        services.AddScoped<DiscountQueries>();
+        services.AddScoped<CreateDiscount>();
+        services.AddScoped<UpdateDiscount>();
 
         return services;
     }

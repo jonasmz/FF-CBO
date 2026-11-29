@@ -1,6 +1,7 @@
 using BuenaOnda.Domain.Cash;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
+using BuenaOnda.Domain.Sales;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -8,6 +9,7 @@ namespace BuenaOnda.Infrastructure.Cash;
 
 internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
 {
+    private const string Sale = "SALE";
     internal const string CashIn = "CASH_IN";
     internal const string CashOut = "CASH_OUT";
 
@@ -16,12 +18,14 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
         builder.ToTable(
             "cash_register_entries",
             table =>
-                // Los asientos de venta y sus reversas se admiten cuando existan sus columnas de origen
-                // (specs 08 y 09).
+                // Las reversas se admiten cuando existan sus columnas de origen (spec 09).
                 table.HasCheckConstraint(
                     "ck_cash_entries_source_and_sign",
-                    $"((entry_type = '{CashIn}' AND amount > 0) OR (entry_type = '{CashOut}' AND amount < 0)) "
-                    + "AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0"));
+                    $"(entry_type = '{Sale}' AND amount > 0 AND sale_id IS NOT NULL) "
+                    + $"OR (((entry_type = '{CashIn}' AND amount > 0) "
+                    + $"OR (entry_type = '{CashOut}' AND amount < 0)) "
+                    + "AND sale_id IS NULL "
+                    + "AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0)"));
 
         builder.Property(entry => entry.EntryType)
             .HasConversion(type => ToCode(type), code => FromCode(code))
@@ -42,6 +46,17 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_cash_entries_session");
 
+        builder.HasOne<Sale>()
+            .WithMany()
+            .HasForeignKey(entry => entry.SaleId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_cash_entries_sale");
+
+        // Cada venta ingresa a la caja una sola vez.
+        builder.HasIndex(entry => entry.SaleId)
+            .IsUnique()
+            .HasFilter($"entry_type = '{Sale}' AND sale_id IS NOT NULL")
+            .HasDatabaseName("ux_cash_entries_sale");
         builder.HasIndex(entry => new { entry.CashRegisterSessionId, entry.OccurredAt })
             .IsDescending(false, true)
             .HasDatabaseName("ix_cash_entries_session_occurred_at");
@@ -49,6 +64,7 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
 
     private static string ToCode(CashEntryType type) => type switch
     {
+        CashEntryType.Sale => Sale,
         CashEntryType.CashIn => CashIn,
         CashEntryType.CashOut => CashOut,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Tipo de asiento sin código."),
@@ -56,6 +72,7 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
 
     private static CashEntryType FromCode(string code) => code switch
     {
+        Sale => CashEntryType.Sale,
         CashIn => CashEntryType.CashIn,
         CashOut => CashEntryType.CashOut,
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Código de asiento desconocido."),

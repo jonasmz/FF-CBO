@@ -5,6 +5,9 @@ namespace BuenaOnda.Domain.Cash;
 /// </summary>
 public enum CashEntryType
 {
+    /// <summary>Venta completada. No participa del efectivo esperado, que sale de los cobros.</summary>
+    Sale,
+
     /// <summary>Ingreso manual de efectivo.</summary>
     CashIn,
 

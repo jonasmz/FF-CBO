@@ -8,6 +8,10 @@ public static class CashErrors
         "cash.no_open_session",
         "No hay una caja abierta.");
 
+    public static readonly DomainError SessionRequired = DomainError.Conflict(
+        "cash.session_required",
+        "La operación requiere una caja abierta.");
+
     public static readonly DomainError SessionAlreadyOpen = DomainError.Conflict(
         "cash.session_already_open",
         "Ya hay una caja abierta.");
@@ -63,6 +67,14 @@ public static class CashErrors
     public static readonly DomainError PaymentMethodNameTaken = DomainError.Conflict(
         "payment_methods.name_taken",
         "Ya existe un medio de pago con ese nombre.");
+
+    public static readonly DomainError PaymentMethodInactive = DomainError.BusinessRule(
+        "payment_methods.inactive",
+        "El medio de pago está inactivo.");
+
+    public static readonly DomainError PaymentMethodBalanceLocked = DomainError.BusinessRule(
+        "payment_methods.balance_locked",
+        "El medio de pago ya se usó: no se puede cambiar si afecta el efectivo.");
 
     public static readonly DomainError InvalidPaymentMethodCode = DomainError.Validation(
         "payment_methods.invalid_code",

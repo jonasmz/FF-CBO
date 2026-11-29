@@ -10,6 +10,21 @@ public interface IPaymentMethodRepository
 
     Task<PaymentMethod?> FindAsync(long id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Como <see cref="FindAsync"/>, para cambiarlo: hasta que termine la transacción en curso ninguna otra
+    /// puede modificarlo ni usarlo en una operación.
+    /// </summary>
+    Task<PaymentMethod?> LockAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Como <see cref="FindAsync"/>, para usarlo en una operación: hasta que termine la transacción en curso
+    /// ninguna otra puede modificarlo.
+    /// </summary>
+    Task<PaymentMethod?> FindForUseAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>Si ya se usó en alguna operación.</summary>
+    Task<bool> IsUsedAsync(long id, CancellationToken cancellationToken = default);
+
     /// <summary>Si otro medio, distinto de <paramref name="exceptId"/>, ya usa el código.</summary>
     Task<bool> IsCodeTakenAsync(string code, long? exceptId = null, CancellationToken cancellationToken = default);
 
