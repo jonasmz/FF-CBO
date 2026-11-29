@@ -1,0 +1,63 @@
+using BuenaOnda.Domain.Cash;
+using BuenaOnda.Domain.Common;
+using BuenaOnda.Domain.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BuenaOnda.Infrastructure.Cash;
+
+internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
+{
+    internal const string CashIn = "CASH_IN";
+    internal const string CashOut = "CASH_OUT";
+
+    public void Configure(EntityTypeBuilder<CashEntry> builder)
+    {
+        builder.ToTable(
+            "cash_register_entries",
+            table =>
+                // Los asientos de venta y sus reversas se admiten cuando existan sus columnas de origen
+                // (specs 08 y 09).
+                table.HasCheckConstraint(
+                    "ck_cash_entries_source_and_sign",
+                    $"((entry_type = '{CashIn}' AND amount > 0) OR (entry_type = '{CashOut}' AND amount < 0)) "
+                    + "AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0"));
+
+        builder.Property(entry => entry.EntryType)
+            .HasConversion(type => ToCode(type), code => FromCode(code))
+            .HasMaxLength(20);
+        builder.Property(entry => entry.Amount)
+            .HasConversion(money => money.Amount, amount => Money.From(amount))
+            .HasPrecision(14, Money.Decimals);
+        // Sin límite en la base, como el SQL de referencia: lo aplica el dominio.
+        builder.Property(entry => entry.Description);
+        // La clave foránea a users se crea en la migración: EF no relaciona UserId con la clave de Identity.
+        builder.Property(entry => entry.RecordedByUserId)
+            .HasConversion(userId => userId.Value, value => new UserId(value));
+        builder.Property(entry => entry.OccurredAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+        builder.HasOne<CashRegisterSession>()
+            .WithMany()
+            .HasForeignKey(entry => entry.CashRegisterSessionId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_cash_entries_session");
+
+        builder.HasIndex(entry => new { entry.CashRegisterSessionId, entry.OccurredAt })
+            .IsDescending(false, true)
+            .HasDatabaseName("ix_cash_entries_session_occurred_at");
+    }
+
+    private static string ToCode(CashEntryType type) => type switch
+    {
+        CashEntryType.CashIn => CashIn,
+        CashEntryType.CashOut => CashOut,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Tipo de asiento sin código."),
+    };
+
+    private static CashEntryType FromCode(string code) => code switch
+    {
+        CashIn => CashEntryType.CashIn,
+        CashOut => CashEntryType.CashOut,
+        _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Código de asiento desconocido."),
+    };
+}

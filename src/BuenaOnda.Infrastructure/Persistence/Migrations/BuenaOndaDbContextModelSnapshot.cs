@@ -151,6 +151,197 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.CashEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("CashRegisterSessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cash_register_session_id");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("entry_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("cash_register_entries_pkey");
+
+                    b.HasIndex("CashRegisterSessionId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_cash_entries_session_occurred_at");
+
+                    b.ToTable("cash_register_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_entries_source_and_sign", "((entry_type = 'CASH_IN' AND amount > 0) OR (entry_type = 'CASH_OUT' AND amount < 0)) AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.CashRegisterSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<long?>("ClosedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<decimal?>("CountedClosingAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("counted_closing_amount");
+
+                    b.Property<decimal?>("DifferenceAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("difference_amount");
+
+                    b.Property<decimal?>("ExpectedClosingAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("expected_closing_amount");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("OpenedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("opened_by_user_id");
+
+                    b.Property<decimal>("OpeningAmount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("opening_amount");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("OPEN")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("cash_register_sessions_pkey");
+
+                    b.HasIndex("Status")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_register_one_open_session")
+                        .HasFilter("status = 'OPEN'");
+
+                    b.ToTable("cash_register_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_sessions_closing_amounts", "(expected_closing_amount IS NULL OR expected_closing_amount >= 0) AND (counted_closing_amount IS NULL OR counted_closing_amount >= 0)");
+
+                            t.HasCheckConstraint("ck_cash_sessions_difference", "difference_amount IS NULL OR (expected_closing_amount IS NOT NULL AND counted_closing_amount IS NOT NULL AND difference_amount = counted_closing_amount - expected_closing_amount)");
+
+                            t.HasCheckConstraint("ck_cash_sessions_lifecycle", "(status = 'OPEN' AND closed_by_user_id IS NULL AND closed_at IS NULL AND expected_closing_amount IS NULL AND counted_closing_amount IS NULL AND difference_amount IS NULL) OR (status = 'CLOSED' AND closed_by_user_id IS NOT NULL AND closed_at IS NOT NULL AND expected_closing_amount IS NOT NULL AND counted_closing_amount IS NOT NULL AND difference_amount IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_cash_sessions_opening_amount", "opening_amount >= 0");
+
+                            t.HasCheckConstraint("ck_cash_sessions_status", "status IN ('OPEN', 'CLOSED')");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.PaymentMethod", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("AffectsCashBalance")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("affects_cash_balance");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("payment_methods_pkey");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_methods_code");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payment_methods_name");
+
+                    b.ToTable("payment_methods", (string)null);
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.Category", b =>
                 {
                     b.Property<long>("Id")
@@ -1212,6 +1403,16 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasName("user_tokens_pkey");
 
                     b.ToTable("user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.CashEntry", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Cash.CashRegisterSession", null)
+                        .WithMany()
+                        .HasForeignKey("CashRegisterSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_entries_session");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.MenuItem", b =>

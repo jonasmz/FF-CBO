@@ -136,6 +136,7 @@ La consulta de una venta incluye total, cobrado y saldo.
 ### Etapa 3: cobros
 
 - [ ] Registro de cobros, saldo e integración con el arqueo.
+- [ ] `affectsCashBalance` no cambia en un medio de pago con cobros (RN-07-09).
 
 **Hecho cuando:** un cobro en efectivo modifica el esperado y uno con tarjeta no.
 

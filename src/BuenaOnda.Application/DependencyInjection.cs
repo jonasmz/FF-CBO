@@ -1,5 +1,6 @@
 using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
+using BuenaOnda.Application.Cash;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Application.Inventory;
@@ -58,6 +59,14 @@ public static class DependencyInjection
         services.AddScoped<UpdatePurchaseOrder>();
         services.AddScoped<PurchaseOrderTransitions>();
         services.AddScoped<ReceivePurchaseOrder>();
+        services.AddScoped<PaymentMethodQueries>();
+        services.AddScoped<CreatePaymentMethod>();
+        services.AddScoped<UpdatePaymentMethod>();
+        services.AddScoped<CashSessionQueries>();
+        services.AddScoped<OpenCashSession>();
+        services.AddScoped<CloseCashSession>();
+        services.AddScoped<CashEntryQueries>();
+        services.AddScoped<RecordCashMovement>();
 
         return services;
     }

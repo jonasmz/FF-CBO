@@ -76,10 +76,10 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 ### H4. Operación
 
 - **[07 Caja y medios de pago](specs/07-caja.md)**
-  - [ ] Etapa 1: medios de pago
-  - [ ] Etapa 2: apertura de caja
-  - [ ] Etapa 3: movimientos manuales
-  - [ ] Etapa 4: arqueo y cierre
+  - [x] Etapa 1: medios de pago
+  - [x] Etapa 2: apertura de caja
+  - [x] Etapa 3: movimientos manuales
+  - [x] Etapa 4: arqueo y cierre
   - [ ] Integrada en `main` (rama `spec/07-caja`)
 - **[08 Ventas](specs/08-ventas.md)**
   - [ ] Etapa 1: apertura y líneas de venta
@@ -114,7 +114,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 | Antes de | Validar supuestos |
 |---|---|
 | H3 | S-01 (S-03 confirmado) |
-| H4 | S-02, S-04, S-05, **S-06** |
+| H4 | S-04, S-05, **S-06** (S-02 confirmado) |
 | H5 | S-07 a S-10 |
 
 El detalle está en la [guía de desarrollo](guia-desarrollo.md#9-supuestos-a-validar).
