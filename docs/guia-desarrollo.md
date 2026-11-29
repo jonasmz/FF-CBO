@@ -10,6 +10,8 @@ API REST para la operación de un único restaurante: ventas de mesa y directas,
 | [Especificaciones](specs/) | Una por módulo, con sus etapas de desarrollo |
 | [Resumen del esquema](../reqs/resumen_esquema.md) | Tablas y reglas de datos |
 | [Esquema SQL v1.1](../reqs/buffet_mvp_postgres.sql) | Referencia del modelo de datos |
+| [Despliegue](despliegue.md) | Producción, actualización y copias de seguridad |
+| [Revisión de cierre](revision-cierre.md) | Verificaciones del MVP y límites conocidos |
 
 ### Módulos
 
@@ -273,6 +275,9 @@ No se busca cobertura amplia. Solo se escriben:
 | `Auth:RateLimit:PermitLimit`, `Auth:RateLimit:WindowSeconds` | Solicitudes a `/auth` por IP (20 cada 60 segundos por defecto) |
 | `Restaurant:TimeZone` | `America/Argentina/Buenos_Aires` por defecto |
 | `OpenApi:Enabled` | Publica OpenAPI y Scalar. Sin valor, solo en desarrollo |
+| `ReverseProxy:KnownProxies` | IP de los proxies cuyas cabeceras reenviadas se aceptan, separadas por comas. Vacía: ninguna |
+| `Cors:AllowedOrigins` | Orígenes web admitidos, separados por comas. Vacía: ninguno |
+| `DataProtection:CertificatePath`, `DataProtection:CertificatePassword` | Certificado PKCS#12 que cifra las claves; obligatorio en producción |
 | `Seed:AdminEmail`, `Seed:AdminPassword` | Administrador inicial |
 
 En desarrollo, los secretos van en `dotnet user-secrets`; en producción, en variables de entorno o un gestor de secretos.

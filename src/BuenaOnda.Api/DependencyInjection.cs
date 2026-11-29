@@ -30,6 +30,7 @@ internal static class DependencyInjection
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddApiDocumentation();
         services.AddApiSecurity();
+        services.AddApiNetworking();
         services.AddScoped<IOperationContext, OperationContext>();
 
         return services;

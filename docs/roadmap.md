@@ -100,14 +100,16 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 ### H6. Cierre del MVP
 
-- [ ] Recorrido de punta a punta: compra, apertura, venta, cobro, anulación, reintegro y cierre
-- [ ] Revisión manual de operaciones simultáneas sobre stock, caja y ventas
-- [ ] Comparación del esquema migrado con el SQL v1.1 y sus diferencias aprobadas
-- [ ] Revisión de seguridad: permisos por endpoint, secretos, límites de solicitudes (con la IP real tras un proxy), CORS y HTTPS
-- [ ] Imagen de contenedor de la API y configuración por entorno
-- [ ] Script de migración idempotente y procedimiento de despliegue
-- [ ] Copia de seguridad y restauración de PostgreSQL probadas
-- [ ] Claves de protección de datos persistidas y cifradas en producción
+Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despliegue.md).
+
+- [x] Recorrido de punta a punta: compra, apertura, venta, cobro, anulación, reintegro y cierre
+- [x] Revisión manual de operaciones simultáneas sobre stock, caja y ventas
+- [x] Comparación del esquema migrado con el SQL v1.1 y sus diferencias aprobadas
+- [x] Revisión de seguridad: permisos por endpoint, secretos, límites de solicitudes (con la IP real tras un proxy), CORS y HTTPS
+- [x] Imagen de contenedor de la API y configuración por entorno
+- [x] Script de migración idempotente y procedimiento de despliegue
+- [x] Copia de seguridad y restauración de PostgreSQL probadas
+- [x] Claves de protección de datos persistidas y cifradas en producción
 
 ## Decisiones pendientes antes de cada hito
 

@@ -8,7 +8,7 @@ namespace BuenaOnda.Api.Common;
 /// </summary>
 internal sealed partial class CorrelationIdMiddleware(RequestDelegate next, ILogger<CorrelationIdMiddleware> logger)
 {
-    private const string HeaderName = "X-Correlation-ID";
+    public const string HeaderName = "X-Correlation-ID";
 
     private static readonly object ItemKey = new();
 
