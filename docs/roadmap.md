@@ -87,7 +87,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 3: cobros
   - [x] Etapa 4: completar venta
   - [x] Etapa 5: cancelación y consultas
-  - [ ] Integrada en `main` (rama `spec/08-ventas`)
+  - [x] Integrada en `main` (rama `spec/08-ventas`)
 
 ### H5. Reversas
 
