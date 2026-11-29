@@ -40,5 +40,7 @@ internal static class Endpoints
         api.MapCashSessionEndpoints();
         api.MapDiscountEndpoints();
         api.MapSaleEndpoints();
+        api.MapAdjustmentEndpoints();
+        api.MapRefundEndpoints();
     }
 }

@@ -9,22 +9,29 @@ namespace BuenaOnda.Infrastructure.Cash;
 
 internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
 {
-    private const string Sale = "SALE";
+    internal const string Sale = "SALE";
     internal const string CashIn = "CASH_IN";
     internal const string CashOut = "CASH_OUT";
+    internal const string ProductVoid = "PRODUCT_VOID";
+    internal const string Courtesy = "COURTESY";
+    internal const string Refund = "REFUND";
 
     public void Configure(EntityTypeBuilder<CashEntry> builder)
     {
         builder.ToTable(
             "cash_register_entries",
             table =>
-                // Las reversas se admiten cuando existan sus columnas de origen (spec 09).
                 table.HasCheckConstraint(
                     "ck_cash_entries_source_and_sign",
-                    $"(entry_type = '{Sale}' AND amount > 0 AND sale_id IS NOT NULL) "
+                    $"(entry_type = '{Sale}' AND amount > 0 AND sale_id IS NOT NULL "
+                    + "AND sale_adjustment_id IS NULL AND sale_refund_id IS NULL) "
+                    + $"OR (entry_type IN ('{ProductVoid}', '{Courtesy}') AND amount < 0 "
+                    + "AND sale_id IS NULL AND sale_adjustment_id IS NOT NULL AND sale_refund_id IS NULL) "
+                    + $"OR (entry_type = '{Refund}' AND amount < 0 "
+                    + "AND sale_id IS NULL AND sale_adjustment_id IS NULL AND sale_refund_id IS NOT NULL) "
                     + $"OR (((entry_type = '{CashIn}' AND amount > 0) "
                     + $"OR (entry_type = '{CashOut}' AND amount < 0)) "
-                    + "AND sale_id IS NULL "
+                    + "AND sale_id IS NULL AND sale_adjustment_id IS NULL AND sale_refund_id IS NULL "
                     + "AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0)"));
 
         builder.Property(entry => entry.EntryType)
@@ -52,11 +59,28 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_cash_entries_sale");
 
+        builder.HasOne<Domain.Sales.Refund>()
+            .WithMany()
+            .HasForeignKey(entry => entry.SaleRefundId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_cash_entries_refund");
+
         // Cada venta ingresa a la caja una sola vez.
         builder.HasIndex(entry => entry.SaleId)
             .IsUnique()
             .HasFilter($"entry_type = '{Sale}' AND sale_id IS NOT NULL")
             .HasDatabaseName("ux_cash_entries_sale");
+        // Cada ajuste tiene un solo asiento. La clave foránea compuesta (sale_adjustment_id, entry_type) se
+        // crea en la migración.
+        builder.HasIndex(entry => entry.SaleAdjustmentId)
+            .IsUnique()
+            .HasFilter("sale_adjustment_id IS NOT NULL")
+            .HasDatabaseName("ux_cash_entries_adjustment");
+        // Cada reintegro tiene un solo asiento.
+        builder.HasIndex(entry => entry.SaleRefundId)
+            .IsUnique()
+            .HasFilter("sale_refund_id IS NOT NULL")
+            .HasDatabaseName("ux_cash_entries_refund");
         builder.HasIndex(entry => new { entry.CashRegisterSessionId, entry.OccurredAt })
             .IsDescending(false, true)
             .HasDatabaseName("ix_cash_entries_session_occurred_at");
@@ -67,6 +91,9 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
         CashEntryType.Sale => Sale,
         CashEntryType.CashIn => CashIn,
         CashEntryType.CashOut => CashOut,
+        CashEntryType.ProductVoid => ProductVoid,
+        CashEntryType.Courtesy => Courtesy,
+        CashEntryType.Refund => Refund,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Tipo de asiento sin código."),
     };
 
@@ -75,6 +102,9 @@ internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntr
         Sale => CashEntryType.Sale,
         CashIn => CashEntryType.CashIn,
         CashOut => CashEntryType.CashOut,
+        ProductVoid => CashEntryType.ProductVoid,
+        Courtesy => CashEntryType.Courtesy,
+        Refund => CashEntryType.Refund,
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Código de asiento desconocido."),
     };
 }

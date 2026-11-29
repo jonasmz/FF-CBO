@@ -92,10 +92,10 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 ### H5. Reversas
 
 - **[09 Anulaciones, cortesías y reintegros](specs/09-anulaciones-reintegros.md)**
-  - [ ] Etapa 1: solicitud de ajustes
-  - [ ] Etapa 2: confirmación e integración con la venta
-  - [ ] Etapa 3: reintegros
-  - [ ] Etapa 4: arqueo completo y resultado de ventas
+  - [x] Etapa 1: solicitud de ajustes
+  - [x] Etapa 2: confirmación e integración con la venta
+  - [x] Etapa 3: reintegros
+  - [x] Etapa 4: arqueo completo y resultado de ventas
   - [ ] Integrada en `main` (rama `spec/09-anulaciones-reintegros`)
 
 ### H6. Cierre del MVP
@@ -115,7 +115,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 |---|---|
 | H3 | S-01 (S-03 confirmado) |
 | H4 | Confirmados: S-02, S-04, S-05 y S-06 |
-| H5 | S-07 a S-10 |
+| H5 | Confirmados: S-07 a S-10 |
 
 El detalle está en la [guía de desarrollo](guia-desarrollo.md#9-supuestos-a-validar).
 

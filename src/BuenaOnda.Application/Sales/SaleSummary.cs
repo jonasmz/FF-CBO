@@ -21,7 +21,7 @@ public sealed record SaleSummary(
     DateTimeOffset? CompletedAt,
     DateTimeOffset? CancelledAt)
 {
-    /// <param name="sale">Venta con sus cobros.</param>
+    /// <param name="sale">Venta con sus cobros y ajustes confirmados.</param>
     public static SaleSummary From(Sale sale) => new(
         sale.Id,
         sale.SaleType,

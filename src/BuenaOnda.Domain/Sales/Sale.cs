@@ -8,9 +8,10 @@ using BuenaOnda.Domain.Inventory;
 namespace BuenaOnda.Domain.Sales;
 
 /// <summary>
-/// Venta de mesa o directa con sus líneas, descuentos y cobros. Mantiene sus totales (RN-08-08).
+/// Venta de mesa o directa con sus líneas, descuentos, cobros, ajustes y reintegros. Mantiene sus totales
+/// (RN-08-08).
 /// </summary>
-public sealed class Sale : Entity<long>
+public sealed partial class Sale : Entity<long>
 {
     public const int NotesMaxLength = 1000;
 
@@ -22,6 +23,7 @@ public sealed class Sale : Entity<long>
     private readonly List<SaleItem> _items = [];
     private readonly List<SaleDiscount> _discounts = [];
     private readonly List<Payment> _payments = [];
+    private readonly List<SaleAdjustment> _adjustments = [];
 
     // Para reconstruirla desde la persistencia.
     private Sale()
@@ -73,11 +75,21 @@ public sealed class Sale : Entity<long>
     /// <summary>Cobros, en el orden de sus identificadores.</summary>
     public IReadOnlyList<Payment> Payments => [.. _payments.OrderBy(payment => payment.Id)];
 
+    /// <summary>Anulaciones y cortesías, en el orden de sus identificadores.</summary>
+    public IReadOnlyList<SaleAdjustment> Adjustments =>
+        [.. _adjustments.OrderBy(adjustment => adjustment.Id)];
+
     /// <summary>Suma de los cobros.</summary>
     public Money PaidAmount => Money.From(_payments.Sum(payment => payment.Amount.Amount));
 
-    /// <summary>Lo que falta cobrar: total menos cobrado.</summary>
-    public Money BalanceAmount => Money.From(TotalAmount.Amount - PaidAmount.Amount);
+    /// <summary>Suma de los ajustes confirmados.</summary>
+    public Money AdjustedAmount => Money.From(
+        _adjustments.Where(adjustment => adjustment.Status == AdjustmentStatus.Confirmed)
+            .Sum(adjustment => adjustment.Amount.Amount));
+
+    /// <summary>Lo que falta cobrar: total menos ajustes confirmados y cobrado.</summary>
+    public Money BalanceAmount =>
+        Money.From(TotalAmount.Amount - AdjustedAmount.Amount - PaidAmount.Amount);
 
     /// <summary>
     /// Venta nueva, abierta y sin líneas. La de mesa exige una mesa activa y la directa no la admite
@@ -219,9 +231,16 @@ public sealed class Sale : Entity<long>
 
         var item = new SaleItem(
             product.Id, product.Name, newQuantity, product.Price, lineTotal, newNotes, now);
+        var adjusted = AdjustmentsFor(
+            [.. Lines(), new AdjustableLine(item.Id, newQuantity, lineTotal)], subtotal, amounts.Value);
+
+        if (adjusted.IsFailure)
+        {
+            return adjusted.Error;
+        }
 
         _items.Add(item);
-        SetTotals(subtotal, amounts.Value, now);
+        SetTotals(subtotal, amounts.Value, adjusted.Value, now);
         return item;
     }
 
@@ -266,14 +285,27 @@ public sealed class Sale : Entity<long>
             return amounts.Error;
         }
 
+        var adjusted = AdjustmentsFor(
+            [
+                .. Lines().Where(other => other.ItemId != item.Id),
+                new AdjustableLine(item.Id, newQuantity, lineTotal),
+            ],
+            subtotal,
+            amounts.Value);
+
+        if (adjusted.IsFailure)
+        {
+            return adjusted.Error;
+        }
+
         item.Change(newQuantity, lineTotal, newNotes, now);
-        SetTotals(subtotal, amounts.Value, now);
+        SetTotals(subtotal, amounts.Value, adjusted.Value, now);
         return true;
     }
 
     /// <summary>
     /// Quita una línea de una venta abierta (RN-08-07). Al quitar la última, la venta pierde también sus
-    /// descuentos.
+    /// descuentos. Una línea con ajustes, en cualquier estado, se conserva: son parte de la historia.
     /// </summary>
     public Result RemoveItem(long itemId, DateTimeOffset now)
     {
@@ -285,6 +317,12 @@ public sealed class Sale : Entity<long>
         }
 
         var item = found.Value;
+
+        if (_adjustments.Any(adjustment => adjustment.SaleItemId == item.Id))
+        {
+            return SalesErrors.ItemHasAdjustments;
+        }
+
         var subtotal = Money.From(SubtotalAmount.Amount - item.LineTotalAmount.Amount);
 
         if (_items.Count == 1)
@@ -294,9 +332,16 @@ public sealed class Sale : Entity<long>
                 return SalesErrors.BelowPaid;
             }
 
+            var remaining = AdjustmentsFor([], subtotal, []);
+
+            if (remaining.IsFailure)
+            {
+                return remaining.Error;
+            }
+
             _items.Clear();
             _discounts.Clear();
-            SetTotals(subtotal, [], now);
+            SetTotals(subtotal, [], remaining.Value, now);
             return Result.Success();
         }
 
@@ -307,8 +352,16 @@ public sealed class Sale : Entity<long>
             return amounts.Error;
         }
 
+        var adjusted = AdjustmentsFor(
+            [.. Lines().Where(other => other.ItemId != item.Id)], subtotal, amounts.Value);
+
+        if (adjusted.IsFailure)
+        {
+            return adjusted.Error;
+        }
+
         _items.Remove(item);
-        SetTotals(subtotal, amounts.Value, now);
+        SetTotals(subtotal, amounts.Value, adjusted.Value, now);
         return Result.Success();
     }
 
@@ -351,15 +404,22 @@ public sealed class Sale : Entity<long>
             return amounts.Error;
         }
 
+        var adjusted = AdjustmentsFor(Lines(), SubtotalAmount, amounts.Value, discountsChanged: true);
+
+        if (adjusted.IsFailure)
+        {
+            return adjusted.Error;
+        }
+
         var added = new SaleDiscount(discount, amounts.Value[^1], now);
 
         _discounts.Add(added);
-        SetTotals(SubtotalAmount, amounts.Value, now);
+        SetTotals(SubtotalAmount, amounts.Value, adjusted.Value, now);
         return added;
     }
 
     /// <summary>
-    /// Quita un descuento de una venta abierta y recalcula los demás. Si con sus valores vigentes ya no se
+    /// Quita un descuento de una venta abierta y recalcula los demás, y los ajustes. Si con sus valores vigentes ya no se
     /// admitieran, o el total quedara por debajo de lo cobrado, conservan el importe que tenían: quitar un
     /// descuento siempre es posible.
     /// </summary>
@@ -381,10 +441,12 @@ public sealed class Sale : Entity<long>
 
         var amounts = AmountsFor(_discounts.Select(other => other.Discount), SubtotalAmount);
 
-        SetTotals(
-            SubtotalAmount,
-            amounts.IsSuccess ? amounts.Value : [.. _discounts.Select(other => other.AppliedAmount)],
-            now);
+        IReadOnlyList<Money> kept =
+            amounts.IsSuccess ? amounts.Value : [.. _discounts.Select(other => other.AppliedAmount)];
+        var adjusted = AdjustmentsFor(Lines(), SubtotalAmount, kept, discountsChanged: true);
+
+        // Si el redondeo impidiera recalcular los ajustes, conservan su importe: el total solo sube.
+        SetTotals(SubtotalAmount, kept, adjusted.IsSuccess ? adjusted.Value : [], now);
         return Result.Success();
     }
 
@@ -456,13 +518,14 @@ public sealed class Sale : Entity<long>
         var payment = new Payment(method.Id, session.Id, rounded, newReference, userId, now);
 
         _payments.Add(payment);
+        RefreshPendingAdjustments();
         UpdatedAt = now;
         return payment;
     }
 
     /// <summary>
-    /// Completa una venta abierta, una sola vez (RN-08-23), y devuelve su asiento de caja y los consumos de
-    /// stock. Exige la caja abierta, al menos una línea y total mayor que 0 (RN-08-21); no exige cobros
+    /// Completa una venta abierta, una sola vez (RN-08-23), y devuelve sus asientos de caja, el de la venta y
+    /// uno por ajuste confirmado, y los consumos de stock, sin lo anulado con reposición. Exige la caja abierta, al menos una línea y total mayor que 0 (RN-08-21); no exige cobros
     /// (RN-08-22) ni stock suficiente.
     /// </summary>
     /// <param name="session">Sesión de caja abierta.</param>
@@ -523,7 +586,7 @@ public sealed class Sale : Entity<long>
 
     /// <summary>
     /// Cancela una venta abierta sin cobros (RN-08-24, RN-08-26). No genera asientos ni consume stock
-    /// (RN-08-25), y conserva sus líneas, descuentos y totales.
+    /// (RN-08-25), cancela los ajustes pendientes y conserva sus líneas, descuentos y totales.
     /// </summary>
     /// <param name="reason">Motivo, obligatorio; se recorta.</param>
     /// <param name="now">Fecha de la cancelación.</param>
@@ -551,11 +614,366 @@ public sealed class Sale : Entity<long>
             return SalesErrors.HasPayments;
         }
 
+        foreach (var adjustment in _adjustments.Where(a => a.Status == AdjustmentStatus.Pending))
+        {
+            adjustment.CancelWithSale(now);
+        }
+
         Status = SaleStatus.Cancelled;
         CancelledAt = now;
         CancellationReason = newReason;
         UpdatedAt = now;
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Solicita una anulación o una cortesía, que queda pendiente, en una venta abierta o completada
+    /// (RN-09-12). La cortesía sin línea es de la venta y vale su saldo pendiente.
+    /// </summary>
+    /// <remarks>La cantidad se redondea a tres decimales y el motivo se recorta.</remarks>
+    /// <param name="adjustmentType">Anulación o cortesía.</param>
+    /// <param name="saleItemId">Línea ajustada; obligatoria en una anulación (RN-09-07).</param>
+    /// <param name="quantity">Cantidad de la línea; se indica junto con ella.</param>
+    /// <param name="restock">Si la anulación repone stock; una cortesía nunca (RN-09-08).</param>
+    /// <param name="reason">Motivo, obligatorio (RN-09-04).</param>
+    /// <param name="userId">Usuario que solicita.</param>
+    /// <param name="now">Fecha de la solicitud.</param>
+    public Result<SaleAdjustment> RequestAdjustment(
+        AdjustmentType adjustmentType,
+        long? saleItemId,
+        decimal? quantity,
+        bool restock,
+        string reason,
+        UserId userId,
+        DateTimeOffset now)
+    {
+        if (Status == SaleStatus.Cancelled)
+        {
+            return AdjustmentErrors.SaleCancelled;
+        }
+
+        var newReason = reason?.Trim() ?? string.Empty;
+
+        if (newReason.Length is 0 or > SaleAdjustment.ReasonMaxLength)
+        {
+            return AdjustmentErrors.InvalidReason;
+        }
+
+        if (adjustmentType == AdjustmentType.ProductVoid && (saleItemId is null || quantity is null))
+        {
+            return AdjustmentErrors.LineRequired;
+        }
+
+        if (saleItemId is null != quantity is null)
+        {
+            return AdjustmentErrors.IncompleteLine;
+        }
+
+        if (adjustmentType == AdjustmentType.Courtesy && restock)
+        {
+            return AdjustmentErrors.CourtesyWithRestock;
+        }
+
+        decimal? newQuantity = null;
+
+        if (saleItemId is { } itemId)
+        {
+            if (_items.All(candidate => candidate.Id != itemId))
+            {
+                return SalesErrors.ItemNotFound;
+            }
+
+            newQuantity = quantity is > 0 and <= SaleItem.MaxQuantity
+                ? Math.Round(quantity.Value, SaleItem.QuantityDecimals, MidpointRounding.AwayFromZero)
+                : 0m;
+
+            if (newQuantity == 0m)
+            {
+                return SalesErrors.InvalidQuantity;
+            }
+        }
+
+        var amount = AmountToAdjust(saleItemId, newQuantity);
+
+        if (amount.IsFailure)
+        {
+            return amount.Error;
+        }
+
+        var adjustment = new SaleAdjustment(
+            Id, adjustmentType, saleItemId, newQuantity, amount.Value, restock, newReason, userId, now);
+
+        _adjustments.Add(adjustment);
+        return adjustment;
+    }
+
+    /// <summary>Cancela una solicitud pendiente: ADMIN o quien la creó (RN-09-03).</summary>
+    public Result<SaleAdjustment> CancelAdjustment(
+        long adjustmentId,
+        UserId userId,
+        Role role,
+        DateTimeOffset now)
+    {
+        var adjustment = _adjustments.SingleOrDefault(candidate => candidate.Id == adjustmentId);
+
+        if (adjustment is null)
+        {
+            return AdjustmentErrors.NotFound;
+        }
+
+        var cancelled = adjustment.Cancel(userId, role, now);
+
+        return cancelled.IsSuccess ? adjustment : cancelled.Error;
+    }
+
+    /// <summary>
+    /// Confirma una solicitud pendiente, recalculando su importe y comprobando de nuevo sus límites
+    /// (RN-09-05). En una venta completada exige la caja abierta (RN-09-06) y devuelve el asiento negativo y,
+    /// si la anulación repone stock, sus retornos; en una abierta, ambos efectos quedan para cuando se
+    /// complete.
+    /// </summary>
+    /// <param name="adjustmentId">Ajuste.</param>
+    /// <param name="session">Sesión de caja abierta; solo se usa en una venta completada.</param>
+    /// <param name="lineMovements">
+    /// Consumos de la línea y sus retornos anteriores; solo se usan al reponer stock de una venta completada.
+    /// </param>
+    /// <param name="userId">Usuario que confirma.</param>
+    /// <param name="employeeId">Empleado vinculado con ese usuario, si tiene.</param>
+    /// <param name="now">Fecha de la confirmación.</param>
+    public Result<AdjustmentConfirmation> ConfirmAdjustment(
+        long adjustmentId,
+        CashRegisterSession? session,
+        IReadOnlyCollection<StockMovement> lineMovements,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(lineMovements);
+
+        var adjustment = _adjustments.SingleOrDefault(candidate => candidate.Id == adjustmentId);
+
+        if (adjustment is null)
+        {
+            return AdjustmentErrors.NotFound;
+        }
+
+        if (adjustment.Status != AdjustmentStatus.Pending)
+        {
+            return AdjustmentErrors.NotPending;
+        }
+
+        if (Status == SaleStatus.Cancelled)
+        {
+            return AdjustmentErrors.SaleCancelled;
+        }
+
+        if (Status == SaleStatus.Completed)
+        {
+            if (session is null)
+            {
+                return CashErrors.SessionRequired;
+            }
+
+            if (session.Status != CashSessionStatus.Open)
+            {
+                return CashErrors.SessionClosed;
+            }
+        }
+
+        var amount = AmountToAdjust(adjustment.SaleItemId, adjustment.Quantity);
+
+        if (amount.IsFailure)
+        {
+            return amount.Error;
+        }
+
+        CashEntry? entry = null;
+        IReadOnlyList<StockMovement> returns = [];
+
+        adjustment.Confirm(amount.Value, userId, now);
+
+        if (Status == SaleStatus.Completed)
+        {
+            entry = CashEntry.ForAdjustment(session!.Id, adjustment, userId, now);
+
+            if (adjustment.Restock)
+            {
+                returns =
+                [
+                    .. StockReturn
+                        .For(lineMovements, ConsumedUnits(adjustment.SaleItemId!.Value), adjustment.Quantity!.Value)
+                        .Select(returned => StockMovement.AdjustmentReturn(
+                            adjustment, returned, userId, employeeId, now)),
+                ];
+            }
+        }
+
+        RefreshPendingAdjustments();
+        UpdatedAt = now;
+        return new AdjustmentConfirmation(adjustment, entry, returns);
+    }
+
+    /// <summary>
+    /// Cantidad de una línea que no se repone por anulaciones confirmadas antes de completar la venta: es la
+    /// que consume stock al completarla.
+    /// </summary>
+    internal decimal ConsumedUnits(long itemId) =>
+        _items.Single(item => item.Id == itemId).Quantity
+        - _adjustments
+            .Where(adjustment => adjustment.Status == AdjustmentStatus.Confirmed
+                && adjustment.SaleItemId == itemId
+                && adjustment.Restock
+                && (CompletedAt is null || adjustment.ConfirmedAt <= CompletedAt))
+            .Sum(adjustment => adjustment.Quantity!.Value);
+
+    /// <summary>
+    /// Importe de un ajuste sobre la venta tal como está, o por qué no se admite: la cantidad de la línea,
+    /// sumada a la ya ajustada y reintegrada, no puede superar la vendida (RN-09-09), ni el importe el saldo
+    /// pendiente. Sin línea, el ajuste es de la venta y vale ese saldo.
+    /// </summary>
+    private Result<Money> AmountToAdjust(long? saleItemId, decimal? quantity)
+    {
+        var amount = BalanceAmount;
+
+        if (saleItemId is { } itemId)
+        {
+            var tally = ConfirmedTally();
+
+            if (!tally.Fits(itemId, RefundedUnits(itemId) + quantity!.Value))
+            {
+                return Result<Money>.Failure(AdjustmentErrors.ExceedsLineQuantity);
+            }
+
+            amount = tally.LineAmount(itemId, quantity.Value);
+
+            if (amount.Amount == 0m)
+            {
+                return Result<Money>.Failure(AdjustmentErrors.WithoutAmount);
+            }
+        }
+
+        // Cubre el tope del total (RN-09-11) y los del saldo y lo cobrado (RN-09-13 y RN-09-14).
+        return amount.Amount <= 0m || amount.Amount > BalanceAmount.Amount
+            ? Result<Money>.Failure(AdjustmentErrors.ExceedsBalance)
+            : Result<Money>.Success(amount);
+    }
+
+    private IReadOnlyList<AdjustableLine> Lines() =>
+        [.. _items.Select(item => new AdjustableLine(item.Id, item.Quantity, item.LineTotalAmount))];
+
+    /// <summary>Ajustes confirmados, en el orden en que se confirmaron.</summary>
+    private IEnumerable<SaleAdjustment> ConfirmedAdjustments() =>
+        _adjustments.Where(adjustment => adjustment.Status == AdjustmentStatus.Confirmed)
+            .OrderBy(adjustment => adjustment.ConfirmedAt)
+            .ThenBy(adjustment => adjustment.Id);
+
+    private AdjustmentTally ConfirmedTally()
+    {
+        var tally = new AdjustmentTally(SubtotalAmount, TotalAmount, Lines());
+
+        foreach (var adjustment in ConfirmedAdjustments())
+        {
+            tally.Add(adjustment.SaleItemId, adjustment.Quantity, adjustment.Amount);
+        }
+
+        return tally;
+    }
+
+    /// <summary>
+    /// Importes que pasan a tener los ajustes confirmados de una venta abierta si cambian sus líneas o
+    /// descuentos, o por qué el cambio no se admite. Los de línea siguen a su línea. Una cortesía de la venta
+    /// nunca crece al cambiar las líneas: solo se reduce a lo que quede; si cambian los descuentos y la venta
+    /// no tenía saldo, la última sigue cubriéndolo.
+    /// </summary>
+    private Result<IReadOnlyList<(SaleAdjustment, Money)>> AdjustmentsFor(
+        IReadOnlyList<AdjustableLine> lines,
+        Money subtotal,
+        IReadOnlyList<Money> discountAmounts,
+        bool discountsChanged = false)
+    {
+        var amounts = new List<(SaleAdjustment, Money)>();
+        var confirmed = ConfirmedAdjustments().ToList();
+
+        if (confirmed.Count == 0)
+        {
+            return Result<IReadOnlyList<(SaleAdjustment, Money)>>.Success(amounts);
+        }
+
+        var total = Money.From(subtotal.Amount - discountAmounts.Sum(amount => amount.Amount));
+        var tally = new AdjustmentTally(subtotal, total, lines);
+
+        foreach (var adjustment in confirmed.Where(candidate => candidate.SaleItemId is not null))
+        {
+            var itemId = adjustment.SaleItemId!.Value;
+            var quantity = adjustment.Quantity!.Value;
+
+            if (!tally.Fits(itemId, quantity))
+            {
+                return Result<IReadOnlyList<(SaleAdjustment, Money)>>.Failure(
+                    SalesErrors.QuantityBelowAdjusted);
+            }
+
+            var amount = tally.LineAmount(itemId, quantity);
+
+            if (amount.Amount == 0m)
+            {
+                return Result<IReadOnlyList<(SaleAdjustment, Money)>>.Failure(SalesErrors.BelowAdjusted);
+            }
+
+            tally.Add(itemId, quantity, amount);
+            amounts.Add((adjustment, amount));
+        }
+
+        var wasSettled = BalanceAmount.Amount == 0m;
+        var courtesies = confirmed.Where(candidate => candidate.SaleItemId is null).ToList();
+
+        foreach (var courtesy in courtesies)
+        {
+            var available = tally.Remaining - PaidAmount.Amount;
+            var covers = discountsChanged && wasSettled && courtesy == courtesies[^1];
+            var amount = Money.From(covers ? available : Math.Min(courtesy.Amount.Amount, available));
+
+            if (amount.Amount <= 0m)
+            {
+                return Result<IReadOnlyList<(SaleAdjustment, Money)>>.Failure(SalesErrors.BelowAdjusted);
+            }
+
+            tally.Add(null, null, amount);
+            amounts.Add((courtesy, amount));
+        }
+
+        return tally.Remaining < PaidAmount.Amount
+            ? Result<IReadOnlyList<(SaleAdjustment, Money)>>.Failure(SalesErrors.BelowAdjusted)
+            : Result<IReadOnlyList<(SaleAdjustment, Money)>>.Success(amounts);
+    }
+
+    /// <summary>
+    /// Actualiza el importe de las solicitudes pendientes con la venta tal como está. Una que ya no se pueda
+    /// calcular conserva el suyo: la confirmación la rechazará.
+    /// </summary>
+    private void RefreshPendingAdjustments()
+    {
+        var tally = ConfirmedTally();
+
+        foreach (var adjustment in _adjustments.Where(a => a.Status == AdjustmentStatus.Pending))
+        {
+            var amount = BalanceAmount;
+
+            if (adjustment.SaleItemId is { } itemId)
+            {
+                if (!tally.Fits(itemId, RefundedUnits(itemId) + adjustment.Quantity!.Value))
+                {
+                    continue;
+                }
+
+                amount = tally.LineAmount(itemId, adjustment.Quantity.Value);
+            }
+
+            if (amount.Amount > 0m)
+            {
+                adjustment.Recalculate(amount);
+            }
+        }
     }
 
     private Result<SaleItem> EditableItem(long itemId)
@@ -660,8 +1078,13 @@ public sealed class Sale : Entity<long>
 
     /// <param name="subtotal">Suma de los totales de línea.</param>
     /// <param name="amounts">Importes de los descuentos, en el orden en que están en la lista.</param>
+    /// <param name="adjustments">Importes nuevos de los ajustes confirmados.</param>
     /// <param name="now">Fecha del cambio.</param>
-    private void SetTotals(Money subtotal, IReadOnlyList<Money> amounts, DateTimeOffset now)
+    private void SetTotals(
+        Money subtotal,
+        IReadOnlyList<Money> amounts,
+        IReadOnlyList<(SaleAdjustment, Money)> adjustments,
+        DateTimeOffset now)
     {
         for (var index = 0; index < _discounts.Count; index++)
         {
@@ -671,6 +1094,13 @@ public sealed class Sale : Entity<long>
         SubtotalAmount = subtotal;
         DiscountAmount = Money.From(amounts.Sum(amount => amount.Amount));
         TotalAmount = Money.From(subtotal.Amount - DiscountAmount.Amount);
+
+        foreach (var (adjustment, amount) in adjustments)
+        {
+            adjustment.Recalculate(amount);
+        }
+
+        RefreshPendingAdjustments();
         UpdatedAt = now;
     }
 

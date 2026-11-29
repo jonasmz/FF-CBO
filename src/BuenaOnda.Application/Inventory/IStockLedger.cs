@@ -33,6 +33,11 @@ public interface IStockLedger
         IReadOnlyCollection<StockMovement> movements,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Consumos de una línea de venta y los retornos que ya generaron anulaciones y reintegros.</summary>
+    Task<IReadOnlyList<StockMovement>> ListForSaleItemAsync(
+        long saleItemId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Movimientos de un ingrediente, del más reciente al más antiguo.</summary>
     Task<Page<StockMovement>> ListAsync(
         long ingredientId,

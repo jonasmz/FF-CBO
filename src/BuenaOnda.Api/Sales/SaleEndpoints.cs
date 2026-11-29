@@ -67,9 +67,9 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Copia el nombre y el precio actuales del producto, que "
                 + "debe estar disponible y en una categoría activa (422). La cantidad se redondea a tres "
-                + "decimales y el total de línea, a dos. Repetir un producto crea otra línea. Los descuentos se "
-                + "recalculan; si dejaran de admitirse, o el total quedara por debajo de lo cobrado, responde "
-                + "422. Devuelve la venta.")
+                + "decimales y el total de línea, a dos. Repetir un producto crea otra línea. Los descuentos y "
+                + "ajustes se recalculan; si los descuentos dejaran de admitirse, o el total no cubriera los "
+                + "ajustes confirmados y lo cobrado, responde 422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -81,7 +81,8 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Reemplaza la cantidad y las observaciones; el precio no "
                 + "cambia. Requiere la versión leída de la venta: si cambió desde entonces responde 409. Los "
-                + "descuentos se recalculan; si sumaran el subtotal o más, o el total quedara por debajo de lo "
+                + "descuentos y ajustes se recalculan; si los descuentos sumaran el subtotal o más, la cantidad "
+                + "quedara por debajo de la ya ajustada o el total no cubriera los ajustes confirmados y lo "
                 + "cobrado, responde 422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -94,8 +95,9 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Los descuentos se recalculan; si sumaran el subtotal o "
                 + "más responde 422 y hay que quitar antes el descuento. Tampoco puede quedar el total por "
-                + "debajo de lo cobrado (422). Al quitar la última línea se quitan también los descuentos. "
-                + "Devuelve la venta.")
+                + "debajo de los ajustes confirmados y lo cobrado, ni se puede quitar una línea con ajustes, en "
+                + "cualquier estado (422). Al quitar la última línea se quitan también los descuentos. Devuelve "
+                + "la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
@@ -106,8 +108,8 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). El descuento debe estar activo y vigente hoy (422) y no "
                 + "estar ya en la venta (409). Cada descuento se calcula sobre el subtotal; la suma debe ser "
-                + "menor que este, ninguno puede quedar en 0 y el total no puede quedar por debajo de lo "
-                + "cobrado (422). Devuelve la venta.")
+                + "menor que este, ninguno puede quedar en 0 y el total no puede quedar por debajo de los "
+                + "ajustes confirmados y lo cobrado (422). Los ajustes se recalculan. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -141,8 +143,9 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER, sin cuerpo. Exige una venta OPEN (409; sales.already_completed si ya se "
                 + "completó), una caja abierta (409), al menos una línea y total mayor que 0 (422). No exige "
-                + "cobros. En una sola transacción la marca COMPLETED, crea el asiento SALE por el total y "
-                + "descuenta el stock según las recetas vigentes, que puede quedar negativo. Devuelve la venta.")
+                + "cobros. En una sola transacción la marca COMPLETED, crea el asiento SALE por el total y uno "
+                + "negativo por cada ajuste confirmado, y descuenta el stock según las recetas vigentes, sin lo "
+                + "anulado con restock; puede quedar negativo. Devuelve la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
@@ -152,8 +155,8 @@ internal static class SaleEndpoints
             .WithSummary("Cancela una venta")
             .WithDescription(
                 "ADMIN o CASHIER. Exige una venta OPEN (409; sales.already_completed si está completada), sin "
-                + "cobros (422) y un motivo. No genera asientos ni consume stock, y libera la mesa. Devuelve la "
-                + "venta.")
+                + "cobros (422) y un motivo. No genera asientos ni consume stock, cancela los ajustes "
+                + "pendientes y libera la mesa. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)

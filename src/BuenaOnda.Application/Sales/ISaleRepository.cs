@@ -6,19 +6,22 @@ namespace BuenaOnda.Application.Sales;
 public interface ISaleRepository
 {
     /// <summary>
-    /// Ventas que cumplen el filtro, de la abierta más recientemente a la más antigua, solo con sus cobros.
+    /// Ventas que cumplen el filtro, de la abierta más recientemente a la más antigua, solo con sus cobros y ajustes confirmados.
     /// </summary>
     Task<Page<Sale>> ListAsync(
         SaleFilter filter,
         PageRequest page,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Venta con sus líneas, descuentos y cobros.</summary>
+    /// <summary>
+    /// Venta con sus líneas, descuentos, cobros y ajustes; sin sus reintegros, que solo trae
+    /// <see cref="LockAsync"/>.
+    /// </summary>
     Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Como <see cref="FindAsync"/>; además, hasta que termine la transacción en curso ninguna otra puede
-    /// bloquearla ni modificarla. Requiere una transacción.
+    /// Como <see cref="FindAsync"/>, más sus reintegros; además, hasta que termine la transacción en curso
+    /// ninguna otra puede bloquearla ni modificarla. Requiere una transacción.
     /// </summary>
     Task<Sale?> LockAsync(long id, CancellationToken cancellationToken = default);
 

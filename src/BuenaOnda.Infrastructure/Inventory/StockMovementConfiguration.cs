@@ -33,14 +33,20 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
                     $"movement_type = '{Adjustment}' "
                     + $"OR (movement_type IN ('{Purchase}', '{Return}') AND quantity_delta > 0) "
                     + $"OR (movement_type IN ('{SaleCode}', '{Waste}') AND quantity_delta < 0)");
-                // Las devoluciones se admiten cuando existan sus columnas de origen (spec 09).
                 table.HasCheckConstraint(
                     "ck_stock_movements_source",
                     $"(movement_type = '{SaleCode}' AND sale_item_id IS NOT NULL "
+                    + "AND sale_adjustment_id IS NULL AND sale_refund_item_id IS NULL "
                     + "AND purchase_order_item_id IS NULL) "
                     + $"OR (movement_type = '{Purchase}' AND sale_item_id IS NULL "
+                    + "AND sale_adjustment_id IS NULL AND sale_refund_item_id IS NULL "
                     + "AND purchase_order_item_id IS NOT NULL) "
+                    + $"OR (movement_type = '{Return}' AND sale_item_id IS NULL "
+                    + "AND purchase_order_item_id IS NULL "
+                    + "AND ((sale_adjustment_id IS NOT NULL AND sale_refund_item_id IS NULL) "
+                    + "OR (sale_adjustment_id IS NULL AND sale_refund_item_id IS NOT NULL))) "
                     + $"OR (movement_type IN ('{Waste}', '{Adjustment}') AND sale_item_id IS NULL "
+                    + "AND sale_adjustment_id IS NULL AND sale_refund_item_id IS NULL "
                     + "AND purchase_order_item_id IS NULL)");
             });
 
@@ -70,6 +76,16 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             .HasForeignKey(movement => movement.SaleItemId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_stock_movements_sale_item");
+        builder.HasOne<SaleAdjustment>()
+            .WithMany()
+            .HasForeignKey(movement => movement.SaleAdjustmentId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_stock_movements_sale_adjustment");
+        builder.HasOne<RefundItem>()
+            .WithMany()
+            .HasForeignKey(movement => movement.SaleRefundItemId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_stock_movements_refund_item");
         builder.HasOne<Employee>()
             .WithMany()
             .HasForeignKey(movement => movement.EmployeeId)
@@ -82,6 +98,12 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.HasIndex(movement => movement.SaleItemId)
             .HasFilter("sale_item_id IS NOT NULL")
             .HasDatabaseName("ix_stock_movements_sale_item");
+        builder.HasIndex(movement => movement.SaleAdjustmentId)
+            .HasFilter("sale_adjustment_id IS NOT NULL")
+            .HasDatabaseName("ix_stock_movements_adjustment");
+        builder.HasIndex(movement => movement.SaleRefundItemId)
+            .HasFilter("sale_refund_item_id IS NOT NULL")
+            .HasDatabaseName("ix_stock_movements_refund_item");
         // Cada línea de venta consume un ingrediente una sola vez.
         builder.HasIndex(movement => new { movement.SaleItemId, movement.IngredientId })
             .IsUnique()

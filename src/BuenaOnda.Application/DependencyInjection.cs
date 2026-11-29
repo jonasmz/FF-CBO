@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<CashSessionQueries>();
         services.AddScoped<OpenCashSession>();
         services.AddScoped<CloseCashSession>();
+        services.AddScoped<GetCashSessionSummary>();
         services.AddScoped<CashEntryQueries>();
         services.AddScoped<RecordCashMovement>();
         services.AddScoped<SaleQueries>();
@@ -76,6 +77,14 @@ public static class DependencyInjection
         services.AddScoped<RecordPayment>();
         services.AddScoped<CompleteSale>();
         services.AddScoped<CancelSale>();
+        services.AddScoped<AdjustmentQueries>();
+        services.AddScoped<RequestAdjustment>();
+        services.AddScoped<CancelAdjustment>();
+        services.AddScoped<ConfirmAdjustment>();
+        services.AddScoped<RefundQueries>();
+        services.AddScoped<RequestRefund>();
+        services.AddScoped<CancelRefund>();
+        services.AddScoped<ConfirmRefund>();
         services.AddScoped<DiscountQueries>();
         services.AddScoped<CreateDiscount>();
         services.AddScoped<UpdateDiscount>();

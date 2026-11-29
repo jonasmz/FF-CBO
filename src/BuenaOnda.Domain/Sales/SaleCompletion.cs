@@ -6,19 +6,26 @@ using BuenaOnda.Domain.Inventory;
 namespace BuenaOnda.Domain.Sales;
 
 /// <summary>
-/// Lo que genera completar una venta: su asiento de caja y los consumos de stock. Lo crea
+/// Lo que genera completar una venta: sus asientos de caja y los consumos de stock. Lo crea
 /// <see cref="Sale.Complete"/>.
 /// </summary>
 public sealed class SaleCompletion
 {
-    private SaleCompletion(CashEntry cashEntry, IReadOnlyList<StockMovement> stockMovements)
+    private SaleCompletion(
+        CashEntry cashEntry,
+        IReadOnlyList<CashEntry> adjustmentEntries,
+        IReadOnlyList<StockMovement> stockMovements)
     {
         CashEntry = cashEntry;
+        AdjustmentEntries = adjustmentEntries;
         StockMovements = stockMovements;
     }
 
     /// <summary>Asiento de venta por el total.</summary>
     public CashEntry CashEntry { get; }
+
+    /// <summary>Un asiento negativo por cada ajuste confirmado antes de completar.</summary>
+    public IReadOnlyList<CashEntry> AdjustmentEntries { get; }
 
     /// <summary>Un movimiento por línea e ingrediente de su receta, en el orden de las líneas.</summary>
     public IReadOnlyList<StockMovement> StockMovements { get; }
@@ -44,7 +51,8 @@ public sealed class SaleCompletion
                 throw new ArgumentException("Falta la receta de un producto vendido.", nameof(recipes));
             }
 
-            foreach (var consumption in recipe.ConsumptionFor(item.Quantity))
+            // Lo anulado con reposición no se consume.
+            foreach (var consumption in recipe.ConsumptionFor(sale.ConsumedUnits(item.Id)))
             {
                 if (!ingredientsById.TryGetValue(consumption.IngredientId, out var ingredient))
                 {
@@ -62,6 +70,12 @@ public sealed class SaleCompletion
         }
 
         return new SaleCompletion(
-            CashEntry.ForSale(session.Id, sale.Id, sale.TotalAmount, userId, now), movements);
+            CashEntry.ForSale(session.Id, sale.Id, sale.TotalAmount, userId, now),
+            [
+                .. sale.Adjustments
+                    .Where(adjustment => adjustment.Status == AdjustmentStatus.Confirmed)
+                    .Select(adjustment => CashEntry.ForAdjustment(session.Id, adjustment, userId, now)),
+            ],
+            movements);
     }
 }

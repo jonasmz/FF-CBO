@@ -1,12 +1,13 @@
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
+using BuenaOnda.Domain.Sales;
 
 namespace BuenaOnda.Domain.Cash;
 
 /// <summary>
 /// Asiento del libro de caja. No se edita ni elimina: un error se compensa con el movimiento inverso
-/// (RN-07-07). Un movimiento manual lo crea la sesión (<see cref="CashRegisterSession.RecordMovement"/>) y
-/// uno de venta, la venta al completarse.
+/// (RN-07-07). Un movimiento manual lo crea la sesión (<see cref="CashRegisterSession.RecordMovement"/>); los
+/// de venta, anulación, cortesía y reintegro, la venta.
 /// </summary>
 public sealed class CashEntry : Entity<long>
 {
@@ -38,6 +39,12 @@ public sealed class CashEntry : Entity<long>
     /// <summary>Venta que originó el asiento; solo la tiene uno de venta.</summary>
     public long? SaleId { get; private set; }
 
+    /// <summary>Anulación o cortesía que originó el asiento, de su mismo tipo.</summary>
+    public long? SaleAdjustmentId { get; private set; }
+
+    /// <summary>Reintegro que originó el asiento; solo lo tiene uno de reintegro.</summary>
+    public long? SaleRefundId { get; private set; }
+
     public CashEntryType EntryType { get; private set; }
 
     /// <summary>Importe con signo: positivo entra a la caja (RN-07-04).</summary>
@@ -60,5 +67,41 @@ public sealed class CashEntry : Entity<long>
         new(cashRegisterSessionId, CashEntryType.Sale, total, description: null, recordedByUserId, now)
         {
             SaleId = saleId,
+        };
+
+    // Resta del resultado de ventas el importe de un ajuste confirmado. No mueve efectivo.
+    internal static CashEntry ForAdjustment(
+        long cashRegisterSessionId,
+        SaleAdjustment adjustment,
+        UserId recordedByUserId,
+        DateTimeOffset now) =>
+        new(
+            cashRegisterSessionId,
+            adjustment.AdjustmentType == AdjustmentType.ProductVoid
+                ? CashEntryType.ProductVoid
+                : CashEntryType.Courtesy,
+            Money.From(-adjustment.Amount.Amount),
+            description: null,
+            recordedByUserId,
+            now)
+        {
+            SaleAdjustmentId = adjustment.Id,
+        };
+
+    // Resta del resultado de ventas el total de un reintegro confirmado.
+    internal static CashEntry ForRefund(
+        long cashRegisterSessionId,
+        Refund refund,
+        UserId recordedByUserId,
+        DateTimeOffset now) =>
+        new(
+            cashRegisterSessionId,
+            CashEntryType.Refund,
+            Money.From(-refund.TotalAmount.Amount),
+            description: null,
+            recordedByUserId,
+            now)
+        {
+            SaleRefundId = refund.Id,
         };
 }

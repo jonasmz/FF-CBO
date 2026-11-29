@@ -2,6 +2,7 @@ using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Inventory;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Inventory;
+using BuenaOnda.Domain.Sales;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,24 @@ internal sealed class StockLedger(BuenaOndaDbContext dbContext) : IStockLedger
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    public async Task<IReadOnlyList<StockMovement>> ListForSaleItemAsync(
+        long saleItemId,
+        CancellationToken cancellationToken = default)
+    {
+        var adjustments = dbContext.Set<SaleAdjustment>()
+            .Where(adjustment => adjustment.SaleItemId == saleItemId);
+
+        var refundItems = dbContext.Set<RefundItem>()
+            .Where(item => item.SaleItemId == saleItemId);
+
+        return await dbContext.Set<StockMovement>()
+            .AsNoTracking()
+            .Where(movement => movement.SaleItemId == saleItemId
+                || adjustments.Any(adjustment => adjustment.Id == movement.SaleAdjustmentId)
+                || refundItems.Any(item => item.Id == movement.SaleRefundItemId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<Page<StockMovement>> ListAsync(

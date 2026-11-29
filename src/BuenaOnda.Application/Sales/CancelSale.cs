@@ -6,7 +6,7 @@ using BuenaOnda.Domain.Sales;
 namespace BuenaOnda.Application.Sales;
 
 /// <summary>
-/// Cancela una venta abierta. No toca la caja ni el stock.
+/// Cancela una venta abierta y sus ajustes pendientes. No toca la caja ni el stock.
 /// </summary>
 public sealed class CancelSale(
     ISaleRepository sales,
@@ -30,6 +30,9 @@ public sealed class CancelSale(
                 }
 
                 var oldValues = SaleAudit.Status(sale);
+                var pending = sale.Adjustments
+                    .Where(adjustment => adjustment.Status == AdjustmentStatus.Pending)
+                    .ToList();
                 var cancelled = sale.Cancel(reason, timeProvider.GetUtcNow());
 
                 if (cancelled.IsFailure)
@@ -43,6 +46,15 @@ public sealed class CancelSale(
                     OldValues = oldValues,
                     NewValues = SaleAudit.Cancellation(sale),
                 });
+
+                foreach (var adjustment in pending)
+                {
+                    audit.Write(AdjustmentAudit.On(AdjustmentAudit.Cancelled, adjustment.Id) with
+                    {
+                        OldValues = AdjustmentAudit.Status(AdjustmentStatus.Pending),
+                        NewValues = AdjustmentAudit.Values(adjustment),
+                    });
+                }
 
                 return SaleDetails.From(sale);
             },
