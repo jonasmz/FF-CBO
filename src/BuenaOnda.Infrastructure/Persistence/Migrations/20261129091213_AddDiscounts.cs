@@ -59,11 +59,13 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         principalTable: "discounts",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
+                    // El modelo usa ClientCascade, que EF traduce sin acción: el SQL de referencia pide RESTRICT.
                     table.ForeignKey(
                         name: "fk_sale_discounts_sale",
                         column: x => x.sale_id,
                         principalTable: "sales",
-                        principalColumn: "id");
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(
