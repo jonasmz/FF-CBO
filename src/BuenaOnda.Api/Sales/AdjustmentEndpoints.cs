@@ -2,6 +2,7 @@ using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Sales;
+using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Sales;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -24,13 +25,19 @@ internal static class AdjustmentEndpoints
                 + "CANCELLED). Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        adjustments.MapPost("/{id:long}/confirm", Confirm)
+        adjustments.MapPost("/{id:long}/confirm", ConfirmAsync)
             .WithName("ConfirmAdjustment")
             .WithSummary("Confirma una anulación o cortesía")
-            .WithDescription("Solo ADMIN. Todavía no está disponible: responde 501.")
+            .WithDescription(
+                "Solo ADMIN, sin cuerpo. Solo en PENDING (409). Recalcula el importe y comprueba de nuevo la "
+                + "cantidad de la línea y el saldo (422). En una venta OPEN, el asiento y el stock se resuelven "
+                + "al completarla. En una COMPLETED exige la caja abierta (409), crea el asiento negativo y, en "
+                + "una anulación con restock, devuelve stock según lo que consumió la línea. Devuelve el ajuste.")
             .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         adjustments.MapPost("/{id:long}/cancel", CancelAsync)
             .WithName("CancelAdjustment")
@@ -106,24 +113,23 @@ internal static class AdjustmentEndpoints
             : result.Error.ToProblem();
     }
 
-    // La confirmación y sus efectos en caja y stock llegan en la etapa 2 de la spec 09.
-    private static ProblemHttpResult Confirm(long id) =>
-        TypedResults.Problem(ApiProblems.Create(
-            StatusCodes.Status501NotImplemented,
-            "adjustments.confirmation_unavailable",
-            "La confirmación de ajustes todavía no está disponible."));
+    private static async Task<Results<Ok<AdjustmentResponse>, ProblemHttpResult>> ConfirmAsync(
+        long id,
+        ConfirmAdjustment confirmAdjustment,
+        CancellationToken cancellationToken) =>
+        ToResponse(await confirmAdjustment.ExecuteAsync(id, cancellationToken));
 
     private static async Task<Results<Ok<AdjustmentResponse>, ProblemHttpResult>> CancelAsync(
         long id,
         CancelAdjustment cancelAdjustment,
-        CancellationToken cancellationToken)
-    {
-        var result = await cancelAdjustment.ExecuteAsync(id, cancellationToken);
+        CancellationToken cancellationToken) =>
+        ToResponse(await cancelAdjustment.ExecuteAsync(id, cancellationToken));
 
-        return result.IsSuccess
+    private static Results<Ok<AdjustmentResponse>, ProblemHttpResult> ToResponse(
+        Result<AdjustmentDetails> result) =>
+        result.IsSuccess
             ? TypedResults.Ok(AdjustmentResponse.From(result.Value))
             : result.Error.ToProblem();
-    }
 
     // La consulta no pasa por el conversor JSON: aquí se leen los mismos códigos. Vacío no filtra.
     private static bool TryParseStatus(string? code, out AdjustmentStatus? status)

@@ -48,7 +48,9 @@ public sealed class SaleAdjustment : Entity<long>
     /// <summary>Cantidad ajustada de la línea; <c>null</c> en una cortesía de la venta.</summary>
     public decimal? Quantity { get; private set; }
 
-    /// <summary>Importe del ajuste, mayor que 0. Lo calcula el sistema.</summary>
+    /// <summary>
+    /// Importe del ajuste, mayor que 0. Lo calcula el sistema y queda fijo al crear su asiento.
+    /// </summary>
     public Money Amount { get; private set; }
 
     /// <summary>Si la anulación repone stock (RN-09-08).</summary>
@@ -67,6 +69,24 @@ public sealed class SaleAdjustment : Entity<long>
     public DateTimeOffset? ConfirmedAt { get; private set; }
 
     public DateTimeOffset? CancelledAt { get; private set; }
+
+    internal void Recalculate(Money amount) => Amount = amount;
+
+    // La venta comprueba antes los límites.
+    internal void Confirm(Money amount, UserId userId, DateTimeOffset now)
+    {
+        Amount = amount;
+        Status = AdjustmentStatus.Confirmed;
+        ConfirmedByUserId = userId;
+        ConfirmedAt = now;
+    }
+
+    // Al cancelar la venta, sus solicitudes pendientes ya no se pueden confirmar.
+    internal void CancelWithSale(DateTimeOffset now)
+    {
+        Status = AdjustmentStatus.Cancelled;
+        CancelledAt = now;
+    }
 
     /// <summary>Cancela una solicitud pendiente: ADMIN o quien la creó (RN-09-03).</summary>
     internal Result Cancel(UserId userId, Role role, DateTimeOffset now)

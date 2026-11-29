@@ -12,6 +12,7 @@ public sealed record CashEntryDetails(
     decimal Amount,
     string? Description,
     long? SaleId,
+    long? SaleAdjustmentId,
     long RecordedByUserId,
     DateTimeOffset OccurredAt)
 {
@@ -23,6 +24,7 @@ public sealed record CashEntryDetails(
         entry.Amount.Amount,
         entry.Description,
         entry.SaleId,
+        entry.SaleAdjustmentId,
         entry.RecordedByUserId.Value,
         entry.OccurredAt);
 }

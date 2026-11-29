@@ -11,6 +11,7 @@ public static class AdjustmentAudit
     public const string AdjustmentEntity = "sale_adjustment";
 
     public const string Requested = "adjustments.requested";
+    public const string Confirmed = "adjustments.confirmed";
     public const string Cancelled = "adjustments.cancelled";
 
     /// <summary>Datos auditables de una solicitud.</summary>
@@ -25,6 +26,16 @@ public static class AdjustmentAudit
         ["reason"] = adjustment.Reason,
         ["status"] = adjustment.Status,
     };
+
+    /// <summary>Datos auditables de una confirmación, con su asiento y sus retornos, si los generó.</summary>
+    internal static Dictionary<string, object?> Confirmation(AdjustmentConfirmation confirmation) =>
+        new(Values(confirmation.Adjustment))
+        {
+            ["confirmedAt"] = confirmation.Adjustment.ConfirmedAt,
+            ["cashEntryId"] = confirmation.CashEntry?.Id,
+            ["cashRegisterSessionId"] = confirmation.CashEntry?.CashRegisterSessionId,
+            ["stockMovements"] = SaleAudit.Movements(confirmation.StockMovements),
+        };
 
     /// <summary>Estado de un ajuste.</summary>
     internal static Dictionary<string, object?> Status(AdjustmentStatus status) => new()

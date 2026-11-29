@@ -61,7 +61,7 @@ public static class SaleAudit
     };
 
     /// <summary>
-    /// Estado de una venta y stock de los ingredientes que consume; una vez completada, también su asiento y
+    /// Estado de una venta y stock de los ingredientes que consume; una vez completada, también sus asientos y
     /// sus movimientos.
     /// </summary>
     internal static Dictionary<string, object?> Completion(
@@ -90,18 +90,30 @@ public static class SaleAudit
         values["completedAt"] = sale.CompletedAt;
         values["cashEntryId"] = completion.CashEntry.Id;
         values["cashRegisterSessionId"] = completion.CashEntry.CashRegisterSessionId;
-        values["stockMovements"] = completion.StockMovements
-            .Select(movement => new Dictionary<string, object?>
+        values["adjustmentEntries"] = completion.AdjustmentEntries
+            .Select(entry => new Dictionary<string, object?>
             {
-                ["movementId"] = movement.Id,
-                ["saleItemId"] = movement.SaleItemId,
-                ["ingredientId"] = movement.IngredientId,
-                ["quantityDelta"] = movement.QuantityDelta.Value,
-                ["unitCost"] = movement.UnitCost,
+                ["cashEntryId"] = entry.Id,
+                ["adjustmentId"] = entry.SaleAdjustmentId,
+                ["amount"] = entry.Amount.Amount,
             })
             .ToList();
+        values["stockMovements"] = Movements(completion.StockMovements);
         return values;
     }
+
+    /// <summary>Movimientos de stock generados por una venta o sus ajustes.</summary>
+    internal static List<Dictionary<string, object?>> Movements(IEnumerable<StockMovement> movements) =>
+    [
+        .. movements.Select(movement => new Dictionary<string, object?>
+        {
+            ["movementId"] = movement.Id,
+            ["saleItemId"] = movement.SaleItemId,
+            ["ingredientId"] = movement.IngredientId,
+            ["quantityDelta"] = movement.QuantityDelta.Value,
+            ["unitCost"] = movement.UnitCost,
+        }),
+    ];
 
     /// <summary>Estado de una venta.</summary>
     internal static Dictionary<string, object?> Status(Sale sale) => new()

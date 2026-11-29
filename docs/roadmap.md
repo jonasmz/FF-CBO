@@ -93,7 +93,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 - **[09 Anulaciones, cortesías y reintegros](specs/09-anulaciones-reintegros.md)**
   - [x] Etapa 1: solicitud de ajustes
-  - [ ] Etapa 2: confirmación e integración con la venta
+  - [x] Etapa 2: confirmación e integración con la venta
   - [ ] Etapa 3: reintegros
   - [ ] Etapa 4: arqueo completo y resultado de ventas
   - [ ] Integrada en `main` (rama `spec/09-anulaciones-reintegros`)

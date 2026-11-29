@@ -11,8 +11,8 @@ using BuenaOnda.Domain.Sales;
 namespace BuenaOnda.Application.Sales;
 
 /// <summary>
-/// Completa una venta en una sola transacción: la marca, asienta su total en la caja abierta y consume el
-/// stock según las recetas vigentes.
+/// Completa una venta en una sola transacción: la marca, asienta su total y sus ajustes confirmados en la caja
+/// abierta y consume el stock según las recetas vigentes.
 /// </summary>
 public sealed class CompleteSale(
     ISaleRepository sales,
@@ -78,6 +78,11 @@ public sealed class CompleteSale(
 
                 await sales.SaveAsync(sale, token);
                 await cashLedger.AddAsync(completion.CashEntry, token);
+
+                foreach (var entry in completion.AdjustmentEntries)
+                {
+                    await cashLedger.AddAsync(entry, token);
+                }
 
                 var recorded = await stockLedger.RecordAsync(completion.StockMovements, token);
 

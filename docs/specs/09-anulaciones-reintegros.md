@@ -44,6 +44,13 @@ La cortesía de una venta completa iguala el neto pendiente, y la venta puede co
 
 Los límites solo cuentan los ajustes confirmados: las solicitudes pendientes no reservan cantidad ni saldo. Una línea con ajustes, en cualquier estado, no se puede quitar.
 
+### Cálculo de importes
+
+- La confirmación recalcula el importe con la venta tal como está; una cortesía de la venta toma el saldo de ese momento. Las solicitudes pendientes se actualizan cuando cambian las líneas, los descuentos, los cobros o los ajustes.
+- El ajuste que completa la cantidad de una línea toma el resto exacto de su neto. Si los netos redondeados superan el total por unos centavos, el último ajuste toma lo que quede.
+- En una venta abierta, los ajustes de línea confirmados se recalculan al cambiar líneas o descuentos. Una cortesía de la venta confirmada no crece al cambiar las líneas: solo se reduce si no entra. Al cambiar los descuentos de una venta sin saldo, la última cortesía sigue cubriéndola.
+- Se rechaza un cambio que deje la cantidad de una línea por debajo de la ya ajustada, o el total sin cubrir los ajustes confirmados y lo cobrado (RN-09-14). Quitar un descuento siempre es posible.
+
 ### Efectos según el momento
 
 | Momento de confirmación | Caja | Stock |
@@ -120,14 +127,12 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 
 - [x] Dominio, migración, solicitud, cancelación y consulta.
 
-La ruta de confirmación ya exige ADMIN, pero responde 501 hasta la etapa 2.
-
 **Hecho cuando:** CASHIER solicita, recibe 403 al confirmar y los límites por línea se rechazan.
 
 ### Etapa 2: confirmación e integración con la venta
 
-- [ ] Ampliación del libro de caja y del stock.
-- [ ] Confirmación y cambios en completar y cancelar venta.
+- [x] Ampliación del libro de caja y del stock.
+- [x] Confirmación y cambios en completar y cancelar venta.
 
 **Hecho cuando:** se cumple la tabla de efectos completa y no hay asientos duplicados.
 

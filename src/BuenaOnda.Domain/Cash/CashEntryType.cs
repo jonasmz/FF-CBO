@@ -13,4 +13,10 @@ public enum CashEntryType
 
     /// <summary>Egreso manual de efectivo.</summary>
     CashOut,
+
+    /// <summary>Anulación de un producto vendido. No participa del efectivo esperado.</summary>
+    ProductVoid,
+
+    /// <summary>Cortesía. No participa del efectivo esperado.</summary>
+    Courtesy,
 }

@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<AdjustmentQueries>();
         services.AddScoped<RequestAdjustment>();
         services.AddScoped<CancelAdjustment>();
+        services.AddScoped<ConfirmAdjustment>();
         services.AddScoped<DiscountQueries>();
         services.AddScoped<CreateDiscount>();
         services.AddScoped<UpdateDiscount>();
