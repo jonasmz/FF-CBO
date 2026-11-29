@@ -91,6 +91,20 @@ Se redondea a 4 decimales y el acumulado de retornos no supera el consumo origin
 
 El saldo pendiente de una venta es `total_amount − ajustes confirmados − cobros`. Un reintegro devuelve dinero y no reabre el saldo.
 
+### Resumen de sesión
+
+Se consulta con la sesión abierta o cerrada; si no existe, 404 `cash.session_not_found`. Se calcula con la sesión bloqueada, para que sus totales cuadren entre sí.
+
+| Campo | Contenido |
+|---|---|
+| `session` | Datos de la sesión, con su cierre si lo tiene |
+| `paymentMethods` | Cobros, devoluciones y neto de cada medio con actividad en la sesión, por nombre |
+| `manualMovements` | Ingresos, egresos (negativo) y neto |
+| `cash` | Apertura, cobros y devoluciones que afectan el efectivo, neto manual y efectivo esperado |
+| `salesResult` | Suma con signo de los asientos `SALE`, `PRODUCT_VOID`, `COURTESY` y `REFUND`, y su neto |
+
+El efectivo y el resultado de ventas no tienen por qué coincidir: una venta puede cobrarse en una sesión y completarse en otra, o quedar con saldo.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -148,7 +162,7 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 
 ### Etapa 4: arqueo completo y resultado de ventas
 
-- [ ] Resumen de sesión: totales por medio de pago, movimientos manuales y resultado de ventas (`SALE`, `PRODUCT_VOID`, `COURTESY`, `REFUND`).
+- [x] Resumen de sesión: totales por medio de pago, movimientos manuales y resultado de ventas (`SALE`, `PRODUCT_VOID`, `COURTESY`, `REFUND`).
 
 **Hecho cuando:** un escenario con ventas, anulación, cortesía, reintegro y movimientos manuales cuadra en efectivo y en resultado.
 

@@ -1,0 +1,151 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace BuenaOnda.Integration.Tests;
+
+public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOndaApiFactory>
+{
+    [Fact]
+    public async Task A_day_with_reversals_balances_the_cash_and_the_sales_result()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var admin = factory.CreateClient();
+        var login = await ReadAsync(await admin.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email = factory.AdminEmail, password = factory.AdminPassword },
+            cancellationToken));
+        admin.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
+
+        var categoryId = await CreateAsync("/api/v1/categories", new { name = "Comidas" });
+        var burgerId = await CreateAsync(
+            "/api/v1/menu-items", new { categoryId, name = "Hamburguesa", price = 10m });
+        var breadId = await CreateAsync(
+            "/api/v1/ingredients", new { name = "Pan", baseUnit = "u", unitPrice = 0.5m });
+        await ReadAsync(await admin.PutAsJsonAsync(
+            $"/api/v1/menu-items/{burgerId}/recipe",
+            new { items = new[] { new { ingredientId = breadId, quantityRequired = 1m } } },
+            cancellationToken));
+        var methods = (await GetAsync("/api/v1/payment-methods"))
+            .GetProperty("items").EnumerateArray().ToList();
+        var cashId = methods.First(method => method.GetProperty("affectsCashBalance").GetBoolean())
+            .GetProperty("id").GetInt64();
+        var cardId = methods.First(method => !method.GetProperty("affectsCashBalance").GetBoolean())
+            .GetProperty("id").GetInt64();
+
+        var sessionId = await CreateAsync("/api/v1/cash-sessions", new { openingAmount = 1000m });
+        var movementsPath = $"/api/v1/cash-sessions/{sessionId}/movements";
+        await ReadAsync(
+            await PostAsync(movementsPath, new { entryType = "CASH_IN", amount = 500m, description = "Cambio" }),
+            HttpStatusCode.Created);
+        await ReadAsync(
+            await PostAsync(movementsPath, new { entryType = "CASH_OUT", amount = 200m, description = "Retiro" }),
+            HttpStatusCode.Created);
+
+        // Cinco unidades por 50: antes de completar se anula una con reposición y otra es cortesía.
+        var saleId = await CreateAsync("/api/v1/sales", new { saleType = "DIRECT" });
+        var salePath = $"/api/v1/sales/{saleId}";
+        var sale = await ReadAsync(
+            await PostAsync($"{salePath}/items", new { menuItemId = burgerId, quantity = 5m }));
+        var itemId = sale.GetProperty("items")[0].GetProperty("id").GetInt64();
+        await ConfirmAdjustmentAsync("PRODUCT_VOID", restock: true);
+        await ConfirmAdjustmentAsync("COURTESY", restock: false);
+        await ReadAsync(await PostAsync($"{salePath}/payments", new { paymentMethodId = cashId, amount = 20m }));
+        await ReadAsync(await PostAsync($"{salePath}/payments", new { paymentMethodId = cardId, amount = 10m }));
+        await ReadAsync(await admin.PostAsync($"{salePath}/complete", null, cancellationToken));
+
+        // Se reintegra una unidad: 4 en efectivo y 6 por tarjeta.
+        var refundId = await CreateAsync(
+            $"{salePath}/refunds",
+            new
+            {
+                reason = "Frío",
+                items = new[] { new { saleItemId = itemId, quantity = 1m, unitAmount = 10m, restock = true } },
+            });
+        await ReadAsync(await PostAsync(
+            $"/api/v1/refunds/{refundId}/confirm",
+            new
+            {
+                payments = new[]
+                {
+                    new { paymentMethodId = cashId, amount = 4m },
+                    new { paymentMethodId = cardId, amount = 6m },
+                },
+            }));
+
+        var summary = await GetAsync($"/api/v1/cash-sessions/{sessionId}/summary");
+
+        // Efectivo: 1000 + 20 − 4 + 500 − 200.
+        AssertAmounts(
+            summary.GetProperty("cash"),
+            ("openingAmount", 1000m),
+            ("paymentsAmount", 20m),
+            ("refundsAmount", 4m),
+            ("manualNetAmount", 300m),
+            ("expectedAmount", 1316m));
+        AssertAmounts(
+            summary.GetProperty("manualMovements"),
+            ("cashInAmount", 500m),
+            ("cashOutAmount", -200m),
+            ("netAmount", 300m));
+        AssertAmounts(
+            summary.GetProperty("salesResult"),
+            ("salesAmount", 50m),
+            ("productVoidsAmount", -10m),
+            ("courtesiesAmount", -10m),
+            ("refundsAmount", -10m),
+            ("netAmount", 20m));
+        Assert.Equal(
+            [(cashId, 20m, 4m, 16m), (cardId, 10m, 6m, 4m)],
+            summary.GetProperty("paymentMethods").EnumerateArray()
+                .Select(method => (
+                    method.GetProperty("paymentMethodId").GetInt64(),
+                    method.GetProperty("paymentsAmount").GetDecimal(),
+                    method.GetProperty("refundsAmount").GetDecimal(),
+                    method.GetProperty("netAmount").GetDecimal()))
+                .OrderByDescending(method => method.Item2));
+
+        // Se consumieron cuatro panes y volvió el del reintegro.
+        Assert.Equal(
+            -3m,
+            (await GetAsync($"/api/v1/ingredients/{breadId}")).GetProperty("stockQuantity").GetDecimal());
+
+        var closed = await ReadAsync(
+            await PostAsync($"/api/v1/cash-sessions/{sessionId}/close", new { countedAmount = 1316m }));
+        Assert.Equal(1316m, closed.GetProperty("expectedClosingAmount").GetDecimal());
+        Assert.Equal(0m, closed.GetProperty("differenceAmount").GetDecimal());
+
+        async Task ConfirmAdjustmentAsync(string adjustmentType, bool restock)
+        {
+            var adjustmentId = await CreateAsync(
+                $"/api/v1/sales/{saleId}/adjustments",
+                new { adjustmentType, saleItemId = itemId, quantity = 1m, restock, reason = "Error" });
+            await ReadAsync(await admin.PostAsync(
+                $"/api/v1/adjustments/{adjustmentId}/confirm", null, cancellationToken));
+        }
+
+        static void AssertAmounts(JsonElement element, params (string Name, decimal Amount)[] expected) =>
+            Assert.Equal(
+                expected,
+                expected.Select(amount => (amount.Name, element.GetProperty(amount.Name).GetDecimal())));
+
+        Task<HttpResponseMessage> PostAsync(string path, object body) =>
+            admin.PostAsJsonAsync(path, body, cancellationToken);
+
+        async Task<long> CreateAsync(string path, object body) =>
+            (await ReadAsync(await PostAsync(path, body), HttpStatusCode.Created))
+                .GetProperty("id").GetInt64();
+
+        Task<JsonElement> GetAsync(string path) => admin.GetFromJsonAsync<JsonElement>(path, cancellationToken);
+
+        async Task<JsonElement> ReadAsync(
+            HttpResponseMessage response,
+            HttpStatusCode expected = HttpStatusCode.OK)
+        {
+            Assert.Equal(expected, response.StatusCode);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        }
+    }
+}

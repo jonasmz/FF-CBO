@@ -37,6 +37,17 @@ internal static class CashSessionEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        sessions.MapGet("/{id:long}/summary", GetSummaryAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .WithName("GetCashSessionSummary")
+            .WithSummary("Consulta el arqueo completo de una sesión")
+            .WithDescription(
+                "Solo ADMIN. Sesión abierta o cerrada: cobros y devoluciones por medio de pago, movimientos "
+                + "manuales, efectivo esperado y resultado de ventas (ventas, anulaciones, cortesías y "
+                + "reintegros).")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         sessions.MapPost("/", OpenAsync)
             .WithName("OpenCashSession")
             .WithSummary("Abre la caja")
@@ -109,6 +120,18 @@ internal static class CashSessionEndpoints
         CashSessionQueries queries,
         CancellationToken cancellationToken) =>
         ToResponse(await queries.GetAsync(id, cancellationToken));
+
+    private static async Task<Results<Ok<CashSessionSummaryResponse>, ProblemHttpResult>> GetSummaryAsync(
+        long id,
+        GetCashSessionSummary getSummary,
+        CancellationToken cancellationToken)
+    {
+        var result = await getSummary.ExecuteAsync(id, cancellationToken);
+
+        return result.IsSuccess
+            ? TypedResults.Ok(CashSessionSummaryResponse.From(result.Value))
+            : result.Error.ToProblem();
+    }
 
     private static async Task<Results<Ok<CashSessionResponse>, ProblemHttpResult>> CloseAsync(
         long id,

@@ -9,12 +9,12 @@ namespace BuenaOnda.Infrastructure.Cash;
 
 internal sealed class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
 {
-    private const string Sale = "SALE";
+    internal const string Sale = "SALE";
     internal const string CashIn = "CASH_IN";
     internal const string CashOut = "CASH_OUT";
-    private const string ProductVoid = "PRODUCT_VOID";
-    private const string Courtesy = "COURTESY";
-    private const string Refund = "REFUND";
+    internal const string ProductVoid = "PRODUCT_VOID";
+    internal const string Courtesy = "COURTESY";
+    internal const string Refund = "REFUND";
 
     public void Configure(EntityTypeBuilder<CashEntry> builder)
     {
