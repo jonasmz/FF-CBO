@@ -1,0 +1,13 @@
+# Solo se copia lo necesario para compilar: nada de secretos, binarios ni historial.
+**/bin
+**/obj
+**/.env
+**/.env.*
+**/*.pfx
+**/*.dump
+.git
+.claude
+deploy
+docs
+reqs
+tests

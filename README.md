@@ -140,6 +140,10 @@ En producción se aplica un script, no `database update`:
 dotnet ef migrations script --idempotent --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api --output migrate.sql
 ```
 
+## Producción
+
+La imagen, el compose de producción y las copias de seguridad están en `deploy/`; el procedimiento, en [despliegue](docs/despliegue.md).
+
 ## Detener el entorno
 
 ```sh

@@ -20,7 +20,8 @@ internal static class IdentityRegistration
         // Las claves viven en la base para que los tokens sobrevivan reinicios.
         services.AddDataProtection()
             .SetApplicationName("BuenaOnda")
-            .PersistKeysToDbContext<BuenaOndaDbContext>();
+            .PersistKeysToDbContext<BuenaOndaDbContext>()
+            .ProtectKeysWithConfiguredCertificate(configuration);
 
         services.AddIdentityCore<AppUser>(options =>
             {

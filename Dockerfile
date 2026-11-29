@@ -1,0 +1,36 @@
+# Imágenes de la API (etapa por defecto) y de las migraciones (--target migrations).
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Los paquetes se restauran aparte, para reutilizar la caché cuando solo cambia el código.
+COPY global.json Directory.Build.props Directory.Packages.props dotnet-tools.json .editorconfig ./
+COPY src/BuenaOnda.Domain/BuenaOnda.Domain.csproj src/BuenaOnda.Domain/
+COPY src/BuenaOnda.Application/BuenaOnda.Application.csproj src/BuenaOnda.Application/
+COPY src/BuenaOnda.Infrastructure/BuenaOnda.Infrastructure.csproj src/BuenaOnda.Infrastructure/
+COPY src/BuenaOnda.Api/BuenaOnda.Api.csproj src/BuenaOnda.Api/
+RUN dotnet restore src/BuenaOnda.Api/BuenaOnda.Api.csproj
+
+COPY src/ src/
+RUN dotnet publish src/BuenaOnda.Api -c Release --no-restore -o /app -p:UseAppHost=false
+
+FROM build AS migration-script
+RUN dotnet tool restore \
+    && dotnet ef migrations script --idempotent --configuration Release --no-build \
+        --project src/BuenaOnda.Infrastructure --startup-project src/BuenaOnda.Api \
+        --output /out/migrate.sql \
+    && sed -i '1s/^\xEF\xBB\xBF//' /out/migrate.sql
+
+# Aplica el script idempotente con psql; la conexión llega en las variables PG*.
+FROM docker.io/library/postgres:17 AS migrations
+COPY --from=migration-script /out/migrate.sql /migrate.sql
+USER postgres
+ENTRYPOINT ["psql", "--set", "ON_ERROR_STOP=1", "--file", "/migrate.sql"]
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
+WORKDIR /app
+COPY --from=build /app .
+# Usuario sin privilegios que trae la imagen.
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "BuenaOnda.Api.dll"]

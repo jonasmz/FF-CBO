@@ -489,5 +489,9 @@ $RECYCLE.BIN/
 .env.*
 !.env.example
 
+# Secretos y copias de seguridad de producción
+deploy/secrets/
+deploy/backups/
+
 # Configuración local del editor
 .vscode/

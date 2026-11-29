@@ -1,0 +1,20 @@
+# Certificado HTTPS automático para DOMAIN; HTTP redirige a HTTPS.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+		-Via
+	}
+
+	# Ningún cuerpo de la API se acerca a este tamaño.
+	request_body {
+		max_size 1MB
+	}
+
+	# Caddy reemplaza las cabeceras X-Forwarded-* que envíe el cliente.
+	reverse_proxy api:8080
+}
