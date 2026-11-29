@@ -25,7 +25,7 @@ No incluye varias cajas simultáneas ni reapertura.
 | RN-07-08 | El código y el nombre del medio de pago son únicos; un medio inactivo no recibe operaciones |
 | RN-07-09 | `affects_cash_balance` no cambia en un medio ya usado |
 | RN-07-10 | Al cerrar, el usuario informa lo contado y el sistema calcula esperado y diferencia |
-| RN-07-11 | CASHIER y ADMIN pueden operar la caja (S-02) |
+| RN-07-11 | CASHIER y ADMIN pueden operar la caja (S-02, confirmado) |
 
 El medio de pago se crea activo, con `code`, `name` y `affectsCashBalance` obligatorios; los textos se recortan y el código se guarda en mayúsculas. `PUT` reemplaza sus datos y estado (`code`, `name`, `affectsCashBalance`, `isActive`) con la versión leída: si cambió responde 409 `payment_methods.modified`; si no existe, 404 `payment_methods.not_found`; un código o un nombre repetido, 409 `payment_methods.code_taken` o `payment_methods.name_taken`. No se elimina. El listado incluye los inactivos, se pagina y se ordena por nombre. Guardar sin cambios no genera evento.
 

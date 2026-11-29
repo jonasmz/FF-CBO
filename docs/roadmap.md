@@ -114,7 +114,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 | Antes de | Validar supuestos |
 |---|---|
 | H3 | S-01 (S-03 confirmado) |
-| H4 | S-02, S-04, S-05, **S-06** |
+| H4 | S-04, S-05, **S-06** (S-02 confirmado) |
 | H5 | S-07 a S-10 |
 
 El detalle está en la [guía de desarrollo](guia-desarrollo.md#9-supuestos-a-validar).

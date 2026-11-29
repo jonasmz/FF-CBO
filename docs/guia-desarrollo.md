@@ -283,7 +283,7 @@ Reglas que el esquema y las decisiones tomadas no definen. Las especificaciones 
 | ID | Supuesto | Spec |
 |---|---|---|
 | S-01 | Redondeo "mitad hacia arriba" (alejándose de cero) | Todas |
-| S-02 | CASHIER abre y cierra caja, registra movimientos manuales y cancela ventas abiertas | 07, 08 |
+| S-02 | Confirmado: CASHIER abre y cierra caja, registra movimientos manuales y cancela ventas abiertas | 07, 08 |
 | S-03 | Confirmado: al recibir una compra, el costo del ingrediente pasa a ser el último precio de compra | 06 |
 | S-04 | Cada descuento se calcula sobre el subtotal y se recalcula mientras la venta esté abierta | 08 |
 | S-05 | Se puede cobrar una venta abierta o completada, sin superar el saldo | 08 |
