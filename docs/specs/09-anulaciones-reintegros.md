@@ -40,7 +40,9 @@ No incluye notas de crédito fiscales ni saldo a favor del cliente.
 
 Mientras la venta está abierta, el sistema recalcula el importe de sus ajustes si cambian los descuentos. El importe queda fijo al crear el asiento.
 
-La cortesía de una venta completa iguala el neto pendiente, y la venta puede completarse porque `total_amount` sigue siendo mayor que 0.
+La cortesía de una venta completa iguala el neto pendiente, y la venta puede completarse porque `total_amount` sigue siendo mayor que 0. Ese importe es el saldo pendiente al solicitarla; no se indica en la solicitud.
+
+Los límites solo cuentan los ajustes confirmados: las solicitudes pendientes no reservan cantidad ni saldo. Una línea con ajustes, en cualquier estado, no se puede quitar.
 
 ### Efectos según el momento
 
@@ -116,7 +118,9 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 
 ### Etapa 1: solicitud de ajustes
 
-- [ ] Dominio, migración, solicitud, cancelación y consulta.
+- [x] Dominio, migración, solicitud, cancelación y consulta.
+
+La ruta de confirmación ya exige ADMIN, pero responde 501 hasta la etapa 2.
 
 **Hecho cuando:** CASHIER solicita, recibe 403 al confirmar y los límites por línea se rechazan.
 

@@ -52,6 +52,10 @@ public static class SalesErrors
         "sales.item_not_found",
         "La línea no existe en esta venta.");
 
+    public static readonly DomainError ItemHasAdjustments = DomainError.BusinessRule(
+        "sales.item_has_adjustments",
+        "Una línea con anulaciones o cortesías, aun canceladas, no se puede quitar.");
+
     public static readonly DomainError ProductNotOffered = DomainError.BusinessRule(
         "sales.product_not_offered",
         "El producto no está disponible para la venta.");

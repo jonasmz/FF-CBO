@@ -52,7 +52,7 @@ public sealed record SaleDetails(
     IReadOnlyList<SaleDiscountDetails> Discounts,
     IReadOnlyList<PaymentDetails> Payments)
 {
-    /// <param name="sale">Venta ya guardada, con sus líneas, descuentos y cobros.</param>
+    /// <param name="sale">Venta ya guardada, con sus líneas, descuentos, cobros y ajustes.</param>
     public static SaleDetails From(Sale sale) => new(
         sale.Id,
         sale.SaleType,

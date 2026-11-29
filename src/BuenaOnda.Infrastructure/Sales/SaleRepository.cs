@@ -22,6 +22,9 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
             .Skip(page.Skip)
             .Take(page.PageSize)
             .Include(sale => sale.Payments)
+            // Los confirmados bastan para el saldo.
+            .Include(sale => sale.Adjustments.Where(
+                adjustment => adjustment.Status == AdjustmentStatus.Confirmed))
             // Una sola consulta, para que lo cobrado sea del mismo momento que los totales.
             .AsSingleQuery()
             .ToListAsync(cancellationToken);
@@ -35,7 +38,8 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
             .Include(sale => sale.Discounts)
             .ThenInclude(applied => applied.Discount)
             .Include(sale => sale.Payments)
-            // Una sola consulta: sin bloqueo, líneas, descuentos, cobros y totales deben ser del mismo momento.
+            .Include(sale => sale.Adjustments)
+            // Una sola consulta: sin bloqueo, todo lo incluido y los totales deben ser del mismo momento.
             .AsSingleQuery()
             .SingleOrDefaultAsync(sale => sale.Id == id, cancellationToken);
 

@@ -1275,6 +1275,107 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleAdjustment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AdjustmentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("adjustment_type");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<long?>("ConfirmedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("confirmed_by_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<bool>("Restock")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("restock");
+
+                    b.Property<long>("SaleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_id");
+
+                    b.Property<long?>("SaleItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_item_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("PENDING")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("sale_adjustments_pkey");
+
+                    b.HasIndex("SaleItemId")
+                        .HasDatabaseName("ix_sale_adjustments_sale_item_id");
+
+                    b.HasIndex("Id", "AdjustmentType")
+                        .IsUnique()
+                        .HasDatabaseName("uq_sale_adjustments_id_type");
+
+                    b.HasIndex("SaleId", "Status")
+                        .HasDatabaseName("ix_sale_adjustments_sale_status");
+
+                    b.ToTable("sale_adjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_adjustments_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_sale_adjustments_lifecycle", "(status = 'PENDING' AND confirmed_at IS NULL AND cancelled_at IS NULL AND confirmed_by_user_id IS NULL) OR (status = 'CONFIRMED' AND confirmed_at IS NOT NULL AND cancelled_at IS NULL AND confirmed_by_user_id IS NOT NULL) OR (status = 'CANCELLED' AND confirmed_at IS NULL AND cancelled_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_sale_adjustments_product_void", "(adjustment_type <> 'PRODUCT_VOID' OR (sale_item_id IS NOT NULL AND quantity IS NOT NULL)) AND (sale_item_id IS NULL OR quantity IS NOT NULL) AND (adjustment_type <> 'COURTESY' OR restock = FALSE)");
+
+                            t.HasCheckConstraint("ck_sale_adjustments_quantity", "quantity IS NULL OR quantity > 0");
+
+                            t.HasCheckConstraint("ck_sale_adjustments_status", "status IN ('PENDING', 'CONFIRMED', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_sale_adjustments_type", "adjustment_type IN ('PRODUCT_VOID', 'COURTESY')");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
                 {
                     b.Property<long>("Id")
@@ -1943,6 +2044,16 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_sales_table");
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleAdjustment", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Sales.Sale", null)
+                        .WithMany("Adjustments")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_adjustments_sale");
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
                 {
                     b.HasOne("BuenaOnda.Domain.Sales.Discount", "Discount")
@@ -2061,6 +2172,8 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
+                    b.Navigation("Adjustments");
+
                     b.Navigation("Discounts");
 
                     b.Navigation("Items");

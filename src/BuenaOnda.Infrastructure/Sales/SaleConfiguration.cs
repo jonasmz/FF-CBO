@@ -100,6 +100,13 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_sale_payments_sale");
 
+        // Los ajustes tampoco se eliminan.
+        builder.HasMany(sale => sale.Adjustments)
+            .WithOne()
+            .HasForeignKey(adjustment => adjustment.SaleId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_sale_adjustments_sale");
+
         builder.HasIndex(sale => sale.OpenedAt)
             .IsDescending()
             .HasDatabaseName("ix_sales_created_at");
