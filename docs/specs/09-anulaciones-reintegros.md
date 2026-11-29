@@ -32,10 +32,10 @@ No incluye notas de crédito fiscales ni saldo a favor del cliente.
 | RN-09-07 | `PRODUCT_VOID` exige línea y cantidad |
 | RN-09-08 | `COURTESY` puede ser de una línea (con cantidad) o de la venta (sin línea), y nunca repone stock |
 | RN-09-09 | La cantidad anulada, cortesía y reintegrada de una línea no supera la vendida |
-| RN-09-10 | El importe de línea lo calcula el sistema, descontando la parte proporcional del descuento (S-07) |
+| RN-09-10 | El importe de línea lo calcula el sistema, descontando la parte proporcional del descuento (S-07, confirmado) |
 | RN-09-11 | Los ajustes confirmados no superan el total de la venta |
 | RN-09-12 | Se solicitan sobre ventas `OPEN` o `COMPLETED`, nunca `CANCELLED` |
-| RN-09-13 | En una venta completada, el ajuste no supera el saldo pendiente (S-08) |
+| RN-09-13 | En una venta completada, el ajuste no supera el saldo pendiente (S-08, confirmado) |
 | RN-09-14 | En una venta abierta, no puede dejar el neto por debajo de lo cobrado |
 
 Mientras la venta está abierta, el sistema recalcula el importe de sus ajustes si cambian los descuentos. El importe queda fijo al crear el asiento.
@@ -62,8 +62,8 @@ El consumo al completar es: `(cantidad vendida − cantidad anulada con reposici
 | RN-09-16 | Tiene al menos una línea; su total es la suma de ellas |
 | RN-09-17 | Las líneas pertenecen a la venta y respetan RN-09-09 |
 | RN-09-18 | El importe unitario no supera el precio unitario de la línea neto de descuentos |
-| RN-09-19 | El total no supera lo cobrado menos lo ya reintegrado (S-10) |
-| RN-09-20 | Confirmar registra las devoluciones, cuya suma iguala el total (S-09) |
+| RN-09-19 | El total no supera lo cobrado menos lo ya reintegrado, sin tope por medio de pago (S-10, confirmado) |
+| RN-09-20 | Confirmar registra las devoluciones, por cualquier medio activo, cuya suma iguala el total (S-09 y S-10, confirmados) |
 | RN-09-21 | Una devolución en efectivo no puede dejar el efectivo esperado en negativo |
 | RN-09-22 | Confirmar crea un asiento `REFUND` negativo |
 | RN-09-23 | Las líneas con reposición crean movimientos `RETURN` |

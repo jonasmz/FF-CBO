@@ -288,9 +288,9 @@ Reglas que el esquema y las decisiones tomadas no definen. Las especificaciones 
 | S-04 | Confirmado: cada descuento se calcula sobre el subtotal y se recalcula mientras la venta esté abierta | 08 |
 | S-05 | Confirmado: se puede cobrar una venta abierta o completada, sin superar el saldo | 08 |
 | S-06 | Confirmado: no se puede cancelar una venta con cobros registrados | 08 |
-| S-07 | El importe de una anulación o cortesía de línea descuenta la parte proporcional del descuento | 09 |
-| S-08 | Un ajuste posterior a completar no puede superar el saldo pendiente; lo ya cobrado se devuelve con un reintegro | 09 |
-| S-09 | La confirmación del reintegro registra sus devoluciones de dinero en la misma operación | 09 |
-| S-10 | El reintegro no puede superar lo cobrado y aún no devuelto | 09 |
+| S-07 | Confirmado: el importe de una anulación o cortesía de línea descuenta la parte proporcional del descuento | 09 |
+| S-08 | Confirmado: un ajuste posterior a completar no puede superar el saldo pendiente; lo ya cobrado se devuelve con un reintegro | 09 |
+| S-09 | Confirmado: la confirmación del reintegro registra sus devoluciones de dinero en la misma operación | 09 |
+| S-10 | Confirmado: el reintegro no puede superar lo cobrado y aún no devuelto; el tope es global y se devuelve por cualquier medio activo | 09 |
 
 > **S-06 cubre un vacío del modelo.** Si una venta abierta tiene un cobro anticipado, el esquema no ofrece cómo devolver el dinero sin generar un asiento `REFUND`, y una venta cancelada no genera asientos. Por eso hay que completarla y reintegrarla.
