@@ -1067,6 +1067,65 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.Payment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("CashRegisterSessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cash_register_session_id");
+
+                    b.Property<DateTimeOffset>("PaidAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("PaymentMethodId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("payment_method_id");
+
+                    b.Property<long>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("reference");
+
+                    b.Property<long>("SaleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_id");
+
+                    b.HasKey("Id")
+                        .HasName("sale_payments_pkey");
+
+                    b.HasIndex("CashRegisterSessionId")
+                        .HasDatabaseName("ix_sale_payments_session_id");
+
+                    b.HasIndex("PaymentMethodId")
+                        .HasDatabaseName("ix_sale_payments_method_id");
+
+                    b.HasIndex("SaleId")
+                        .HasDatabaseName("ix_sale_payments_sale_id");
+
+                    b.ToTable("sale_payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_payments_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
                     b.Property<long>("Id")
@@ -1811,6 +1870,30 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_purchase_order_items_order");
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.Payment", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Cash.CashRegisterSession", null)
+                        .WithMany()
+                        .HasForeignKey("CashRegisterSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_payments_session");
+
+                    b.HasOne("BuenaOnda.Domain.Cash.PaymentMethod", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_payments_method");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.Sale", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_payments_sale");
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
                     b.HasOne("BuenaOnda.Domain.Administration.Employee", null)
@@ -1947,6 +2030,8 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                     b.Navigation("Discounts");
 
                     b.Navigation("Items");
+
+                    b.Navigation("Payments");
                 });
 #pragma warning restore 612, 618
         }

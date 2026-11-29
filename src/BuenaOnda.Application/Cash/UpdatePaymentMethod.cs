@@ -26,7 +26,8 @@ public sealed class UpdatePaymentMethod(
         unitOfWork.ExecuteAsync<PaymentMethod>(
             async token =>
             {
-                var method = await paymentMethods.FindAsync(id, token);
+                // Bloqueado: no puede recibir su primer cobro mientras se cambia.
+                var method = await paymentMethods.LockAsync(id, token);
 
                 if (method is null)
                 {
@@ -39,7 +40,9 @@ public sealed class UpdatePaymentMethod(
                 }
 
                 var oldValues = CashAudit.Values(method);
-                var changed = method.Update(code, name, affectsCashBalance, isActive, timeProvider.GetUtcNow());
+                var isUsed = await paymentMethods.IsUsedAsync(id, token);
+                var changed = method.Update(
+                    code, name, affectsCashBalance, isActive, isUsed, timeProvider.GetUtcNow());
 
                 if (changed.IsFailure)
                 {

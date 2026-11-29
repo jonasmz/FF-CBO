@@ -5,7 +5,7 @@ namespace BuenaOnda.Application.Sales;
 
 public interface ISaleRepository
 {
-    /// <summary>Venta con sus líneas y descuentos.</summary>
+    /// <summary>Venta con sus líneas, descuentos y cobros.</summary>
     Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>

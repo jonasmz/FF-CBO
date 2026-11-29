@@ -75,6 +75,12 @@ La venta incluye `discounts`, con `discountId`, `name` y `appliedAmount`.
 
 Como los cobros no se eliminan, un cobro mal registrado solo se revierte con un reintegro (spec 09).
 
+Un cobro recibe `paymentMethodId`, `amount`, redondeado a dos decimales, y `reference` opcional, recortada y de hasta 255 caracteres. Se registra en la sesión abierta, que el cliente no indica; sin ella responde 409 `cash.session_required`. Medio inexistente: 404 `payment_methods.not_found`; inactivo: 422 `payment_methods.inactive`; venta cancelada: 409 `sales.not_payable`; importe mayor que el saldo: 422 `sales.payment_exceeds_balance`. En efectivo, no puede dejar el esperado de la caja fuera de rango (422 `cash.expected_cash_out_of_range`). No pide la versión de la venta, porque la bloquea, pero la cambia. Bloquea la venta, después la caja y comparte el bloqueo del medio de pago.
+
+RN-08-20 responde 422 `sales.below_paid` al cambiar o quitar líneas (incluida la última) y al aplicar un descuento. Al quitar un descuento, si los restantes con sus valores vigentes dejaran el total por debajo de lo cobrado, conservan el importe que tenían.
+
+La venta incluye `paidAmount`, `balanceAmount` y `payments`.
+
 ### Completar y cancelar
 
 | ID | Regla |
@@ -104,9 +110,9 @@ La mercadería preparada de una venta cancelada se carga como `WASTE` (spec 05).
 
 | Capa | Elementos |
 |---|---|
-| Domain | `Sale` (agregado con líneas y descuentos), `Discount`, `Payment`, cálculo de totales, `SaleCompletion` (asientos y consumos) |
+| Domain | `Sale` (agregado con líneas, descuentos y cobros `Payment`), `Discount`, cálculo de totales, `SaleCompletion` (asientos y consumos) |
 | Application | Abrir, editar líneas, aplicar y quitar descuentos, cobrar, completar, cancelar, consultar; gestionar descuentos |
-| Puertos | `ISaleRepository`, `IDiscountRepository`, `IPaymentRepository`, `ICashLedger`, `IStockLedger`, `IRecipeRepository` |
+| Puertos | `ISaleRepository`, `IDiscountRepository`, `ICashLedger`, `IStockLedger`, `IRecipeRepository` |
 | Infrastructure | Mapeos, bloqueos y ampliación de `ICashFlowQuery` con los cobros |
 
 **Auditoría:** `sales.opened`, `sales.item_added`, `sales.item_changed`, `sales.item_removed`, `sales.discount_applied`, `sales.discount_removed`, `sales.payment_recorded`, `sales.completed`, `sales.cancelled`, `discounts.changed`.
@@ -155,8 +161,8 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 ### Etapa 3: cobros
 
-- [ ] Registro de cobros, saldo e integración con el arqueo.
-- [ ] `affectsCashBalance` no cambia en un medio de pago con cobros (RN-07-09).
+- [x] Registro de cobros, saldo e integración con el arqueo.
+- [x] `affectsCashBalance` no cambia en un medio de pago con cobros (RN-07-09).
 
 **Hecho cuando:** un cobro en efectivo modifica el esperado y uno con tarjeta no.
 

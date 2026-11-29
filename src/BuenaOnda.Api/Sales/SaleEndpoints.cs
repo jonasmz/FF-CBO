@@ -21,7 +21,9 @@ internal static class SaleEndpoints
         sales.MapGet("/{id:long}", GetAsync)
             .WithName(GetSaleRoute)
             .WithSummary("Consulta una venta")
-            .WithDescription("ADMIN o CASHIER. Incluye las líneas, los descuentos y los totales.")
+            .WithDescription(
+                "ADMIN o CASHIER. Incluye las líneas, los descuentos, los cobros, el total, lo cobrado y el "
+                + "saldo.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         sales.MapPost("/", OpenAsync)
@@ -55,7 +57,8 @@ internal static class SaleEndpoints
                 "ADMIN o CASHIER y solo en OPEN (409). Copia el nombre y el precio actuales del producto, que "
                 + "debe estar disponible y en una categoría activa (422). La cantidad se redondea a tres "
                 + "decimales y el total de línea, a dos. Repetir un producto crea otra línea. Los descuentos se "
-                + "recalculan; si dejaran de admitirse responde 422. Devuelve la venta.")
+                + "recalculan; si dejaran de admitirse, o el total quedara por debajo de lo cobrado, responde "
+                + "422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -67,7 +70,8 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Reemplaza la cantidad y las observaciones; el precio no "
                 + "cambia. Requiere la versión leída de la venta: si cambió desde entonces responde 409. Los "
-                + "descuentos se recalculan; si sumaran el subtotal o más responde 422. Devuelve la venta.")
+                + "descuentos se recalculan; si sumaran el subtotal o más, o el total quedara por debajo de lo "
+                + "cobrado, responde 422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -78,8 +82,9 @@ internal static class SaleEndpoints
             .WithSummary("Quita una línea de una venta")
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Los descuentos se recalculan; si sumaran el subtotal o "
-                + "más responde 422 y hay que quitar antes el descuento. Al quitar la última línea se quitan "
-                + "también los descuentos. Devuelve la venta.")
+                + "más responde 422 y hay que quitar antes el descuento. Tampoco puede quedar el total por "
+                + "debajo de lo cobrado (422). Al quitar la última línea se quitan también los descuentos. "
+                + "Devuelve la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
@@ -90,7 +95,8 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). El descuento debe estar activo y vigente hoy (422) y no "
                 + "estar ya en la venta (409). Cada descuento se calcula sobre el subtotal; la suma debe ser "
-                + "menor que este y ninguno puede quedar en 0 (422). Devuelve la venta.")
+                + "menor que este, ninguno puede quedar en 0 y el total no puede quedar por debajo de lo "
+                + "cobrado (422). Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -104,6 +110,19 @@ internal static class SaleEndpoints
                 + "Devuelve la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        sales.MapPost("/{id:long}/payments", RecordPaymentAsync)
+            .WithName("RecordSalePayment")
+            .WithSummary("Registra un cobro de una venta")
+            .WithDescription(
+                "ADMIN o CASHIER, en una venta OPEN o COMPLETED (409 si está cancelada). Exige una caja abierta "
+                + "(409) y un medio de pago activo (422). amount, mayor que 0 y redondeado a dos decimales, es "
+                + "lo aplicado a la venta, sin el vuelto, y no puede superar el saldo (422). Los cobros no se "
+                + "editan ni eliminan. Devuelve la venta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         routes.MapGroup("/tables")
             .WithTags("Mesas")
@@ -191,6 +210,14 @@ internal static class SaleEndpoints
         SaleDiscountOperations operations,
         CancellationToken cancellationToken) =>
         ToResponse(await operations.RemoveAsync(id, discountId, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> RecordPaymentAsync(
+        long id,
+        RecordPaymentRequest request,
+        RecordPayment recordPayment,
+        CancellationToken cancellationToken) =>
+        ToResponse(await recordPayment.ExecuteAsync(
+            id, request.PaymentMethodId!.Value, request.Amount!.Value, request.Reference, cancellationToken));
 
     private static async Task<Results<Ok<Page<TableOccupancyResponse>>, ProblemHttpResult>>
         ListTableOccupancyAsync(

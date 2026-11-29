@@ -16,8 +16,18 @@ public sealed record SaleItemDetails(
 /// <summary>Descuento aplicado a una venta.</summary>
 public sealed record SaleDiscountDetails(long DiscountId, string Name, decimal AppliedAmount);
 
+/// <summary>Cobro de una venta.</summary>
+public sealed record PaymentDetails(
+    long Id,
+    long PaymentMethodId,
+    long CashRegisterSessionId,
+    decimal Amount,
+    string? Reference,
+    long RecordedByUserId,
+    DateTimeOffset PaidAt);
+
 /// <summary>
-/// Venta con sus líneas y descuentos.
+/// Venta con sus líneas, descuentos y cobros.
 /// </summary>
 public sealed record SaleDetails(
     long Id,
@@ -29,6 +39,8 @@ public sealed record SaleDetails(
     decimal SubtotalAmount,
     decimal DiscountAmount,
     decimal TotalAmount,
+    decimal PaidAmount,
+    decimal BalanceAmount,
     string? Notes,
     DateTimeOffset OpenedAt,
     DateTimeOffset? CompletedAt,
@@ -37,9 +49,10 @@ public sealed record SaleDetails(
     DateTimeOffset UpdatedAt,
     string Version,
     IReadOnlyList<SaleItemDetails> Items,
-    IReadOnlyList<SaleDiscountDetails> Discounts)
+    IReadOnlyList<SaleDiscountDetails> Discounts,
+    IReadOnlyList<PaymentDetails> Payments)
 {
-    /// <param name="sale">Venta ya guardada, con sus líneas y descuentos.</param>
+    /// <param name="sale">Venta ya guardada, con sus líneas, descuentos y cobros.</param>
     public static SaleDetails From(Sale sale) => new(
         sale.Id,
         sale.SaleType,
@@ -50,6 +63,8 @@ public sealed record SaleDetails(
         sale.SubtotalAmount.Amount,
         sale.DiscountAmount.Amount,
         sale.TotalAmount.Amount,
+        sale.PaidAmount.Amount,
+        sale.BalanceAmount.Amount,
         sale.Notes,
         sale.OpenedAt,
         sale.CompletedAt,
@@ -72,5 +87,15 @@ public sealed record SaleDetails(
                 applied.DiscountId,
                 applied.Discount.Name,
                 applied.AppliedAmount.Amount)),
+        ],
+        [
+            .. sale.Payments.Select(payment => new PaymentDetails(
+                payment.Id,
+                payment.PaymentMethodId,
+                payment.CashRegisterSessionId,
+                payment.Amount.Amount,
+                payment.Reference,
+                payment.RecordedByUserId.Value,
+                payment.PaidAt)),
         ]);
 }

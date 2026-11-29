@@ -45,7 +45,8 @@ public sealed class PaymentMethod : Entity<long>
         DateTimeOffset now)
     {
         var method = new PaymentMethod { CreatedAt = now };
-        var applied = method.Update(code, name, affectsCashBalance, isActive: true, now);
+        var applied = method.Update(
+            code, name, affectsCashBalance, isActive: true, isUsed: false, now);
 
         if (applied.IsFailure)
         {
@@ -69,11 +70,20 @@ public sealed class PaymentMethod : Entity<long>
     /// fecha de modificación.
     /// </summary>
     /// <remarks>Los textos se recortan y el código pasa a mayúsculas.</remarks>
+    /// <param name="code">Código.</param>
+    /// <param name="name">Nombre.</param>
+    /// <param name="affectsCashBalance">Si mueve el efectivo.</param>
+    /// <param name="isActive">Estado.</param>
+    /// <param name="isUsed">
+    /// Si ya se usó en alguna operación: entonces <paramref name="affectsCashBalance"/> no cambia (RN-07-09).
+    /// </param>
+    /// <param name="now">Fecha del cambio.</param>
     public Result<bool> Update(
         string code,
         string name,
         bool affectsCashBalance,
         bool isActive,
+        bool isUsed,
         DateTimeOffset now)
     {
         var newCode = code?.Trim().ToUpperInvariant() ?? string.Empty;
@@ -87,6 +97,11 @@ public sealed class PaymentMethod : Entity<long>
         if (newName.Length is 0 or > NameMaxLength)
         {
             return CashErrors.InvalidPaymentMethodName;
+        }
+
+        if (isUsed && affectsCashBalance != AffectsCashBalance)
+        {
+            return CashErrors.PaymentMethodBalanceLocked;
         }
 
         if (newCode == Code

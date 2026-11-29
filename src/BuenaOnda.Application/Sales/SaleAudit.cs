@@ -18,6 +18,7 @@ public static class SaleAudit
     public const string ItemRemoved = "sales.item_removed";
     public const string DiscountApplied = "sales.discount_applied";
     public const string DiscountRemoved = "sales.discount_removed";
+    public const string PaymentRecorded = "sales.payment_recorded";
     public const string DiscountChanged = "discounts.changed";
 
     /// <summary>Datos auditables de la apertura de una venta.</summary>
@@ -42,6 +43,18 @@ public static class SaleAudit
     {
         ["discountId"] = applied.DiscountId,
         ["appliedAmount"] = applied.AppliedAmount.Amount,
+    };
+
+    /// <summary>Datos auditables de un cobro, con lo cobrado y el saldo de la venta.</summary>
+    internal static Dictionary<string, object?> Values(Payment payment, Sale sale) => new()
+    {
+        ["paymentId"] = payment.Id,
+        ["paymentMethodId"] = payment.PaymentMethodId,
+        ["cashRegisterSessionId"] = payment.CashRegisterSessionId,
+        ["amount"] = payment.Amount.Amount,
+        ["reference"] = payment.Reference,
+        ["salePaidAmount"] = sale.PaidAmount.Amount,
+        ["saleBalanceAmount"] = sale.BalanceAmount.Amount,
     };
 
     /// <summary>Datos auditables de un descuento.</summary>

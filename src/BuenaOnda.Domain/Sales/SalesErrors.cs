@@ -72,6 +72,26 @@ public static class SalesErrors
         "sales.discount_without_amount",
         "Un descuento no llega a un centavo sobre el subtotal de la venta.");
 
+    public static readonly DomainError NotPayable = DomainError.Conflict(
+        "sales.not_payable",
+        "Una venta cancelada no admite cobros.");
+
+    public static readonly DomainError InvalidPaymentAmount = DomainError.Validation(
+        "sales.invalid_payment_amount",
+        "El importe debe estar entre 0,01 y 999999999999,99.");
+
+    public static readonly DomainError InvalidReference = DomainError.Validation(
+        "sales.invalid_reference",
+        $"La referencia no puede superar los {Payment.ReferenceMaxLength} caracteres.");
+
+    public static readonly DomainError PaymentExceedsBalance = DomainError.BusinessRule(
+        "sales.payment_exceeds_balance",
+        "El cobro supera el saldo pendiente de la venta.");
+
+    public static readonly DomainError BelowPaid = DomainError.BusinessRule(
+        "sales.below_paid",
+        "El total de la venta no puede quedar por debajo de lo ya cobrado.");
+
     public static readonly DomainError AmountOutOfRange = DomainError.BusinessRule(
         "sales.amount_out_of_range",
         "El importe supera el máximo admitido.");

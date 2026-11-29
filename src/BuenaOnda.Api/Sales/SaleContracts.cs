@@ -63,7 +63,28 @@ public sealed record ApplyDiscountRequest(
 /// <summary>Descuento aplicado a una venta.</summary>
 public sealed record SaleDiscountResponse(long DiscountId, string Name, decimal AppliedAmount);
 
-/// <summary>Venta con sus líneas y descuentos; <c>version</c> se envía al editarla.</summary>
+/// <summary>Cobro de una venta. <c>amount</c> es lo aplicado a la venta, sin el vuelto.</summary>
+public sealed record RecordPaymentRequest(
+    [Required(ErrorMessage = "El medio de pago es obligatorio.")]
+    long? PaymentMethodId,
+    [Required(ErrorMessage = "El importe es obligatorio.")]
+    [Range(typeof(decimal), "0.01", "999999999999.99", ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "El importe debe estar entre 0,01 y 999999999999,99.")]
+    decimal? Amount,
+    [MaxLength(255, ErrorMessage = "La referencia no puede superar los 255 caracteres.")]
+    string? Reference);
+
+/// <summary>Cobro registrado.</summary>
+public sealed record PaymentResponse(
+    long Id,
+    long PaymentMethodId,
+    long CashRegisterSessionId,
+    decimal Amount,
+    string? Reference,
+    long RecordedByUserId,
+    DateTimeOffset PaidAt);
+
+/// <summary>Venta con sus líneas, descuentos y cobros; <c>version</c> se envía al editarla.</summary>
 public sealed record SaleResponse(
     long Id,
     SaleType SaleType,
@@ -74,6 +95,8 @@ public sealed record SaleResponse(
     decimal SubtotalAmount,
     decimal DiscountAmount,
     decimal TotalAmount,
+    decimal PaidAmount,
+    decimal BalanceAmount,
     string? Notes,
     DateTimeOffset OpenedAt,
     DateTimeOffset? CompletedAt,
@@ -82,7 +105,8 @@ public sealed record SaleResponse(
     DateTimeOffset UpdatedAt,
     string Version,
     IReadOnlyList<SaleItemResponse> Items,
-    IReadOnlyList<SaleDiscountResponse> Discounts)
+    IReadOnlyList<SaleDiscountResponse> Discounts,
+    IReadOnlyList<PaymentResponse> Payments)
 {
     internal static SaleResponse From(SaleDetails sale) => new(
         sale.Id,
@@ -94,6 +118,8 @@ public sealed record SaleResponse(
         sale.SubtotalAmount,
         sale.DiscountAmount,
         sale.TotalAmount,
+        sale.PaidAmount,
+        sale.BalanceAmount,
         sale.Notes,
         sale.OpenedAt,
         sale.CompletedAt,
@@ -114,6 +140,16 @@ public sealed record SaleResponse(
         [
             .. sale.Discounts.Select(applied => new SaleDiscountResponse(
                 applied.DiscountId, applied.Name, applied.AppliedAmount)),
+        ],
+        [
+            .. sale.Payments.Select(payment => new PaymentResponse(
+                payment.Id,
+                payment.PaymentMethodId,
+                payment.CashRegisterSessionId,
+                payment.Amount,
+                payment.Reference,
+                payment.RecordedByUserId,
+                payment.PaidAt)),
         ]);
 }
 

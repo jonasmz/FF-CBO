@@ -1,4 +1,5 @@
 using BuenaOnda.Domain.Administration;
+using BuenaOnda.Domain.Cash;
 using BuenaOnda.Domain.Catalog;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
@@ -6,7 +7,7 @@ using BuenaOnda.Domain.Identity;
 namespace BuenaOnda.Domain.Sales;
 
 /// <summary>
-/// Venta de mesa o directa con sus líneas y descuentos. Mantiene sus totales (RN-08-08).
+/// Venta de mesa o directa con sus líneas, descuentos y cobros. Mantiene sus totales (RN-08-08).
 /// </summary>
 public sealed class Sale : Entity<long>
 {
@@ -17,6 +18,7 @@ public sealed class Sale : Entity<long>
 
     private readonly List<SaleItem> _items = [];
     private readonly List<SaleDiscount> _discounts = [];
+    private readonly List<Payment> _payments = [];
 
     // Para reconstruirla desde la persistencia.
     private Sale()
@@ -64,6 +66,15 @@ public sealed class Sale : Entity<long>
 
     /// <summary>Descuentos aplicados, en el orden de sus identificadores.</summary>
     public IReadOnlyList<SaleDiscount> Discounts => [.. _discounts.OrderBy(discount => discount.Id)];
+
+    /// <summary>Cobros, en el orden de sus identificadores.</summary>
+    public IReadOnlyList<Payment> Payments => [.. _payments.OrderBy(payment => payment.Id)];
+
+    /// <summary>Suma de los cobros.</summary>
+    public Money PaidAmount => Money.From(_payments.Sum(payment => payment.Amount.Amount));
+
+    /// <summary>Lo que falta cobrar: total menos cobrado.</summary>
+    public Money BalanceAmount => Money.From(TotalAmount.Amount - PaidAmount.Amount);
 
     /// <summary>
     /// Venta nueva, abierta y sin líneas. La de mesa exige una mesa activa y la directa no la admite
@@ -196,7 +207,7 @@ public sealed class Sale : Entity<long>
 
         var (newQuantity, lineTotal, newNotes) = line.Value;
         var subtotal = Money.From(SubtotalAmount.Amount + lineTotal.Amount);
-        var amounts = DiscountAmounts(_discounts.Select(applied => applied.Discount), subtotal);
+        var amounts = AmountsFor(_discounts.Select(applied => applied.Discount), subtotal);
 
         if (amounts.IsFailure)
         {
@@ -245,7 +256,7 @@ public sealed class Sale : Entity<long>
 
         var subtotal = Money.From(
             SubtotalAmount.Amount - item.LineTotalAmount.Amount + lineTotal.Amount);
-        var amounts = DiscountAmounts(_discounts.Select(applied => applied.Discount), subtotal);
+        var amounts = AmountsFor(_discounts.Select(applied => applied.Discount), subtotal);
 
         if (amounts.IsFailure)
         {
@@ -275,13 +286,18 @@ public sealed class Sale : Entity<long>
 
         if (_items.Count == 1)
         {
+            if (PaidAmount.Amount > 0m)
+            {
+                return SalesErrors.BelowPaid;
+            }
+
             _items.Clear();
             _discounts.Clear();
             SetTotals(subtotal, [], now);
             return Result.Success();
         }
 
-        var amounts = DiscountAmounts(_discounts.Select(applied => applied.Discount), subtotal);
+        var amounts = AmountsFor(_discounts.Select(applied => applied.Discount), subtotal);
 
         if (amounts.IsFailure)
         {
@@ -324,7 +340,7 @@ public sealed class Sale : Entity<long>
             return SalesErrors.DiscountNotCurrent;
         }
 
-        var amounts = DiscountAmounts(
+        var amounts = AmountsFor(
             _discounts.Select(applied => applied.Discount).Append(discount), SubtotalAmount);
 
         if (amounts.IsFailure)
@@ -341,7 +357,8 @@ public sealed class Sale : Entity<long>
 
     /// <summary>
     /// Quita un descuento de una venta abierta y recalcula los demás. Si con sus valores vigentes ya no se
-    /// admitieran, conservan el importe que tenían: quitar un descuento siempre es posible.
+    /// admitieran, o el total quedara por debajo de lo cobrado, conservan el importe que tenían: quitar un
+    /// descuento siempre es posible.
     /// </summary>
     public Result RemoveDiscount(long discountId, DateTimeOffset now)
     {
@@ -359,13 +376,85 @@ public sealed class Sale : Entity<long>
 
         _discounts.Remove(applied);
 
-        var amounts = DiscountAmounts(_discounts.Select(other => other.Discount), SubtotalAmount);
+        var amounts = AmountsFor(_discounts.Select(other => other.Discount), SubtotalAmount);
 
         SetTotals(
             SubtotalAmount,
             amounts.IsSuccess ? amounts.Value : [.. _discounts.Select(other => other.AppliedAmount)],
             now);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Registra un cobro en una venta abierta o completada, hasta el saldo pendiente (RN-08-16). Exige la caja
+    /// abierta y un medio activo (RN-08-15).
+    /// </summary>
+    /// <remarks>El importe se redondea a dos decimales y la referencia se recorta.</remarks>
+    /// <param name="method">Medio de pago.</param>
+    /// <param name="session">Sesión de caja abierta.</param>
+    /// <param name="flow">Totales vigentes de la sesión, leídos con ella bloqueada.</param>
+    /// <param name="amount">Importe aplicado a la venta, mayor que 0.</param>
+    /// <param name="reference">Dato externo del cobro.</param>
+    /// <param name="userId">Usuario que registra.</param>
+    /// <param name="now">Fecha del cobro.</param>
+    public Result<Payment> RecordPayment(
+        PaymentMethod method,
+        CashRegisterSession session,
+        CashFlow flow,
+        decimal amount,
+        string? reference,
+        UserId userId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(method);
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (Status == SaleStatus.Cancelled)
+        {
+            return SalesErrors.NotPayable;
+        }
+
+        if (session.Status != CashSessionStatus.Open)
+        {
+            return CashErrors.SessionClosed;
+        }
+
+        if (!method.IsActive)
+        {
+            return CashErrors.PaymentMethodInactive;
+        }
+
+        var rounded = amount is > 0 and <= MaxAmount ? Money.From(amount) : Money.From(0m);
+
+        if (rounded.Amount == 0m)
+        {
+            return SalesErrors.InvalidPaymentAmount;
+        }
+
+        var newReference = Optional(reference);
+
+        if (newReference?.Length > Payment.ReferenceMaxLength)
+        {
+            return SalesErrors.InvalidReference;
+        }
+
+        if (rounded.Amount > BalanceAmount.Amount)
+        {
+            return SalesErrors.PaymentExceedsBalance;
+        }
+
+        // La caja no podría cerrarse con un esperado que la persistencia no admite.
+        if (method.AffectsCashBalance
+            && session.ExpectedCash(flow).Amount + rounded.Amount > CashRegisterSession.MaxAmount)
+        {
+            return CashErrors.ExpectedCashOutOfRange;
+        }
+
+        var payment = new Payment(method.Id, session.Id, rounded, newReference, userId, now);
+
+        _payments.Add(payment);
+        UpdatedAt = now;
+        return payment;
     }
 
     private Result<SaleItem> EditableItem(long itemId)
@@ -411,6 +500,23 @@ public sealed class Sale : Entity<long>
         }
 
         return Result<(decimal, Money, string?)>.Success((rounded, total, newNotes));
+    }
+
+    /// <summary>
+    /// Importes de los descuentos para un subtotal, o el motivo por el que la venta no los admite: los suyos
+    /// o un total por debajo de lo cobrado (RN-08-20).
+    /// </summary>
+    private Result<IReadOnlyList<Money>> AmountsFor(IEnumerable<Discount> discounts, Money subtotal)
+    {
+        var amounts = DiscountAmounts(discounts, subtotal);
+
+        if (amounts.IsSuccess
+            && subtotal.Amount - amounts.Value.Sum(amount => amount.Amount) < PaidAmount.Amount)
+        {
+            return Result<IReadOnlyList<Money>>.Failure(SalesErrors.BelowPaid);
+        }
+
+        return amounts;
     }
 
     /// <summary>

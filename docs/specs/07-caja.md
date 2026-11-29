@@ -29,7 +29,7 @@ No incluye varias cajas simultáneas ni reapertura.
 
 El medio de pago se crea activo, con `code`, `name` y `affectsCashBalance` obligatorios; los textos se recortan y el código se guarda en mayúsculas. `PUT` reemplaza sus datos y estado (`code`, `name`, `affectsCashBalance`, `isActive`) con la versión leída: si cambió responde 409 `payment_methods.modified`; si no existe, 404 `payment_methods.not_found`; un código o un nombre repetido, 409 `payment_methods.code_taken` o `payment_methods.name_taken`. No se elimina. El listado incluye los inactivos, se pagina y se ordena por nombre. Guardar sin cambios no genera evento.
 
-El bloqueo de `affectsCashBalance` (RN-07-09) se agrega con las tablas que lo condicionan: cobros en la spec 08 y devoluciones en la 09.
+El bloqueo de `affectsCashBalance` (RN-07-09) se agrega con las tablas que lo condicionan: cobros en la spec 08 (hecho) y devoluciones en la 09. Cambiarlo en un medio usado responde 422 `payment_methods.balance_locked`; el resto de sus datos se puede editar.
 
 La apertura recibe `openingAmount`, redondeado a dos decimales; fuera de rango responde 400. Con una sesión ya abierta responde 409 `cash.session_already_open`; si dos aperturas llegan a la vez, la que pierde recibe 409 `common.unique_violation`. `GET /cash-sessions/current` sin caja abierta responde 404 `cash.no_open_session`.
 
@@ -59,7 +59,7 @@ diferencia = contado − esperado
 | Puertos | `ICashSessionRepository`, `ICashLedger`, `ICashFlowQuery`, `IPaymentMethodRepository` |
 | Infrastructure | Bloqueo de la fila de sesión en toda escritura |
 
-`ICashFlowQuery` entrega los totales que alimentan el cálculo. Aquí considera apertura y movimientos manuales; las specs 08 y 09 le suman cobros y devoluciones.
+`ICashFlowQuery` entrega los totales que alimentan el cálculo. Aquí considera apertura y movimientos manuales; la spec 08 le suma los cobros y la 09, las devoluciones.
 
 **Auditoría:** `cash.session_opened`, `cash.movement_recorded`, `cash.session_closed`, `cash.payment_method_changed` (alta, edición y desactivación).
 

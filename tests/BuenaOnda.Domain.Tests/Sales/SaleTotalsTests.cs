@@ -1,4 +1,6 @@
+using BuenaOnda.Domain.Cash;
 using BuenaOnda.Domain.Catalog;
+using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
 using BuenaOnda.Domain.Sales;
 
@@ -50,6 +52,28 @@ public class SaleTotalsTests
         Assert.Equal(20.10m, sale.SubtotalAmount.Amount);
         Assert.Equal(15.08m, sale.DiscountAmount.Amount);
         Assert.Equal(5.02m, sale.TotalAmount.Amount);
+    }
+
+    [Fact]
+    public void Payments_cannot_exceed_the_balance_nor_the_total_drop_below_them()
+    {
+        var user = new UserId(1);
+        var category = Category.Create("Comidas", null, Now).Value;
+        var burger = MenuItem.Create(category, null, "Hamburguesa", null, 10m, Now).Value;
+        var cash = PaymentMethod.Create("CASH", "Efectivo", affectsCashBalance: true, Now).Value;
+        var session = CashRegisterSession.Open(0m, user, Now).Value;
+        var flow = new CashFlow(Money.From(0m), Money.From(0m));
+        var sale = Sale.Open(SaleType.Direct, null, null, null, user, Now).Value;
+        var item = sale.AddItem(burger, category, 2m, null, Now).Value;
+
+        Assert.True(sale.RecordPayment(cash, session, flow, 15m, null, user, Now).IsSuccess);
+        Assert.Equal(
+            SalesErrors.PaymentExceedsBalance,
+            sale.RecordPayment(cash, session, flow, 5.01m, null, user, Now).Error);
+
+        Assert.Equal(SalesErrors.BelowPaid, sale.ChangeItem(item.Id, 1m, null, Now).Error);
+        Assert.Equal(15m, sale.PaidAmount.Amount);
+        Assert.Equal(5m, sale.BalanceAmount.Amount);
     }
 
     private static void SetId(Discount discount, long id) =>

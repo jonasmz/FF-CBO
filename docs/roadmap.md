@@ -84,7 +84,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 - **[08 Ventas](specs/08-ventas.md)**
   - [x] Etapa 1: apertura y líneas de venta
   - [x] Etapa 2: descuentos
-  - [ ] Etapa 3: cobros
+  - [x] Etapa 3: cobros
   - [ ] Etapa 4: completar venta
   - [ ] Etapa 5: cancelación y consultas
   - [ ] Integrada en `main` (rama `spec/08-ventas`)

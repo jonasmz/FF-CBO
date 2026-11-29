@@ -93,6 +93,12 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .HasForeignKey(applied => applied.SaleId)
             .OnDelete(DeleteBehavior.ClientCascade)
             .HasConstraintName("fk_sale_discounts_sale");
+        // Los cobros no se eliminan (RN-08-19).
+        builder.HasMany(sale => sale.Payments)
+            .WithOne()
+            .HasForeignKey(payment => payment.SaleId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_sale_payments_sale");
 
         builder.HasIndex(sale => sale.OpenedAt)
             .IsDescending()

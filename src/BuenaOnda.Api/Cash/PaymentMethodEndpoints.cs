@@ -40,11 +40,12 @@ internal static class PaymentMethodEndpoints
             .WithDescription(
                 "Solo ADMIN. Reemplaza todos los datos. isActive en false lo desactiva. Requiere la versión "
                 + "leída: si el medio cambió desde entonces responde 409, igual que con un código o un nombre "
-                + "repetidos.")
+                + "repetidos. affectsCashBalance no cambia en un medio ya usado en un cobro (422).")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
     }
 
     private static async Task<Results<Ok<Page<PaymentMethodResponse>>, ProblemHttpResult>> ListAsync(
