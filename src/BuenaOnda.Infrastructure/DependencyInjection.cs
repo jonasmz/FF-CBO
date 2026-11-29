@@ -2,6 +2,7 @@ using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Infrastructure.Administration;
 using BuenaOnda.Infrastructure.Audit;
+using BuenaOnda.Infrastructure.Cash;
 using BuenaOnda.Infrastructure.Catalog;
 using BuenaOnda.Infrastructure.Email;
 using BuenaOnda.Infrastructure.Identity;
@@ -58,6 +59,7 @@ public static class DependencyInjection
         services.AddCatalogAdapters();
         services.AddInventoryAdapters();
         services.AddPurchasingAdapters();
+        services.AddCashAdapters();
 
         services.AddHealthChecks()
             .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);

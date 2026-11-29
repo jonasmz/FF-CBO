@@ -27,6 +27,10 @@ No incluye varias cajas simultáneas ni reapertura.
 | RN-07-10 | Al cerrar, el usuario informa lo contado y el sistema calcula esperado y diferencia |
 | RN-07-11 | CASHIER y ADMIN pueden operar la caja (S-02) |
 
+El medio de pago se crea activo, con `code`, `name` y `affectsCashBalance` obligatorios; los textos se recortan y el código se guarda en mayúsculas. `PUT` reemplaza sus datos y estado (`code`, `name`, `affectsCashBalance`, `isActive`) con la versión leída: si cambió responde 409 `payment_methods.modified`; si no existe, 404 `payment_methods.not_found`; un código o un nombre repetido, 409 `payment_methods.code_taken` o `payment_methods.name_taken`. No se elimina. El listado incluye los inactivos, se pagina y se ordena por nombre. Guardar sin cambios no genera evento.
+
+El bloqueo de `affectsCashBalance` (RN-07-09) se agrega con las tablas que lo condicionan: cobros en la spec 08 y devoluciones en la 09.
+
 ### Efectivo esperado
 
 ```
@@ -51,14 +55,14 @@ diferencia = contado − esperado
 
 `ICashFlowQuery` entrega los totales que alimentan el cálculo. Aquí considera apertura y movimientos manuales; las specs 08 y 09 le suman cobros y devoluciones.
 
-**Auditoría:** `cash.session_opened`, `cash.movement_recorded`, `cash.session_closed`, `cash.payment_method_changed`.
+**Auditoría:** `cash.session_opened`, `cash.movement_recorded`, `cash.session_closed`, `cash.payment_method_changed` (alta, edición y desactivación).
 
 ## Persistencia
 
 - `ux_cash_register_one_open_session` y restricciones de importes, diferencia y ciclo de vida según la referencia.
 - `cash_register_entries` se crea con sus columnas propias; `ck_cash_entries_source_and_sign` cubre por ahora `CASH_IN` y `CASH_OUT`.
 - Las columnas `sale_id`, `sale_adjustment_id`, `sale_refund_id` y sus ramas se agregan en las specs 08 y 09.
-- Carga inicial idempotente: `CASH` (afecta efectivo), `DEBIT_CARD`, `CREDIT_CARD`, `BANK_TRANSFER`.
+- Carga inicial idempotente: `CASH` (afecta efectivo), `DEBIT_CARD`, `CREDIT_CARD`, `BANK_TRANSFER`. Se hace al arrancar y solo si no hay ningún medio, para no recrear uno cuyo código se haya cambiado.
 
 ## API
 
@@ -77,7 +81,7 @@ diferencia = contado − esperado
 
 ### Etapa 1: medios de pago
 
-- [ ] Dominio, migración, carga inicial y endpoints.
+- [x] Dominio, migración, carga inicial y endpoints.
 
 **Hecho cuando:** los medios iniciales existen sin duplicarse al reiniciar.
 

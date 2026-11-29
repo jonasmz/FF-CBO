@@ -130,6 +130,7 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 ### Etapa 3: reintegros
 
 - [ ] Dominio, migración, solicitud, confirmación, devoluciones y retornos.
+- [ ] `affectsCashBalance` no cambia en un medio de pago con devoluciones (RN-07-09).
 
 **Hecho cuando:** los reintegros sucesivos no superan lo cobrado y los retornos parciales no superan el consumo.
 
