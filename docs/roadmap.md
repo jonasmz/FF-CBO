@@ -68,7 +68,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 3: recetas
   - [x] Integrada en `main` (rama `spec/05-inventario-recetas`)
 - **[06 Proveedores y compras](specs/06-compras.md)**
-  - [ ] Etapa 1: proveedores
+  - [x] Etapa 1: proveedores
   - [ ] Etapa 2: órdenes de compra
   - [ ] Etapa 3: recepción
   - [ ] Integrada en `main` (rama `spec/06-compras`)

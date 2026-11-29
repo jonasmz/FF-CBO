@@ -29,6 +29,8 @@ Un pago a proveedor en efectivo se registra por separado como `CASH_OUT` (spec 0
 
 Si una orden repite un ingrediente, el costo final es el de la línea de mayor `id`.
 
+El proveedor se crea activo; solo `name` es obligatorio y puede repetirse, y `contactName`, `phone`, `email` y `address` son opcionales. Los textos se recortan y un opcional vacío queda sin valor, salvo `email`, que si se envía debe ser un correo válido. `PUT` reemplaza sus datos y estado (`isActive`) con la versión leída: si cambió responde 409 `suppliers.modified`; si no existe, 404 `suppliers.not_found`. No se elimina. El listado incluye los inactivos, se pagina y se ordena por nombre. El alta, la edición y la desactivación se auditan con `purchases.supplier_changed`; guardar sin cambios no genera evento.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -62,7 +64,7 @@ Si una orden repite un ingrediente, el costo final es el de la línea de mayor `
 
 ### Etapa 1: proveedores
 
-- [ ] Dominio, migración, casos de uso y endpoints.
+- [x] Dominio, migración, casos de uso y endpoints.
 
 **Hecho cuando:** se administran proveedores y se desactivan sin eliminarlos.
 

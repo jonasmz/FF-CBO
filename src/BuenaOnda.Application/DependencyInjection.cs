@@ -3,6 +3,7 @@ using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Application.Inventory;
+using BuenaOnda.Application.Purchasing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BuenaOnda.Application;
@@ -49,6 +50,9 @@ public static class DependencyInjection
         services.AddScoped<ManualStockMovements>();
         services.AddScoped<RecipeQueries>();
         services.AddScoped<SetRecipe>();
+        services.AddScoped<SupplierQueries>();
+        services.AddScoped<CreateSupplier>();
+        services.AddScoped<UpdateSupplier>();
 
         return services;
     }
