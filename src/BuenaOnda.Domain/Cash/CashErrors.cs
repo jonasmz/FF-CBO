@@ -16,6 +16,34 @@ public static class CashErrors
         "cash.invalid_opening_amount",
         "El monto inicial debe estar entre 0 y 999999999999,99.");
 
+    public static readonly DomainError SessionNotFound = DomainError.NotFound(
+        "cash.session_not_found",
+        "La sesión de caja no existe.");
+
+    public static readonly DomainError SessionClosed = DomainError.Conflict(
+        "cash.session_closed",
+        "La caja está cerrada y no admite operaciones.");
+
+    public static readonly DomainError InvalidMovementType = DomainError.Validation(
+        "cash.invalid_movement_type",
+        "El movimiento debe ser un ingreso o un egreso.");
+
+    public static readonly DomainError InvalidMovementAmount = DomainError.Validation(
+        "cash.invalid_movement_amount",
+        "El importe debe estar entre 0,01 y 999999999999,99.");
+
+    public static readonly DomainError InvalidMovementDescription = DomainError.Validation(
+        "cash.invalid_movement_description",
+        $"El motivo es obligatorio y no puede superar los {CashEntry.DescriptionMaxLength} caracteres.");
+
+    public static readonly DomainError InsufficientCash = DomainError.BusinessRule(
+        "cash.insufficient_cash",
+        "El egreso supera el efectivo disponible en la caja.");
+
+    public static readonly DomainError ExpectedCashOutOfRange = DomainError.BusinessRule(
+        "cash.expected_cash_out_of_range",
+        "El ingreso dejaría el efectivo de la caja por encima del máximo admitido.");
+
     public static readonly DomainError PaymentMethodNotFound = DomainError.NotFound(
         "payment_methods.not_found",
         "El medio de pago no existe.");

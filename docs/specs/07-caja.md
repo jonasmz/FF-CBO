@@ -33,6 +33,8 @@ El bloqueo de `affectsCashBalance` (RN-07-09) se agrega con las tablas que lo co
 
 La apertura recibe `openingAmount`, redondeado a dos decimales; fuera de rango responde 400. Con una sesión ya abierta responde 409 `cash.session_already_open`; si dos aperturas llegan a la vez, la que pierde recibe 409 `common.unique_violation`. `GET /cash-sessions/current` sin caja abierta responde 404 `cash.no_open_session`.
 
+Un movimiento recibe `entryType` (`CASH_IN` o `CASH_OUT`), `amount` positivo, redondeado a dos decimales, y `description`, el motivo, recortado y de hasta 500 caracteres; datos inválidos responden 400. Sesión inexistente: 404 `cash.session_not_found`; cerrada: 409 `cash.session_closed`; egreso mayor que el efectivo esperado: 422 `cash.insufficient_cash`; ingreso que lo dejaría fuera de rango: 422 `cash.expected_cash_out_of_range`. Los asientos se listan paginados, del más reciente al más antiguo.
+
 ### Efectivo esperado
 
 ```
@@ -95,7 +97,7 @@ diferencia = contado − esperado
 
 ### Etapa 3: movimientos manuales
 
-- [ ] Libro de caja, migración, validación de efectivo disponible.
+- [x] Libro de caja, migración, validación de efectivo disponible.
 
 **Hecho cuando:** se rechazan un motivo vacío y un egreso mayor que el efectivo.
 

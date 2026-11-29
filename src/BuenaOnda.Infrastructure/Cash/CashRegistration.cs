@@ -9,6 +9,8 @@ internal static class CashRegistration
     {
         services.AddScoped<IPaymentMethodRepository, PaymentMethodRepository>();
         services.AddScoped<ICashSessionRepository, CashSessionRepository>();
+        services.AddScoped<ICashLedger, CashLedger>();
+        services.AddScoped<ICashFlowQuery, CashFlowQuery>();
         services.AddHostedService<PaymentMethodSeeder>();
 
         return services;

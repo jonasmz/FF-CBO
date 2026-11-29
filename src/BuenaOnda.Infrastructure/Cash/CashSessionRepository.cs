@@ -11,6 +11,32 @@ internal sealed class CashSessionRepository(BuenaOndaDbContext dbContext) : ICas
         dbContext.Set<CashRegisterSession>()
             .SingleOrDefaultAsync(session => session.Status == CashSessionStatus.Open, cancellationToken);
 
+    public Task<CashRegisterSession?> FindAsync(long id, CancellationToken cancellationToken = default) =>
+        dbContext.Set<CashRegisterSession>().SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
+
+    public async Task<CashRegisterSession?> LockAsync(long id, CancellationToken cancellationToken = default)
+    {
+        if (dbContext.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("La caja solo se escribe dentro de una transacción.");
+        }
+
+        await dbContext.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM cash_register_sessions WHERE id = {id} FOR NO KEY UPDATE",
+            cancellationToken);
+
+        // Lo leído antes del bloqueo puede estar desactualizado.
+        var stale = dbContext.ChangeTracker.Entries<CashRegisterSession>()
+            .SingleOrDefault(entry => entry.State == EntityState.Unchanged && entry.Entity.Id == id);
+
+        if (stale is not null)
+        {
+            await stale.ReloadAsync(cancellationToken);
+        }
+
+        return await FindAsync(id, cancellationToken);
+    }
+
     public async Task AddAsync(CashRegisterSession session, CancellationToken cancellationToken = default)
     {
         dbContext.Add(session);

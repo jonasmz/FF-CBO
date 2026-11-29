@@ -151,6 +151,57 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.CashEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("CashRegisterSessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cash_register_session_id");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("entry_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("cash_register_entries_pkey");
+
+                    b.HasIndex("CashRegisterSessionId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_cash_entries_session_occurred_at");
+
+                    b.ToTable("cash_register_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_entries_source_and_sign", "((entry_type = 'CASH_IN' AND amount > 0) OR (entry_type = 'CASH_OUT' AND amount < 0)) AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Cash.CashRegisterSession", b =>
                 {
                     b.Property<long>("Id")
@@ -1352,6 +1403,16 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasName("user_tokens_pkey");
 
                     b.ToTable("user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Cash.CashEntry", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Cash.CashRegisterSession", null)
+                        .WithMany()
+                        .HasForeignKey("CashRegisterSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cash_entries_session");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.MenuItem", b =>

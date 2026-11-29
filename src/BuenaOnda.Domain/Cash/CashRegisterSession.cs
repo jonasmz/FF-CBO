@@ -58,4 +58,70 @@ public sealed class CashRegisterSession : Entity<long>
             OpenedAt = now,
         };
     }
+
+    /// <summary>Efectivo que debería haber en la caja: la apertura más los totales de la sesión.</summary>
+    public Money ExpectedCash(CashFlow flow)
+    {
+        ArgumentNullException.ThrowIfNull(flow);
+        return Money.From(OpeningAmount.Amount + flow.ManualNet.Amount);
+    }
+
+    /// <summary>Ingreso o egreso manual de efectivo.</summary>
+    /// <remarks>
+    /// El importe se redondea a dos decimales y el motivo se recorta. El signo lo asigna el tipo (RN-07-05).
+    /// </remarks>
+    /// <param name="type">Ingreso o egreso.</param>
+    /// <param name="amount">Importe, mayor que 0.</param>
+    /// <param name="description">Motivo, obligatorio.</param>
+    /// <param name="flow">Totales vigentes de la sesión, leídos con ella bloqueada.</param>
+    /// <param name="userId">Usuario que registra.</param>
+    /// <param name="now">Fecha del movimiento.</param>
+    public Result<CashEntry> RecordMovement(
+        CashEntryType type,
+        decimal amount,
+        string description,
+        CashFlow flow,
+        UserId userId,
+        DateTimeOffset now)
+    {
+        if (Status != CashSessionStatus.Open)
+        {
+            return CashErrors.SessionClosed;
+        }
+
+        if (type is not (CashEntryType.CashIn or CashEntryType.CashOut))
+        {
+            return CashErrors.InvalidMovementType;
+        }
+
+        if (amount is <= 0 or > MaxAmount || Money.From(amount).Amount == 0)
+        {
+            return CashErrors.InvalidMovementAmount;
+        }
+
+        var reason = description?.Trim() ?? string.Empty;
+
+        if (reason.Length is 0 or > CashEntry.DescriptionMaxLength)
+        {
+            return CashErrors.InvalidMovementDescription;
+        }
+
+        var rounded = Money.From(amount).Amount;
+        var signed = type == CashEntryType.CashIn ? rounded : -rounded;
+        var resulting = ExpectedCash(flow).Amount + signed;
+
+        // RN-07-06: la caja no podría cerrarse con un esperado negativo.
+        if (resulting < 0)
+        {
+            return CashErrors.InsufficientCash;
+        }
+
+        // Tampoco con uno que la persistencia no admite.
+        if (resulting > MaxAmount)
+        {
+            return CashErrors.ExpectedCashOutOfRange;
+        }
+
+        return new CashEntry(Id, type, Money.From(signed), reason, userId, now);
+    }
 }

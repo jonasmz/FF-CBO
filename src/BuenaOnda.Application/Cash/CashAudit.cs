@@ -14,6 +14,7 @@ public static class CashAudit
 
     public const string PaymentMethodChanged = "cash.payment_method_changed";
     public const string SessionOpened = "cash.session_opened";
+    public const string MovementRecorded = "cash.movement_recorded";
 
     /// <summary>Datos auditables de un medio de pago.</summary>
     internal static Dictionary<string, object?> Values(PaymentMethod method) => new()
@@ -34,6 +35,16 @@ public static class CashAudit
         ["status"] = session.Status,
         ["openingAmount"] = session.OpeningAmount.Amount,
         ["openedByUserId"] = session.OpenedByUserId.Value,
+    };
+
+    /// <summary>Datos auditables de un asiento y el efectivo esperado que dejó.</summary>
+    internal static Dictionary<string, object?> Values(CashEntry entry, decimal expectedCashAmount) => new()
+    {
+        ["entryId"] = entry.Id,
+        ["entryType"] = entry.EntryType,
+        ["amount"] = entry.Amount.Amount,
+        ["description"] = entry.Description,
+        ["expectedCashAmount"] = expectedCashAmount,
     };
 
     /// <summary>Evento sobre una sesión de caja.</summary>
