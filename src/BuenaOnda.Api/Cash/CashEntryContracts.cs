@@ -18,13 +18,17 @@ public sealed record RecordCashMovementRequest(
     [MaxLength(500, ErrorMessage = "El motivo no puede superar los 500 caracteres.")]
     string Description);
 
-/// <summary>Asiento de caja; <c>amount</c> es negativo cuando resta.</summary>
+/// <summary>
+/// Asiento de caja; <c>amount</c> es negativo cuando resta. Un asiento <c>SALE</c> indica su venta en
+/// <c>saleId</c> y no tiene descripción.
+/// </summary>
 public sealed record CashEntryResponse(
     long Id,
     long CashRegisterSessionId,
     CashEntryType EntryType,
     decimal Amount,
     string? Description,
+    long? SaleId,
     long RecordedByUserId,
     DateTimeOffset OccurredAt)
 {
@@ -34,6 +38,7 @@ public sealed record CashEntryResponse(
         entry.EntryType,
         entry.Amount,
         entry.Description,
+        entry.SaleId,
         entry.RecordedByUserId,
         entry.OccurredAt);
 }

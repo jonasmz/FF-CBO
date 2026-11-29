@@ -1,4 +1,5 @@
 using BuenaOnda.Application.Audit;
+using BuenaOnda.Domain.Inventory;
 using BuenaOnda.Domain.Sales;
 
 namespace BuenaOnda.Application.Sales;
@@ -19,6 +20,7 @@ public static class SaleAudit
     public const string DiscountApplied = "sales.discount_applied";
     public const string DiscountRemoved = "sales.discount_removed";
     public const string PaymentRecorded = "sales.payment_recorded";
+    public const string Completed = "sales.completed";
     public const string DiscountChanged = "discounts.changed";
 
     /// <summary>Datos auditables de la apertura de una venta.</summary>
@@ -56,6 +58,49 @@ public static class SaleAudit
         ["salePaidAmount"] = sale.PaidAmount.Amount,
         ["saleBalanceAmount"] = sale.BalanceAmount.Amount,
     };
+
+    /// <summary>
+    /// Estado de una venta y stock de los ingredientes que consume; una vez completada, también su asiento y
+    /// sus movimientos.
+    /// </summary>
+    internal static Dictionary<string, object?> Completion(
+        Sale sale,
+        IEnumerable<Ingredient> ingredients,
+        SaleCompletion? completion = null)
+    {
+        var values = new Dictionary<string, object?>(Totals(sale))
+        {
+            ["status"] = sale.Status,
+            ["ingredients"] = ingredients
+                .OrderBy(ingredient => ingredient.Id)
+                .Select(ingredient => new Dictionary<string, object?>
+                {
+                    ["ingredientId"] = ingredient.Id,
+                    ["stockQuantity"] = ingredient.StockQuantity.Value,
+                })
+                .ToList(),
+        };
+
+        if (completion is null)
+        {
+            return values;
+        }
+
+        values["completedAt"] = sale.CompletedAt;
+        values["cashEntryId"] = completion.CashEntry.Id;
+        values["cashRegisterSessionId"] = completion.CashEntry.CashRegisterSessionId;
+        values["stockMovements"] = completion.StockMovements
+            .Select(movement => new Dictionary<string, object?>
+            {
+                ["movementId"] = movement.Id,
+                ["saleItemId"] = movement.SaleItemId,
+                ["ingredientId"] = movement.IngredientId,
+                ["quantityDelta"] = movement.QuantityDelta.Value,
+                ["unitCost"] = movement.UnitCost,
+            })
+            .ToList();
+        return values;
+    }
 
     /// <summary>Datos auditables de un descuento.</summary>
     internal static Dictionary<string, object?> Values(Discount discount) => new()

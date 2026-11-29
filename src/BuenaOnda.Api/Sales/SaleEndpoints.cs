@@ -124,6 +124,18 @@ internal static class SaleEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        sales.MapPost("/{id:long}/complete", CompleteAsync)
+            .WithName("CompleteSale")
+            .WithSummary("Completa una venta")
+            .WithDescription(
+                "ADMIN o CASHIER, sin cuerpo. Exige una venta OPEN (409; sales.already_completed si ya se "
+                + "completó), una caja abierta (409), al menos una línea y total mayor que 0 (422). No exige "
+                + "cobros. En una sola transacción la marca COMPLETED, crea el asiento SALE por el total y "
+                + "descuenta el stock según las recetas vigentes, que puede quedar negativo. Devuelve la venta.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         routes.MapGroup("/tables")
             .WithTags("Mesas")
             .RequireAuthorization()
@@ -218,6 +230,12 @@ internal static class SaleEndpoints
         CancellationToken cancellationToken) =>
         ToResponse(await recordPayment.ExecuteAsync(
             id, request.PaymentMethodId!.Value, request.Amount!.Value, request.Reference, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> CompleteAsync(
+        long id,
+        CompleteSale completeSale,
+        CancellationToken cancellationToken) =>
+        ToResponse(await completeSale.ExecuteAsync(id, cancellationToken));
 
     private static async Task<Results<Ok<Page<TableOccupancyResponse>>, ProblemHttpResult>>
         ListTableOccupancyAsync(

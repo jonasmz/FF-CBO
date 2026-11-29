@@ -5,7 +5,8 @@ namespace BuenaOnda.Domain.Cash;
 
 /// <summary>
 /// Asiento del libro de caja. No se edita ni elimina: un error se compensa con el movimiento inverso
-/// (RN-07-07). Lo crea la sesión (<see cref="CashRegisterSession.RecordMovement"/>).
+/// (RN-07-07). Un movimiento manual lo crea la sesión (<see cref="CashRegisterSession.RecordMovement"/>) y
+/// uno de venta, la venta al completarse.
 /// </summary>
 public sealed class CashEntry : Entity<long>
 {
@@ -20,7 +21,7 @@ public sealed class CashEntry : Entity<long>
         long cashRegisterSessionId,
         CashEntryType entryType,
         Money amount,
-        string description,
+        string? description,
         UserId recordedByUserId,
         DateTimeOffset occurredAt)
     {
@@ -34,6 +35,9 @@ public sealed class CashEntry : Entity<long>
 
     public long CashRegisterSessionId { get; private set; }
 
+    /// <summary>Venta que originó el asiento; solo la tiene uno de venta.</summary>
+    public long? SaleId { get; private set; }
+
     public CashEntryType EntryType { get; private set; }
 
     /// <summary>Importe con signo: positivo entra a la caja (RN-07-04).</summary>
@@ -45,4 +49,16 @@ public sealed class CashEntry : Entity<long>
     public UserId RecordedByUserId { get; private set; }
 
     public DateTimeOffset OccurredAt { get; private set; }
+
+    // Ingreso por una venta completada, por su total.
+    internal static CashEntry ForSale(
+        long cashRegisterSessionId,
+        long saleId,
+        Money total,
+        UserId recordedByUserId,
+        DateTimeOffset now) =>
+        new(cashRegisterSessionId, CashEntryType.Sale, total, description: null, recordedByUserId, now)
+        {
+            SaleId = saleId,
+        };
 }

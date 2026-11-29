@@ -104,6 +104,10 @@ La venta incluye `paidAmount`, `balanceAmount` y `payments`.
 
 El stock insuficiente no impide la venta. La spec 09 amplía los pasos 4 y 5 con los ajustes.
 
+Completar no lleva cuerpo ni versión, porque bloquea la venta, y devuelve la venta. Una venta ya completada responde 409 `sales.already_completed`; una cancelada, 409 `sales.not_open`; sin caja abierta, 409 `cash.session_required`; sin líneas, 422 `sales.without_items`; con total 0, 422 `sales.total_not_positive`; un consumo o saldo fuera de `NUMERIC(14,4)`, 422 `ingredients.stock_out_of_range`.
+
+El consumo usa la receta vigente, que se bloquea junto con sus ingredientes; se bloquea en este orden: venta, caja, productos e ingredientes. Un ingrediente desactivado que siga en una receta también se consume. Cada movimiento guarda el costo vigente, el usuario que completa y, si tiene, su empleado vinculado, sin motivo. El asiento `SALE` no tiene descripción; la consulta de asientos incluye `saleId`.
+
 La mercadería preparada de una venta cancelada se carga como `WASTE` (spec 05).
 
 ## Diseño
@@ -168,8 +172,8 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 ### Etapa 4: completar venta
 
-- [ ] Ampliación de caja y stock.
-- [ ] Caso de uso transaccional.
+- [x] Ampliación de caja y stock.
+- [x] Caso de uso transaccional.
 
 **Hecho cuando:** completar crea un asiento y los consumos correctos; un segundo intento devuelve 409 sin duplicar nada.
 

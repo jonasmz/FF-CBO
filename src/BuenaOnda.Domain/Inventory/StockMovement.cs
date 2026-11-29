@@ -1,6 +1,7 @@
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
 using BuenaOnda.Domain.Purchasing;
+using BuenaOnda.Domain.Sales;
 
 namespace BuenaOnda.Domain.Inventory;
 
@@ -40,6 +41,9 @@ public sealed class StockMovement : Entity<long>
 
     /// <summary>Línea de compra que originó el movimiento; solo la tiene uno de compra.</summary>
     public long? PurchaseOrderItemId { get; private set; }
+
+    /// <summary>Línea de venta que originó el movimiento; solo la tiene uno de venta.</summary>
+    public long? SaleItemId { get; private set; }
 
     /// <summary>Merma: resta la cantidad perdida (RN-05-06).</summary>
     /// <param name="quantity">Cantidad perdida, mayor que 0.</param>
@@ -97,6 +101,26 @@ public sealed class StockMovement : Entity<long>
         QuantityDelta = item.Quantity,
         UnitCost = item.UnitPrice,
         PurchaseOrderItemId = item.Id,
+        EmployeeId = employeeId,
+        UserId = userId,
+        OccurredAt = now,
+    };
+
+    // Salida por una línea vendida, con el costo vigente. Admite ingredientes inactivos: RN-05-12 solo
+    // impide recetas, compras y movimientos manuales.
+    internal static StockMovement Consumption(
+        SaleItem item,
+        Ingredient ingredient,
+        Quantity quantity,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now) => new()
+    {
+        IngredientId = ingredient.Id,
+        MovementType = StockMovementType.Sale,
+        QuantityDelta = Quantity.From(-quantity.Value),
+        UnitCost = ingredient.UnitPrice,
+        SaleItemId = item.Id,
         EmployeeId = employeeId,
         UserId = userId,
         OccurredAt = now,

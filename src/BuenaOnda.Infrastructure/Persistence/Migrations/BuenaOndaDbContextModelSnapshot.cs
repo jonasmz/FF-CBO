@@ -189,8 +189,17 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("recorded_by_user_id");
 
+                    b.Property<long?>("SaleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_id");
+
                     b.HasKey("Id")
                         .HasName("cash_register_entries_pkey");
+
+                    b.HasIndex("SaleId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cash_entries_sale")
+                        .HasFilter("entry_type = 'SALE' AND sale_id IS NOT NULL");
 
                     b.HasIndex("CashRegisterSessionId", "OccurredAt")
                         .IsDescending(false, true)
@@ -198,7 +207,7 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
                     b.ToTable("cash_register_entries", null, t =>
                         {
-                            t.HasCheckConstraint("ck_cash_entries_source_and_sign", "((entry_type = 'CASH_IN' AND amount > 0) OR (entry_type = 'CASH_OUT' AND amount < 0)) AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0");
+                            t.HasCheckConstraint("ck_cash_entries_source_and_sign", "(entry_type = 'SALE' AND amount > 0 AND sale_id IS NOT NULL) OR (((entry_type = 'CASH_IN' AND amount > 0) OR (entry_type = 'CASH_OUT' AND amount < 0)) AND sale_id IS NULL AND description IS NOT NULL AND LENGTH(BTRIM(description)) > 0)");
                         });
                 });
 
@@ -752,6 +761,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("reason");
 
+                    b.Property<long?>("SaleItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_item_id");
+
                     b.Property<decimal?>("UnitCost")
                         .HasPrecision(14, 4)
                         .HasColumnType("numeric(14,4)")
@@ -769,9 +782,18 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_stock_movements_purchase_item")
                         .HasFilter("purchase_order_item_id IS NOT NULL");
 
+                    b.HasIndex("SaleItemId")
+                        .HasDatabaseName("ix_stock_movements_sale_item")
+                        .HasFilter("sale_item_id IS NOT NULL");
+
                     b.HasIndex("IngredientId", "OccurredAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
+
+                    b.HasIndex("SaleItemId", "IngredientId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_movements_sale_item_ingredient")
+                        .HasFilter("movement_type = 'SALE' AND sale_item_id IS NOT NULL");
 
                     b.ToTable("stock_movements", null, t =>
                         {
@@ -779,7 +801,7 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_stock_movements_sign", "movement_type = 'ADJUSTMENT' OR (movement_type IN ('PURCHASE', 'RETURN') AND quantity_delta > 0) OR (movement_type IN ('SALE', 'WASTE') AND quantity_delta < 0)");
 
-                            t.HasCheckConstraint("ck_stock_movements_source", "(movement_type = 'PURCHASE' AND purchase_order_item_id IS NOT NULL) OR (movement_type IN ('WASTE', 'ADJUSTMENT') AND purchase_order_item_id IS NULL)");
+                            t.HasCheckConstraint("ck_stock_movements_source", "(movement_type = 'SALE' AND sale_item_id IS NOT NULL AND purchase_order_item_id IS NULL) OR (movement_type = 'PURCHASE' AND sale_item_id IS NULL AND purchase_order_item_id IS NOT NULL) OR (movement_type IN ('WASTE', 'ADJUSTMENT') AND sale_item_id IS NULL AND purchase_order_item_id IS NULL)");
 
                             t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE', 'SALE', 'WASTE', 'ADJUSTMENT', 'RETURN')");
 
@@ -1787,6 +1809,12 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_cash_entries_session");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.Sale", null)
+                        .WithMany()
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_cash_entries_sale");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.MenuItem", b =>
@@ -1841,6 +1869,12 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_stock_movements_ingredient");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.SaleItem", null)
+                        .WithMany()
+                        .HasForeignKey("SaleItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_movements_sale_item");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Purchasing.PurchaseOrder", b =>

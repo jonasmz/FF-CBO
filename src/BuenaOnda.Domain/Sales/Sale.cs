@@ -3,6 +3,7 @@ using BuenaOnda.Domain.Cash;
 using BuenaOnda.Domain.Catalog;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Identity;
+using BuenaOnda.Domain.Inventory;
 
 namespace BuenaOnda.Domain.Sales;
 
@@ -455,6 +456,67 @@ public sealed class Sale : Entity<long>
         _payments.Add(payment);
         UpdatedAt = now;
         return payment;
+    }
+
+    /// <summary>
+    /// Completa una venta abierta, una sola vez (RN-08-23), y devuelve su asiento de caja y los consumos de
+    /// stock. Exige la caja abierta, al menos una línea y total mayor que 0 (RN-08-21); no exige cobros
+    /// (RN-08-22) ni stock suficiente.
+    /// </summary>
+    /// <param name="session">Sesión de caja abierta.</param>
+    /// <param name="recipes">Receta vigente de cada producto vendido; vacía si no tiene.</param>
+    /// <param name="ingredients">Ingredientes de esas recetas.</param>
+    /// <param name="userId">Usuario que completa.</param>
+    /// <param name="employeeId">Empleado vinculado con ese usuario, si tiene.</param>
+    /// <param name="now">Fecha en que se completa.</param>
+    public Result<SaleCompletion> Complete(
+        CashRegisterSession session,
+        IReadOnlyCollection<Recipe> recipes,
+        IReadOnlyCollection<Ingredient> ingredients,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(recipes);
+        ArgumentNullException.ThrowIfNull(ingredients);
+
+        if (Status == SaleStatus.Completed)
+        {
+            return SalesErrors.AlreadyCompleted;
+        }
+
+        if (Status != SaleStatus.Open)
+        {
+            return SalesErrors.NotOpen;
+        }
+
+        if (session.Status != CashSessionStatus.Open)
+        {
+            return CashErrors.SessionClosed;
+        }
+
+        if (_items.Count == 0)
+        {
+            return SalesErrors.WithoutItems;
+        }
+
+        if (TotalAmount.Amount <= 0m)
+        {
+            return SalesErrors.TotalNotPositive;
+        }
+
+        var completion = SaleCompletion.For(this, session, recipes, ingredients, userId, employeeId, now);
+
+        if (completion.IsFailure)
+        {
+            return completion;
+        }
+
+        Status = SaleStatus.Completed;
+        CompletedAt = now;
+        UpdatedAt = now;
+        return completion;
     }
 
     private Result<SaleItem> EditableItem(long itemId)

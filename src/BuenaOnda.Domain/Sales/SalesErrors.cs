@@ -16,6 +16,18 @@ public static class SalesErrors
         "sales.not_open",
         "Solo una venta abierta admite cambios.");
 
+    public static readonly DomainError AlreadyCompleted = DomainError.Conflict(
+        "sales.already_completed",
+        "La venta ya está completada.");
+
+    public static readonly DomainError WithoutItems = DomainError.BusinessRule(
+        "sales.without_items",
+        "Una venta sin líneas no se puede completar.");
+
+    public static readonly DomainError TotalNotPositive = DomainError.BusinessRule(
+        "sales.total_not_positive",
+        "Solo se puede completar una venta con total mayor que 0.");
+
     public static readonly DomainError TableOccupied = DomainError.Conflict(
         "sales.table_occupied",
         "La mesa ya tiene una venta abierta.");
