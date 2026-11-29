@@ -117,6 +117,7 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 - Las claves foráneas de entidades de dominio hacia `users` (`UserId`) también se agregan en la migración: EF Core no relaciona ese tipo con la clave de Identity.
 - Las claves foráneas que el SQL de referencia deja sin índice se declaran en `ReferenceForeignKeyIndexConvention`.
 - No se editan migraciones ya integradas: se agrega una nueva.
+- `uq_recipe_items_menu_item_ingredient` y `uq_purchase_orders_order_number` son restricciones `UNIQUE` creadas con SQL, pero EF Core las modela como índices: cambiarlas requiere SQL en la migración.
 - Sin triggers, funciones ni procedimientos.
 - En producción se aplica un script generado con `dotnet ef migrations script --idempotent`, no migración automática al arrancar.
 
