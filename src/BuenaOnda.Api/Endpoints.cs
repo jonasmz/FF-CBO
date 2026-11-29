@@ -38,6 +38,7 @@ internal static class Endpoints
         api.MapPurchaseOrderEndpoints();
         api.MapPaymentMethodEndpoints();
         api.MapCashSessionEndpoints();
+        api.MapDiscountEndpoints();
         api.MapSaleEndpoints();
     }
 }

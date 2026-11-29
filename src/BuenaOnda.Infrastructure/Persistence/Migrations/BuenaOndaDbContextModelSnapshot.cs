@@ -997,6 +997,76 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                     b.ToTable("suppliers", (string)null);
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.Discount", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("discount_type");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("value");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("discounts_pkey");
+
+                    b.ToTable("discounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_discounts_date_range", "start_date IS NULL OR end_date IS NULL OR start_date <= end_date");
+
+                            t.HasCheckConstraint("ck_discounts_type", "discount_type IN ('PERCENTAGE', 'FIXED_AMOUNT')");
+
+                            t.HasCheckConstraint("ck_discounts_value", "value > 0 AND (discount_type <> 'PERCENTAGE' OR value < 100)");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
                     b.Property<long>("Id")
@@ -1121,6 +1191,50 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_sales_table_assignment", "(sale_type = 'TABLE' AND table_id IS NOT NULL) OR (sale_type = 'DIRECT' AND table_id IS NULL)");
 
                             t.HasCheckConstraint("ck_sales_type", "sale_type IN ('TABLE', 'DIRECT')");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AppliedAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("applied_amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("DiscountId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("discount_id");
+
+                    b.Property<long>("SaleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_id");
+
+                    b.HasKey("Id")
+                        .HasName("sale_discounts_pkey");
+
+                    b.HasIndex("DiscountId")
+                        .HasDatabaseName("ix_sale_discounts_discount_id");
+
+                    b.HasIndex("SaleId", "DiscountId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_sale_discounts_sale_discount");
+
+                    b.ToTable("sale_discounts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_discounts_amount", "applied_amount > 0");
                         });
                 });
 
@@ -1712,6 +1826,25 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_sales_table");
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Sales.Discount", "Discount")
+                        .WithMany()
+                        .HasForeignKey("DiscountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_discounts_discount");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.Sale", null)
+                        .WithMany("Discounts")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_discounts_sale");
+
+                    b.Navigation("Discount");
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleItem", b =>
                 {
                     b.HasOne("BuenaOnda.Domain.Catalog.MenuItem", null)
@@ -1811,6 +1944,8 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
+                    b.Navigation("Discounts");
+
                     b.Navigation("Items");
                 });
 #pragma warning restore 612, 618

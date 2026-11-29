@@ -10,10 +10,15 @@ public static class SaleAudit
 {
     public const string SaleEntity = "sale";
 
+    public const string DiscountEntity = "discount";
+
     public const string Opened = "sales.opened";
     public const string ItemAdded = "sales.item_added";
     public const string ItemChanged = "sales.item_changed";
     public const string ItemRemoved = "sales.item_removed";
+    public const string DiscountApplied = "sales.discount_applied";
+    public const string DiscountRemoved = "sales.discount_removed";
+    public const string DiscountChanged = "discounts.changed";
 
     /// <summary>Datos auditables de la apertura de una venta.</summary>
     internal static Dictionary<string, object?> Values(Sale sale) => new()
@@ -25,8 +30,33 @@ public static class SaleAudit
         ["notes"] = sale.Notes,
     };
 
-    /// <summary>Datos auditables de una línea, con el total de la venta que la contiene.</summary>
-    internal static Dictionary<string, object?> Values(SaleItem item, Sale sale) => new()
+    /// <summary>Totales de una venta.</summary>
+    internal static Dictionary<string, object?> Totals(Sale sale) => new()
+    {
+        ["saleDiscountAmount"] = sale.DiscountAmount.Amount,
+        ["saleTotalAmount"] = sale.TotalAmount.Amount,
+    };
+
+    /// <summary>Datos auditables de un descuento aplicado, con los totales de la venta.</summary>
+    internal static Dictionary<string, object?> Values(SaleDiscount applied, Sale sale) => new(Totals(sale))
+    {
+        ["discountId"] = applied.DiscountId,
+        ["appliedAmount"] = applied.AppliedAmount.Amount,
+    };
+
+    /// <summary>Datos auditables de un descuento.</summary>
+    internal static Dictionary<string, object?> Values(Discount discount) => new()
+    {
+        ["name"] = discount.Name,
+        ["discountType"] = discount.DiscountType,
+        ["value"] = discount.Value,
+        ["startDate"] = discount.StartDate,
+        ["endDate"] = discount.EndDate,
+        ["isActive"] = discount.IsActive,
+    };
+
+    /// <summary>Datos auditables de una línea, con los totales de la venta que la contiene.</summary>
+    internal static Dictionary<string, object?> Values(SaleItem item, Sale sale) => new(Totals(sale))
     {
         ["itemId"] = item.Id,
         ["menuItemId"] = item.MenuItemId,
@@ -35,9 +65,11 @@ public static class SaleAudit
         ["unitPrice"] = item.UnitPrice.Amount,
         ["lineTotalAmount"] = item.LineTotalAmount.Amount,
         ["notes"] = item.Notes,
-        ["saleTotalAmount"] = sale.TotalAmount.Amount,
     };
 
     /// <summary>Evento sobre una venta.</summary>
     internal static AuditEntry OnSale(string eventType, long saleId) => new(eventType, SaleEntity, saleId);
+
+    /// <summary>Alta o cambio de un descuento.</summary>
+    internal static AuditEntry OnDiscount(long discountId) => new(DiscountChanged, DiscountEntity, discountId);
 }

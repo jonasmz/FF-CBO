@@ -124,6 +124,7 @@ public sealed class SaleItemOperations(
 
                 var item = sale.Items.SingleOrDefault(candidate => candidate.Id == itemId);
                 var oldValues = item is null ? null : SaleAudit.Values(item, sale);
+                var discountIds = sale.Discounts.Select(applied => applied.DiscountId).ToList();
                 var removed = sale.RemoveItem(itemId, timeProvider.GetUtcNow());
 
                 if (removed.IsFailure)
@@ -133,10 +134,19 @@ public sealed class SaleItemOperations(
 
                 // La fila se elimina: el rastro queda en la auditoría.
                 await sales.SaveAsync(sale, token);
+
+                var newValues = SaleAudit.Totals(sale);
+
+                // Quitar la última línea quita también los descuentos.
+                if (sale.Discounts.Count < discountIds.Count)
+                {
+                    newValues["removedDiscountIds"] = discountIds;
+                }
+
                 audit.Write(SaleAudit.OnSale(SaleAudit.ItemRemoved, saleId) with
                 {
                     OldValues = oldValues,
-                    NewValues = new Dictionary<string, object?> { ["saleTotalAmount"] = sale.TotalAmount.Amount },
+                    NewValues = newValues,
                 });
 
                 return SaleDetails.From(sale);

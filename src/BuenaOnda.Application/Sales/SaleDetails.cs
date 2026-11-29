@@ -13,8 +13,11 @@ public sealed record SaleItemDetails(
     decimal LineTotalAmount,
     string? Notes);
 
+/// <summary>Descuento aplicado a una venta.</summary>
+public sealed record SaleDiscountDetails(long DiscountId, string Name, decimal AppliedAmount);
+
 /// <summary>
-/// Venta con sus líneas.
+/// Venta con sus líneas y descuentos.
 /// </summary>
 public sealed record SaleDetails(
     long Id,
@@ -33,9 +36,10 @@ public sealed record SaleDetails(
     string? CancellationReason,
     DateTimeOffset UpdatedAt,
     string Version,
-    IReadOnlyList<SaleItemDetails> Items)
+    IReadOnlyList<SaleItemDetails> Items,
+    IReadOnlyList<SaleDiscountDetails> Discounts)
 {
-    /// <param name="sale">Venta ya guardada, con sus líneas.</param>
+    /// <param name="sale">Venta ya guardada, con sus líneas y descuentos.</param>
     public static SaleDetails From(Sale sale) => new(
         sale.Id,
         sale.SaleType,
@@ -62,5 +66,11 @@ public sealed record SaleDetails(
                 item.UnitPrice.Amount,
                 item.LineTotalAmount.Amount,
                 item.Notes)),
+        ],
+        [
+            .. sale.Discounts.Select(applied => new SaleDiscountDetails(
+                applied.DiscountId,
+                applied.Discount.Name,
+                applied.AppliedAmount.Amount)),
         ]);
 }

@@ -21,7 +21,7 @@ internal static class SaleEndpoints
         sales.MapGet("/{id:long}", GetAsync)
             .WithName(GetSaleRoute)
             .WithSummary("Consulta una venta")
-            .WithDescription("ADMIN o CASHIER. Incluye las líneas y los totales.")
+            .WithDescription("ADMIN o CASHIER. Incluye las líneas, los descuentos y los totales.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         sales.MapPost("/", OpenAsync)
@@ -54,7 +54,8 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Copia el nombre y el precio actuales del producto, que "
                 + "debe estar disponible y en una categoría activa (422). La cantidad se redondea a tres "
-                + "decimales y el total de línea, a dos. Repetir un producto crea otra línea. Devuelve la venta.")
+                + "decimales y el total de línea, a dos. Repetir un producto crea otra línea. Los descuentos se "
+                + "recalculan; si dejaran de admitirse responde 422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -65,8 +66,8 @@ internal static class SaleEndpoints
             .WithSummary("Cambia una línea de una venta")
             .WithDescription(
                 "ADMIN o CASHIER y solo en OPEN (409). Reemplaza la cantidad y las observaciones; el precio no "
-                + "cambia. Requiere la versión leída de la venta: si cambió desde entonces responde 409. "
-                + "Devuelve la venta.")
+                + "cambia. Requiere la versión leída de la venta: si cambió desde entonces responde 409. Los "
+                + "descuentos se recalculan; si sumaran el subtotal o más responde 422. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -75,7 +76,32 @@ internal static class SaleEndpoints
         sales.MapDelete("/{id:long}/items/{itemId:long}", RemoveItemAsync)
             .WithName("RemoveSaleItem")
             .WithSummary("Quita una línea de una venta")
-            .WithDescription("ADMIN o CASHIER y solo en OPEN (409). Devuelve la venta.")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). Los descuentos se recalculan; si sumaran el subtotal o "
+                + "más responde 422 y hay que quitar antes el descuento. Al quitar la última línea se quitan "
+                + "también los descuentos. Devuelve la venta.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        sales.MapPost("/{id:long}/discounts", ApplyDiscountAsync)
+            .WithName("ApplySaleDiscount")
+            .WithSummary("Aplica un descuento a una venta")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). El descuento debe estar activo y vigente hoy (422) y no "
+                + "estar ya en la venta (409). Cada descuento se calcula sobre el subtotal; la suma debe ser "
+                + "menor que este y ninguno puede quedar en 0 (422). Devuelve la venta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        sales.MapDelete("/{id:long}/discounts/{discountId:long}", RemoveDiscountAsync)
+            .WithName("RemoveSaleDiscount")
+            .WithSummary("Quita un descuento de una venta")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). Si la venta no tiene el descuento responde 404. "
+                + "Devuelve la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -151,6 +177,20 @@ internal static class SaleEndpoints
         SaleItemOperations operations,
         CancellationToken cancellationToken) =>
         ToResponse(await operations.RemoveAsync(id, itemId, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> ApplyDiscountAsync(
+        long id,
+        ApplyDiscountRequest request,
+        SaleDiscountOperations operations,
+        CancellationToken cancellationToken) =>
+        ToResponse(await operations.ApplyAsync(id, request.DiscountId!.Value, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> RemoveDiscountAsync(
+        long id,
+        long discountId,
+        SaleDiscountOperations operations,
+        CancellationToken cancellationToken) =>
+        ToResponse(await operations.RemoveAsync(id, discountId, cancellationToken));
 
     private static async Task<Results<Ok<Page<TableOccupancyResponse>>, ProblemHttpResult>>
         ListTableOccupancyAsync(

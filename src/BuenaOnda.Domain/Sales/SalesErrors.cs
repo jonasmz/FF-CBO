@@ -28,6 +28,50 @@ public static class SalesErrors
         "sales.product_not_offered",
         "El producto no está disponible para la venta.");
 
+    public static readonly DomainError DiscountNotFound = DomainError.NotFound(
+        "discounts.not_found",
+        "El descuento no existe.");
+
+    public static readonly DomainError DiscountModified = DomainError.Conflict(
+        "discounts.modified",
+        "El descuento cambió desde que se leyó. Vuelva a consultarlo e intente de nuevo.");
+
+    public static readonly DomainError InvalidDiscountName = DomainError.Validation(
+        "discounts.invalid_name",
+        $"El nombre es obligatorio y no puede superar los {Discount.NameMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidDiscountValue = DomainError.Validation(
+        "discounts.invalid_value",
+        "El valor debe ser mayor que 0 y, si es un porcentaje, menor que 100.");
+
+    public static readonly DomainError InvalidDiscountDateRange = DomainError.Validation(
+        "discounts.invalid_date_range",
+        "La fecha de inicio no puede ser posterior a la de fin.");
+
+    public static readonly DomainError DiscountInactive = DomainError.BusinessRule(
+        "sales.discount_inactive",
+        "El descuento está inactivo.");
+
+    public static readonly DomainError DiscountNotCurrent = DomainError.BusinessRule(
+        "sales.discount_not_current",
+        "El descuento no está vigente.");
+
+    public static readonly DomainError DiscountAlreadyApplied = DomainError.Conflict(
+        "sales.discount_already_applied",
+        "La venta ya tiene ese descuento.");
+
+    public static readonly DomainError DiscountNotApplied = DomainError.NotFound(
+        "sales.discount_not_applied",
+        "La venta no tiene ese descuento.");
+
+    public static readonly DomainError DiscountsExceedSubtotal = DomainError.BusinessRule(
+        "sales.discounts_exceed_subtotal",
+        "Los descuentos deben sumar menos que el subtotal de la venta.");
+
+    public static readonly DomainError DiscountWithoutAmount = DomainError.BusinessRule(
+        "sales.discount_without_amount",
+        "Un descuento no llega a un centavo sobre el subtotal de la venta.");
+
     public static readonly DomainError AmountOutOfRange = DomainError.BusinessRule(
         "sales.amount_out_of_range",
         "El importe supera el máximo admitido.");

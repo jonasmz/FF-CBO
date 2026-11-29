@@ -50,7 +50,17 @@ La ocupación lista, paginadas y por número, las mesas activas y las inactivas 
 
 Si quitar líneas dejara los descuentos iguales o mayores que el subtotal, la operación se rechaza hasta quitar el descuento. La excepción es dejar la venta sin líneas: los descuentos aplicados se eliminan.
 
-La vigencia se valida al aplicar el descuento.
+La vigencia se valida al aplicar el descuento, con las fechas de inicio y fin opcionales e inclusivas.
+
+El descuento se crea activo, con `name`, `discountType` y `value`; `startDate` y `endDate` son opcionales. El nombre se recorta, admite hasta 100 caracteres y puede repetirse; el valor se redondea a dos decimales antes de validarlo. `PUT` reemplaza sus datos y estado con la versión leída: si cambió responde 409 `discounts.modified`; si no existe, 404 `discounts.not_found`. No se elimina. El listado incluye los inactivos y los no vigentes, se pagina y se ordena por nombre. Guardar sin cambios no genera evento.
+
+`sale_discounts` guarda solo el importe, así que el recálculo usa el valor vigente del descuento: si ADMIN lo cambia, la venta abierta lo toma la próxima vez que cambien sus líneas o descuentos. Desactivarlo o dejarlo vencer no lo quita de la venta.
+
+Aplicar responde 422 `sales.discount_inactive`, `sales.discount_not_current` o `sales.discounts_exceed_subtotal` (incluida una venta sin líneas), y 409 `sales.discount_already_applied`. Un importe que se redondee a 0 se rechaza, tanto al aplicar como al cambiar líneas (422 `sales.discount_without_amount`). Quitar un descuento que la venta no tiene responde 404 `sales.discount_not_applied`.
+
+Quitar un descuento siempre es posible: si con sus valores vigentes los restantes ya no se admitieran, conservan el importe que tenían.
+
+La venta incluye `discounts`, con `discountId`, `name` y `appliedAmount`.
 
 ### Cobros
 
@@ -139,7 +149,7 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 ### Etapa 2: descuentos
 
-- [ ] Gestión de descuentos, aplicación, recálculo y migración.
+- [x] Gestión de descuentos, aplicación, recálculo y migración.
 
 **Hecho cuando:** vigencia, redondeo, combinación y límite del subtotal dan el resultado esperado.
 

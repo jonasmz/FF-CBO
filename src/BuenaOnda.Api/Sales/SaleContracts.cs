@@ -55,7 +55,15 @@ public sealed record SaleItemResponse(
     decimal LineTotalAmount,
     string? Notes);
 
-/// <summary>Venta con sus líneas; <c>version</c> se envía al editarla.</summary>
+/// <summary>Descuento que se aplica a una venta.</summary>
+public sealed record ApplyDiscountRequest(
+    [Required(ErrorMessage = "El descuento es obligatorio.")]
+    long? DiscountId);
+
+/// <summary>Descuento aplicado a una venta.</summary>
+public sealed record SaleDiscountResponse(long DiscountId, string Name, decimal AppliedAmount);
+
+/// <summary>Venta con sus líneas y descuentos; <c>version</c> se envía al editarla.</summary>
 public sealed record SaleResponse(
     long Id,
     SaleType SaleType,
@@ -73,7 +81,8 @@ public sealed record SaleResponse(
     string? CancellationReason,
     DateTimeOffset UpdatedAt,
     string Version,
-    IReadOnlyList<SaleItemResponse> Items)
+    IReadOnlyList<SaleItemResponse> Items,
+    IReadOnlyList<SaleDiscountResponse> Discounts)
 {
     internal static SaleResponse From(SaleDetails sale) => new(
         sale.Id,
@@ -101,6 +110,10 @@ public sealed record SaleResponse(
                 item.UnitPrice,
                 item.LineTotalAmount,
                 item.Notes)),
+        ],
+        [
+            .. sale.Discounts.Select(applied => new SaleDiscountResponse(
+                applied.DiscountId, applied.Name, applied.AppliedAmount)),
         ]);
 }
 

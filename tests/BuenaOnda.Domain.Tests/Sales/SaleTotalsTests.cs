@@ -23,4 +23,35 @@ public class SaleTotalsTests
         Assert.Equal(0.26m, sale.SubtotalAmount.Amount);
         Assert.Equal(0.26m, sale.TotalAmount.Amount);
     }
+
+    [Fact]
+    public void Each_discount_is_calculated_over_the_subtotal_and_recalculated_with_the_lines()
+    {
+        var category = Category.Create("Comidas", null, Now).Value;
+        var burger = MenuItem.Create(category, null, "Hamburguesa", null, 10.05m, Now).Value;
+        var sale = Sale.Open(SaleType.Direct, null, null, null, new UserId(1), Now).Value;
+        sale.AddItem(burger, category, 1m, null, Now);
+
+        var half = Discount.Create("Mitad", DiscountType.Percentage, 50m, null, null, Now).Value;
+        var five = Discount.Create("Cinco", DiscountType.FixedAmount, 5.03m, null, null, Now).Value;
+        SetId(half, 1);
+        SetId(five, 2);
+        var today = new DateOnly(2026, 1, 1);
+
+        // 5,025 se redondea a 5,03: junto con 5,03 supera el subtotal y no se admite.
+        Assert.True(sale.ApplyDiscount(half, today, Now).IsSuccess);
+        Assert.Equal(
+            SalesErrors.DiscountsExceedSubtotal, sale.ApplyDiscount(five, today, Now).Error);
+        Assert.Equal(5.02m, sale.TotalAmount.Amount);
+
+        sale.AddItem(burger, category, 1m, null, Now);
+        Assert.True(sale.ApplyDiscount(five, today, Now).IsSuccess);
+
+        Assert.Equal(20.10m, sale.SubtotalAmount.Amount);
+        Assert.Equal(15.08m, sale.DiscountAmount.Amount);
+        Assert.Equal(5.02m, sale.TotalAmount.Amount);
+    }
+
+    private static void SetId(Discount discount, long id) =>
+        typeof(Discount).BaseType!.GetProperty(nameof(Discount.Id))!.SetValue(discount, id);
 }

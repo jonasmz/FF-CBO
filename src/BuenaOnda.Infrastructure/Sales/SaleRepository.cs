@@ -12,6 +12,10 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
     public Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default) =>
         dbContext.Set<Sale>()
             .Include(sale => sale.Items)
+            .Include(sale => sale.Discounts)
+            .ThenInclude(applied => applied.Discount)
+            // Una sola consulta: sin bloqueo, líneas, descuentos y totales deben ser del mismo momento.
+            .AsSingleQuery()
             .SingleOrDefaultAsync(sale => sale.Id == id, cancellationToken);
 
     public async Task<Sale?> LockAsync(long id, CancellationToken cancellationToken = default)
