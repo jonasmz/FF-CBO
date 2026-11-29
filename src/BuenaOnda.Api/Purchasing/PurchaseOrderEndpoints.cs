@@ -68,6 +68,18 @@ internal static class PurchaseOrderEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        orders.MapPost("/{id:long}/receive", ReceiveAsync)
+            .WithName("ReceivePurchaseOrder")
+            .WithSummary("Recibe una orden de compra")
+            .WithDescription(
+                "Solo ADMIN. De ORDERED a RECEIVED, completa y una sola vez (409 desde otro estado). Cada "
+                + "línea ingresa stock con un movimiento PURCHASE y actualiza el costo del ingrediente, aunque "
+                + "se haya desactivado después de pedirlo. Si una línea falla no se recibe ninguna (422). Una "
+                + "recepción errónea se corrige con un ajuste.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         orders.MapPost("/{id:long}/cancel", CancelAsync)
             .WithName("CancelPurchaseOrder")
             .WithSummary("Cancela una orden de compra")
@@ -143,6 +155,12 @@ internal static class PurchaseOrderEndpoints
         PurchaseOrderTransitions transitions,
         CancellationToken cancellationToken) =>
         ToResponse(await transitions.OrderAsync(id, cancellationToken));
+
+    private static async Task<Results<Ok<PurchaseOrderResponse>, ProblemHttpResult>> ReceiveAsync(
+        long id,
+        ReceivePurchaseOrder receiveOrder,
+        CancellationToken cancellationToken) =>
+        ToResponse(await receiveOrder.ExecuteAsync(id, cancellationToken));
 
     private static async Task<Results<Ok<PurchaseOrderResponse>, ProblemHttpResult>> CancelAsync(
         long id,

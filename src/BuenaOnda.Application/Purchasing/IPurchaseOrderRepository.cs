@@ -17,6 +17,9 @@ public interface IPurchaseOrderRepository
         long? exceptId = null,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Si el ingrediente figura en una orden en borrador o pedida (RN-06-11).</summary>
+    Task<bool> IsIngredientPendingAsync(long ingredientId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Guarda la orden de inmediato, dentro de la transacción en curso, para asignarle los identificadores.
     /// </summary>

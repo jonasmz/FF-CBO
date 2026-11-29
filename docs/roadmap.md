@@ -70,7 +70,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 - **[06 Proveedores y compras](specs/06-compras.md)**
   - [x] Etapa 1: proveedores
   - [x] Etapa 2: órdenes de compra
-  - [ ] Etapa 3: recepción
+  - [x] Etapa 3: recepción
   - [ ] Integrada en `main` (rama `spec/06-compras`)
 
 ### H4. Operación

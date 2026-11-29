@@ -1,6 +1,7 @@
 using System.Globalization;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Application.Purchasing;
 using BuenaOnda.Domain.Common;
 using BuenaOnda.Domain.Inventory;
 
@@ -13,6 +14,7 @@ public sealed class UpdateIngredient(
     IIngredientRepository ingredients,
     IStockLedger ledger,
     IRecipeRepository recipes,
+    IPurchaseOrderRepository purchaseOrders,
     TimeProvider timeProvider,
     IAuditWriter audit,
     IUnitOfWork unitOfWork)
@@ -28,7 +30,7 @@ public sealed class UpdateIngredient(
         unitOfWork.ExecuteAsync<Ingredient>(
             async token =>
             {
-                // Bloqueado: mientras se edita no se le pueden registrar movimientos ni agregar a una receta.
+                // Bloqueado: mientras se edita no se le pueden registrar movimientos ni agregar a recetas o compras.
                 var ingredient = await ledger.LockAsync(id, token);
 
                 if (ingredient is null)
@@ -43,7 +45,8 @@ public sealed class UpdateIngredient(
 
                 var oldValues = InventoryAudit.Values(ingredient);
                 var isBaseUnitInUse = await ledger.HasMovementsAsync(id, token)
-                    || await recipes.UsesIngredientAsync(id, token);
+                    || await recipes.UsesIngredientAsync(id, token)
+                    || await purchaseOrders.IsIngredientPendingAsync(id, token);
                 var changed = ingredient.Update(
                     name, baseUnit, unitPrice, isActive, isBaseUnitInUse, timeProvider.GetUtcNow());
 

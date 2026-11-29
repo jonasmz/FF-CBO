@@ -39,6 +39,8 @@ Un proveedor o ingrediente inexistente responde 404; un ingrediente inactivo, 42
 
 `PUT` reemplaza cabecera y líneas con la versión leída, y exige `orderDate`: si cambió responde 409 `purchase_orders.modified`; fuera de `DRAFT`, 409 `purchase_orders.not_draft`. Las líneas reemplazadas reciben identificadores nuevos; repetir el contenido actual no cambia nada. `order` y `cancel` no reciben cuerpo; desde un estado que no lo permite responden 409 `purchase_orders.invalid_transition`. El listado se pagina, va de la fecha más reciente a la más antigua y no incluye las líneas; la consulta por identificador, sí. Editar un borrador no genera evento de auditoría: `purchases.ordered` registra el contenido que se pidió.
 
+`receive` no recibe cuerpo y devuelve la orden con sus líneas; desde un estado distinto de `ORDERED` responde 409 `purchase_orders.invalid_transition`. De dos recepciones simultáneas entra una sola y la otra responde 409. Cada movimiento queda a nombre del usuario y de su empleado vinculado, sin motivo. Un saldo fuera de rango responde 422 `ingredients.stock_out_of_range`. `purchases.received` registra la orden y el stock y el costo de sus ingredientes, antes y después.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -84,9 +86,9 @@ Un proveedor o ingrediente inexistente responde 404; un ingrediente inactivo, 42
 
 ### Etapa 3: recepción
 
-- [ ] Ampliación de `stock_movements`.
-- [ ] Caso de uso transaccional de recepción.
-- [ ] La unidad base no cambia si el ingrediente está en una orden `DRAFT` u `ORDERED` (RN-06-11).
+- [x] Ampliación de `stock_movements`.
+- [x] Caso de uso transaccional de recepción.
+- [x] La unidad base no cambia si el ingrediente está en una orden `DRAFT` u `ORDERED` (RN-06-11).
 
 **Hecho cuando:** recibir una orden ingresa el stock y un segundo intento devuelve 409.
 

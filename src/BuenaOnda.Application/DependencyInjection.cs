@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<CreatePurchaseOrder>();
         services.AddScoped<UpdatePurchaseOrder>();
         services.AddScoped<PurchaseOrderTransitions>();
+        services.AddScoped<ReceivePurchaseOrder>();
 
         return services;
     }

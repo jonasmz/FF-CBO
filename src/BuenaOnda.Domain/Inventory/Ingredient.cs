@@ -61,7 +61,8 @@ public sealed class Ingredient : Entity<long>
     /// </summary>
     /// <remarks>
     /// Los textos se recortan y el costo se redondea a cuatro decimales. La unidad base no cambia si ya hay
-    /// cantidades expresadas en ella: movimientos registrados o recetas (RN-05-02).
+    /// cantidades expresadas en ella: movimientos registrados, recetas (RN-05-02) u órdenes de compra en
+    /// borrador o pedidas (RN-06-11).
     /// </remarks>
     public Result<bool> Update(
         string name,
@@ -107,6 +108,15 @@ public sealed class Ingredient : Entity<long>
         IsActive = isActive;
         UpdatedAt = now;
         return true;
+    }
+
+    /// <summary>
+    /// Toma como costo el precio de la compra recibida (RN-06-09, S-03). Solo lo usa la recepción de órdenes.
+    /// </summary>
+    internal void ApplyPurchasePrice(decimal unitPrice, DateTimeOffset now)
+    {
+        UnitPrice = unitPrice;
+        UpdatedAt = now;
     }
 
     /// <summary>

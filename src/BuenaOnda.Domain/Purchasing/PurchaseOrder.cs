@@ -204,6 +204,46 @@ public sealed class PurchaseOrder : Entity<long>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Recibe completa una orden pedida (RN-06-07) y devuelve un movimiento de compra por línea (RN-06-08),
+    /// que quien llama debe registrar. Cada ingrediente toma como costo el precio de compra (RN-06-09); si la
+    /// orden lo repite, queda el de la última línea. Se reciben también los ingredientes desactivados después
+    /// de pedirlos (RN-06-12).
+    /// </summary>
+    /// <param name="ingredients">Ingredientes de las líneas, con sus datos vigentes.</param>
+    /// <param name="userId">Usuario que recibe.</param>
+    /// <param name="employeeId">Empleado vinculado con el usuario, si tiene.</param>
+    /// <param name="now">Fecha de la recepción.</param>
+    public Result<IReadOnlyList<StockMovement>> Receive(
+        IReadOnlyCollection<Ingredient> ingredients,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(ingredients);
+
+        if (Status != PurchaseOrderStatus.Ordered)
+        {
+            return Result<IReadOnlyList<StockMovement>>.Failure(
+                PurchasingErrors.InvalidPurchaseOrderTransition);
+        }
+
+        var byId = ingredients.ToDictionary(ingredient => ingredient.Id);
+        var movements = new List<StockMovement>(_items.Count);
+
+        // En el orden de los identificadores: el costo final es el de la línea de mayor id.
+        foreach (var item in Items)
+        {
+            byId[item.IngredientId].ApplyPurchasePrice(item.UnitPrice, now);
+            movements.Add(StockMovement.Purchase(item, userId, employeeId, now));
+        }
+
+        Status = PurchaseOrderStatus.Received;
+        ReceivedAt = now;
+        UpdatedAt = now;
+        return Result<IReadOnlyList<StockMovement>>.Success(movements);
+    }
+
     /// <summary>Anula un borrador o una orden pedida (RN-06-01).</summary>
     public Result Cancel(DateTimeOffset now)
     {

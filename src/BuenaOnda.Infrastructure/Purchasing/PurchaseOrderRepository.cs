@@ -38,6 +38,14 @@ internal sealed class PurchaseOrderRepository(BuenaOndaDbContext dbContext) : IP
             order => order.OrderNumber == orderNumber && (exceptId == null || order.Id != exceptId),
             cancellationToken);
 
+    public Task<bool> IsIngredientPendingAsync(
+        long ingredientId,
+        CancellationToken cancellationToken = default) =>
+        dbContext.Set<PurchaseOrder>().AnyAsync(
+            order => (order.Status == PurchaseOrderStatus.Draft || order.Status == PurchaseOrderStatus.Ordered)
+                && order.Items.Any(item => item.IngredientId == ingredientId),
+            cancellationToken);
+
     public async Task AddAsync(PurchaseOrder order, CancellationToken cancellationToken = default)
     {
         dbContext.Add(order);

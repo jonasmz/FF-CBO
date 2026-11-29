@@ -1,4 +1,5 @@
 using BuenaOnda.Application.Audit;
+using BuenaOnda.Domain.Inventory;
 using BuenaOnda.Domain.Purchasing;
 
 namespace BuenaOnda.Application.Purchasing;
@@ -15,6 +16,7 @@ public static class PurchasingAudit
     public const string SupplierChanged = "purchases.supplier_changed";
     public const string PurchaseOrderCreated = "purchases.created";
     public const string PurchaseOrderOrdered = "purchases.ordered";
+    public const string PurchaseOrderReceived = "purchases.received";
     public const string PurchaseOrderCancelled = "purchases.cancelled";
 
     /// <summary>Datos auditables de un proveedor.</summary>
@@ -51,6 +53,19 @@ public static class PurchasingAudit
             })
             .ToList(),
     };
+
+    /// <summary>Stock y costo de los ingredientes que cambia una recepción.</summary>
+    internal static List<Dictionary<string, object?>> Balances(IEnumerable<Ingredient> ingredients) =>
+    [
+        .. ingredients
+            .OrderBy(ingredient => ingredient.Id)
+            .Select(ingredient => new Dictionary<string, object?>
+            {
+                ["ingredientId"] = ingredient.Id,
+                ["stockQuantity"] = ingredient.StockQuantity.Value,
+                ["unitPrice"] = ingredient.UnitPrice,
+            }),
+    ];
 
     /// <summary>Evento sobre una orden de compra.</summary>
     internal static AuditEntry OnPurchaseOrder(string eventType, long purchaseOrderId) =>

@@ -548,6 +548,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnName("occurred_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<long?>("PurchaseOrderItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("purchase_order_item_id");
+
                     b.Property<decimal>("QuantityDelta")
                         .HasPrecision(14, 4)
                         .HasColumnType("numeric(14,4)")
@@ -569,6 +573,11 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("stock_movements_pkey");
 
+                    b.HasIndex("PurchaseOrderItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_movements_purchase_item")
+                        .HasFilter("purchase_order_item_id IS NOT NULL");
+
                     b.HasIndex("IngredientId", "OccurredAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
@@ -579,7 +588,7 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_stock_movements_sign", "movement_type = 'ADJUSTMENT' OR (movement_type IN ('PURCHASE', 'RETURN') AND quantity_delta > 0) OR (movement_type IN ('SALE', 'WASTE') AND quantity_delta < 0)");
 
-                            t.HasCheckConstraint("ck_stock_movements_source", "movement_type IN ('WASTE', 'ADJUSTMENT')");
+                            t.HasCheckConstraint("ck_stock_movements_source", "(movement_type = 'PURCHASE' AND purchase_order_item_id IS NOT NULL) OR (movement_type IN ('WASTE', 'ADJUSTMENT') AND purchase_order_item_id IS NULL)");
 
                             t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE', 'SALE', 'WASTE', 'ADJUSTMENT', 'RETURN')");
 
