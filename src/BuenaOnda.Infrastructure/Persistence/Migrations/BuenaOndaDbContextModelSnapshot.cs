@@ -402,6 +402,191 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.Ingredient", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("BaseUnit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("base_unit");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("StockQuantity")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("stock_quantity");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("unit_price");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("ingredients_pkey");
+
+                    b.ToTable("ingredients", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_ingredients_unit_not_empty", "LENGTH(BTRIM(base_unit)) > 0");
+
+                            t.HasCheckConstraint("ck_ingredients_unit_price", "unit_price >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.RecipeItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("IngredientId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ingredient_id");
+
+                    b.Property<long>("MenuItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("menu_item_id");
+
+                    b.Property<decimal>("QuantityRequired")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("quantity_required");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id")
+                        .HasName("recipe_items_pkey");
+
+                    b.HasIndex("IngredientId")
+                        .HasDatabaseName("ix_recipe_items_ingredient_id");
+
+                    b.HasIndex("MenuItemId", "IngredientId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_recipe_items_menu_item_ingredient");
+
+                    b.ToTable("recipe_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_recipe_items_quantity", "quantity_required > 0");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("employee_id");
+
+                    b.Property<long>("IngredientId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ingredient_id");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("movement_type");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("QuantityDelta")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasPrecision(14, 4)
+                        .HasColumnType("numeric(14,4)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("stock_movements_pkey");
+
+                    b.HasIndex("IngredientId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
+
+                    b.ToTable("stock_movements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_movements_nonzero", "quantity_delta <> 0");
+
+                            t.HasCheckConstraint("ck_stock_movements_sign", "movement_type = 'ADJUSTMENT' OR (movement_type IN ('PURCHASE', 'RETURN') AND quantity_delta > 0) OR (movement_type IN ('SALE', 'WASTE') AND quantity_delta < 0)");
+
+                            t.HasCheckConstraint("ck_stock_movements_source", "movement_type IN ('WASTE', 'ADJUSTMENT')");
+
+                            t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('PURCHASE', 'SALE', 'WASTE', 'ADJUSTMENT', 'RETURN')");
+
+                            t.HasCheckConstraint("ck_stock_movements_unit_cost", "unit_cost IS NULL OR unit_cost >= 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Infrastructure.Audit.AuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -829,6 +1014,39 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_refresh_tokens_replaced_by");
 
                     b.Navigation("ReplacedBy");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.RecipeItem", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Inventory.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_items_ingredient");
+
+                    b.HasOne("BuenaOnda.Domain.Catalog.MenuItem", null)
+                        .WithMany()
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recipe_items_menu_item");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Inventory.StockMovement", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Administration.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stock_movements_employee");
+
+                    b.HasOne("BuenaOnda.Domain.Inventory.Ingredient", null)
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_ingredient");
                 });
 
             modelBuilder.Entity("BuenaOnda.Infrastructure.Audit.AuditEvent", b =>

@@ -5,6 +5,7 @@ using BuenaOnda.Infrastructure.Audit;
 using BuenaOnda.Infrastructure.Catalog;
 using BuenaOnda.Infrastructure.Email;
 using BuenaOnda.Infrastructure.Identity;
+using BuenaOnda.Infrastructure.Inventory;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -54,6 +55,7 @@ public static class DependencyInjection
         services.AddEmailAdapters(configuration);
         services.AddAdministrationAdapters();
         services.AddCatalogAdapters();
+        services.AddInventoryAdapters();
 
         services.AddHealthChecks()
             .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);

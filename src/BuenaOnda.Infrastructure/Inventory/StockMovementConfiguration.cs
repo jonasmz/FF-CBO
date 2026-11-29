@@ -1,0 +1,90 @@
+using BuenaOnda.Domain.Administration;
+using BuenaOnda.Domain.Identity;
+using BuenaOnda.Domain.Inventory;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BuenaOnda.Infrastructure.Inventory;
+
+internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockMovement>
+{
+    private const string Purchase = "PURCHASE";
+    private const string Sale = "SALE";
+    private const string Waste = "WASTE";
+    private const string Adjustment = "ADJUSTMENT";
+    private const string Return = "RETURN";
+
+    private const int Precision = 14;
+
+    public void Configure(EntityTypeBuilder<StockMovement> builder)
+    {
+        builder.ToTable(
+            "stock_movements",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "ck_stock_movements_type",
+                    $"movement_type IN ('{Purchase}', '{Sale}', '{Waste}', '{Adjustment}', '{Return}')");
+                table.HasCheckConstraint("ck_stock_movements_nonzero", "quantity_delta <> 0");
+                table.HasCheckConstraint("ck_stock_movements_unit_cost", "unit_cost IS NULL OR unit_cost >= 0");
+                table.HasCheckConstraint(
+                    "ck_stock_movements_sign",
+                    $"movement_type = '{Adjustment}' "
+                    + $"OR (movement_type IN ('{Purchase}', '{Return}') AND quantity_delta > 0) "
+                    + $"OR (movement_type IN ('{Sale}', '{Waste}') AND quantity_delta < 0)");
+                // Los demás tipos se admiten cuando existan sus columnas de origen (specs 06, 08 y 09).
+                table.HasCheckConstraint(
+                    "ck_stock_movements_source",
+                    $"movement_type IN ('{Waste}', '{Adjustment}')");
+            });
+
+        builder.Property(movement => movement.MovementType)
+            .HasConversion(type => ToCode(type), code => FromCode(code))
+            .HasMaxLength(20);
+        builder.Property(movement => movement.QuantityDelta)
+            .HasConversion(quantity => quantity.Value, value => Quantity.From(value))
+            .HasPrecision(Precision, Quantity.Decimals);
+        builder.Property(movement => movement.UnitCost).HasPrecision(Precision, Ingredient.UnitPriceDecimals);
+        builder.Property(movement => movement.EmployeeId);
+        // La clave foránea a users se crea en la migración: EF no relaciona UserId con la clave de Identity.
+        builder.Property(movement => movement.UserId)
+            .HasConversion(userId => userId!.Value.Value, value => new UserId(value));
+        builder.Property(movement => movement.Reason);
+        builder.Property(movement => movement.OccurredAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+        builder.HasOne<Ingredient>()
+            .WithMany()
+            .HasForeignKey(movement => movement.IngredientId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_stock_movements_ingredient");
+        builder.HasOne<Employee>()
+            .WithMany()
+            .HasForeignKey(movement => movement.EmployeeId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_stock_movements_employee");
+
+        builder.HasIndex(movement => new { movement.IngredientId, movement.OccurredAt })
+            .IsDescending(false, true)
+            .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
+    }
+
+    private static string ToCode(StockMovementType type) => type switch
+    {
+        StockMovementType.Purchase => Purchase,
+        StockMovementType.Sale => Sale,
+        StockMovementType.Waste => Waste,
+        StockMovementType.Adjustment => Adjustment,
+        StockMovementType.Return => Return,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Tipo de movimiento sin código."),
+    };
+
+    private static StockMovementType FromCode(string code) => code switch
+    {
+        Purchase => StockMovementType.Purchase,
+        Sale => StockMovementType.Sale,
+        Waste => StockMovementType.Waste,
+        Adjustment => StockMovementType.Adjustment,
+        Return => StockMovementType.Return,
+        _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Código de movimiento desconocido."),
+    };
+}
