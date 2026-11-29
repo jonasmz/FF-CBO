@@ -113,7 +113,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 | Antes de | Validar supuestos |
 |---|---|
-| H3 | S-01, S-03 |
+| H3 | S-01 (S-03 confirmado) |
 | H4 | S-02, S-04, S-05, **S-06** |
 | H5 | S-07 a S-10 |
 

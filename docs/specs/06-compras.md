@@ -26,6 +26,8 @@ Un pago a proveedor en efectivo se registra por separado como `CASH_OUT` (spec 0
 | RN-06-08 | La recepción crea un movimiento `PURCHASE` por línea, con su costo, y actualiza el stock |
 | RN-06-09 | La recepción actualiza el costo del ingrediente con el precio de compra (S-03) |
 | RN-06-10 | Una recepción errónea se corrige con un `ADJUSTMENT` |
+| RN-06-11 | La unidad base de un ingrediente no cambia mientras figure en una orden `DRAFT` u `ORDERED` (422 `ingredients.base_unit_locked`); amplía RN-05-02 |
+| RN-06-12 | Una orden `ORDERED` se recibe aunque alguno de sus ingredientes se haya desactivado después de pedirla; excepción a RN-05-12 |
 
 Si una orden repite un ingrediente, el costo final es el de la línea de mayor `id`.
 
@@ -84,6 +86,7 @@ Un proveedor o ingrediente inexistente responde 404; un ingrediente inactivo, 42
 
 - [ ] Ampliación de `stock_movements`.
 - [ ] Caso de uso transaccional de recepción.
+- [ ] La unidad base no cambia si el ingrediente está en una orden `DRAFT` u `ORDERED` (RN-06-11).
 
 **Hecho cuando:** recibir una orden ingresa el stock y un segundo intento devuelve 409.
 
