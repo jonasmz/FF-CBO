@@ -9,6 +9,7 @@ using BuenaOnda.Infrastructure.Identity;
 using BuenaOnda.Infrastructure.Inventory;
 using BuenaOnda.Infrastructure.Persistence;
 using BuenaOnda.Infrastructure.Purchasing;
+using BuenaOnda.Infrastructure.Sales;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +61,7 @@ public static class DependencyInjection
         services.AddInventoryAdapters();
         services.AddPurchasingAdapters();
         services.AddCashAdapters();
+        services.AddSalesAdapters();
 
         services.AddHealthChecks()
             .AddDbContextCheck<BuenaOndaDbContext>("database", tags: [ReadinessTag]);

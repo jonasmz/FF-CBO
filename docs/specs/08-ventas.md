@@ -28,6 +28,16 @@ No incluye comandas de cocina, división de cuentas, cambio de mesa, impuestos n
 | RN-08-08 | `total_amount = subtotal_amount − discount_amount`, recalculado por el dominio |
 | RN-08-09 | Una venta `COMPLETED` o `CANCELLED` no cambia de líneas ni de descuentos |
 
+La venta se abre vacía, con totales en 0. `TABLE` sin `tableId` responde 400 `sales.table_required` y `DIRECT` con mesa, 400 `sales.table_not_allowed`; una mesa inactiva, 422 `tables.inactive`; una con venta abierta, 409 `sales.table_occupied`. La mesa, el empleado, el producto o la venta inexistentes responden 404.
+
+`PUT /sales/{id}` reemplaza el empleado y las observaciones de una venta abierta; en otro estado, toda edición responde 409 `sales.not_open`. Un empleado inactivo no se asigna (422 `employees.inactive`), pero el que la venta ya tiene se puede conservar.
+
+Cada alta crea una línea, aunque repita el producto; un producto no ofrecido responde 422 `sales.product_not_offered`. La cantidad se redondea a tres decimales. Editar una línea cambia cantidad y observaciones, conserva el precio copiado y se admite aunque el producto haya dejado de ofrecerse. Las observaciones, de venta o de línea, admiten hasta 1000 caracteres.
+
+Los dos `PUT` requieren la versión leída de la venta (409 `sales.modified`); agregar y quitar líneas no, porque cada operación bloquea la venta. Todas devuelven la venta completa. Guardar sin cambios no genera evento, y el cambio de empleado u observaciones no se audita.
+
+La ocupación lista, paginadas y por número, las mesas activas y las inactivas que aún tienen una venta abierta.
+
 ### Descuentos
 
 | ID | Regla |
@@ -122,8 +132,8 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 ### Etapa 1: apertura y líneas de venta
 
-- [ ] Agregado `Sale`, totales, migración y endpoints.
-- [ ] Ocupación de mesas.
+- [x] Agregado `Sale`, totales, migración y endpoints.
+- [x] Ocupación de mesas.
 
 **Hecho cuando:** se abre una venta, se editan líneas y una segunda venta en la misma mesa devuelve 409.
 

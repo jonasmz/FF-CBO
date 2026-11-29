@@ -6,6 +6,7 @@ using BuenaOnda.Api.Health;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Api.Inventory;
 using BuenaOnda.Api.Purchasing;
+using BuenaOnda.Api.Sales;
 
 namespace BuenaOnda.Api;
 
@@ -37,5 +38,6 @@ internal static class Endpoints
         api.MapPurchaseOrderEndpoints();
         api.MapPaymentMethodEndpoints();
         api.MapCashSessionEndpoints();
+        api.MapSaleEndpoints();
     }
 }

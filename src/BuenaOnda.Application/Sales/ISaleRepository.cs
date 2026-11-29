@@ -1,0 +1,37 @@
+using BuenaOnda.Application.Common;
+using BuenaOnda.Domain.Sales;
+
+namespace BuenaOnda.Application.Sales;
+
+public interface ISaleRepository
+{
+    /// <summary>Venta con sus líneas.</summary>
+    Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Como <see cref="FindAsync"/>; además, hasta que termine la transacción en curso ninguna otra puede
+    /// bloquearla ni modificarla. Requiere una transacción.
+    /// </summary>
+    Task<Sale?> LockAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>Si la mesa tiene una venta abierta (RN-08-02).</summary>
+    Task<bool> IsTableOccupiedAsync(long tableId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mesas activas, y las inactivas que aún tienen una venta abierta, ordenadas por número.
+    /// </summary>
+    Task<Page<TableOccupancy>> ListTableOccupancyAsync(
+        PageRequest page,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda la venta de inmediato, dentro de la transacción en curso, para asignarle el identificador.
+    /// </summary>
+    Task AddAsync(Sale sale, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda de inmediato los cambios de la venta, dentro de la transacción en curso, para asignar los
+    /// identificadores de sus líneas nuevas.
+    /// </summary>
+    Task SaveAsync(Sale sale, CancellationToken cancellationToken = default);
+}

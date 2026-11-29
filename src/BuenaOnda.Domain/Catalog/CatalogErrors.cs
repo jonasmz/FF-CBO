@@ -60,6 +60,10 @@ public static class CatalogErrors
         "tables.not_found",
         "La mesa no existe.");
 
+    public static readonly DomainError TableInactive = DomainError.BusinessRule(
+        "tables.inactive",
+        "La mesa está inactiva.");
+
     public static readonly DomainError TableModified = DomainError.Conflict(
         "tables.modified",
         "La mesa cambió desde que se leyó. Vuelva a consultarla e intente de nuevo.");

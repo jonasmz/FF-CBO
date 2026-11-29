@@ -82,7 +82,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 4: arqueo y cierre
   - [x] Integrada en `main` (rama `spec/07-caja`)
 - **[08 Ventas](specs/08-ventas.md)**
-  - [ ] Etapa 1: apertura y líneas de venta
+  - [x] Etapa 1: apertura y líneas de venta
   - [ ] Etapa 2: descuentos
   - [ ] Etapa 3: cobros
   - [ ] Etapa 4: completar venta
