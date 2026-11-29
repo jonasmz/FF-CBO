@@ -96,7 +96,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 2: confirmación e integración con la venta
   - [x] Etapa 3: reintegros
   - [x] Etapa 4: arqueo completo y resultado de ventas
-  - [ ] Integrada en `main` (rama `spec/09-anulaciones-reintegros`)
+  - [x] Integrada en `main` (rama `spec/09-anulaciones-reintegros`)
 
 ### H6. Cierre del MVP
 
