@@ -10,6 +10,7 @@ internal static class SalesRegistration
         services.AddScoped<ISaleRepository, SaleRepository>();
         services.AddScoped<IDiscountRepository, DiscountRepository>();
         services.AddScoped<IAdjustmentRepository, AdjustmentRepository>();
+        services.AddScoped<IRefundRepository, RefundRepository>();
 
         return services;
     }

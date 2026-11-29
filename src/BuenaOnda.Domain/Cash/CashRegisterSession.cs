@@ -63,7 +63,8 @@ public sealed class CashRegisterSession : Entity<long>
     public Money ExpectedCash(CashFlow flow)
     {
         ArgumentNullException.ThrowIfNull(flow);
-        return Money.From(OpeningAmount.Amount + flow.CashPayments.Amount + flow.ManualNet.Amount);
+        return Money.From(
+            OpeningAmount.Amount + flow.CashPayments.Amount - flow.CashRefunds.Amount + flow.ManualNet.Amount);
     }
 
     /// <summary>

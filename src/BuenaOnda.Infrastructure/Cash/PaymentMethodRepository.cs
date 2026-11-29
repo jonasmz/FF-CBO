@@ -36,8 +36,10 @@ internal sealed class PaymentMethodRepository(BuenaOndaDbContext dbContext) : IP
     public Task<PaymentMethod?> FindForUseAsync(long id, CancellationToken cancellationToken = default) =>
         FindLockedAsync($"SELECT 1 FROM payment_methods WHERE id = {id} FOR SHARE", id, cancellationToken);
 
-    public Task<bool> IsUsedAsync(long id, CancellationToken cancellationToken = default) =>
-        dbContext.Set<Payment>().AnyAsync(payment => payment.PaymentMethodId == id, cancellationToken);
+    public async Task<bool> IsUsedAsync(long id, CancellationToken cancellationToken = default) =>
+        await dbContext.Set<Payment>().AnyAsync(payment => payment.PaymentMethodId == id, cancellationToken)
+        || await dbContext.Set<RefundPayment>()
+            .AnyAsync(payment => payment.PaymentMethodId == id, cancellationToken);
 
     public Task<bool> IsCodeTakenAsync(
         string code,

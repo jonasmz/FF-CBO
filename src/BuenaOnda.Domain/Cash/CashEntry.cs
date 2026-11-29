@@ -7,7 +7,7 @@ namespace BuenaOnda.Domain.Cash;
 /// <summary>
 /// Asiento del libro de caja. No se edita ni elimina: un error se compensa con el movimiento inverso
 /// (RN-07-07). Un movimiento manual lo crea la sesión (<see cref="CashRegisterSession.RecordMovement"/>); los
-/// de venta, anulación y cortesía, la venta.
+/// de venta, anulación, cortesía y reintegro, la venta.
 /// </summary>
 public sealed class CashEntry : Entity<long>
 {
@@ -41,6 +41,9 @@ public sealed class CashEntry : Entity<long>
 
     /// <summary>Anulación o cortesía que originó el asiento, de su mismo tipo.</summary>
     public long? SaleAdjustmentId { get; private set; }
+
+    /// <summary>Reintegro que originó el asiento; solo lo tiene uno de reintegro.</summary>
+    public long? SaleRefundId { get; private set; }
 
     public CashEntryType EntryType { get; private set; }
 
@@ -83,5 +86,22 @@ public sealed class CashEntry : Entity<long>
             now)
         {
             SaleAdjustmentId = adjustment.Id,
+        };
+
+    // Resta del resultado de ventas el total de un reintegro confirmado.
+    internal static CashEntry ForRefund(
+        long cashRegisterSessionId,
+        Refund refund,
+        UserId recordedByUserId,
+        DateTimeOffset now) =>
+        new(
+            cashRegisterSessionId,
+            CashEntryType.Refund,
+            Money.From(-refund.TotalAmount.Amount),
+            description: null,
+            recordedByUserId,
+            now)
+        {
+            SaleRefundId = refund.Id,
         };
 }

@@ -107,6 +107,13 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_sale_adjustments_sale");
 
+        // Tampoco los reintegros.
+        builder.HasMany(sale => sale.Refunds)
+            .WithOne()
+            .HasForeignKey(refund => refund.SaleId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_sale_refunds_sale");
+
         builder.HasIndex(sale => sale.OpenedAt)
             .IsDescending()
             .HasDatabaseName("ix_sales_created_at");

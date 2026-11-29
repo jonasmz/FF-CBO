@@ -20,6 +20,15 @@ internal sealed class CashFlowQuery(BuenaOndaDbContext dbContext) : ICashFlowQue
                 WHERE payment.cash_register_session_id = {sessionId} AND method.affects_cash_balance
                 """)
             .SingleAsync(cancellationToken);
+        var cashRefunds = await dbContext.Database
+            .SqlQuery<decimal>(
+                $"""
+                SELECT COALESCE(SUM(refund.amount), 0) AS "Value"
+                FROM sale_refund_payments AS refund
+                JOIN payment_methods AS method ON method.id = refund.payment_method_id
+                WHERE refund.cash_register_session_id = {sessionId} AND method.affects_cash_balance
+                """)
+            .SingleAsync(cancellationToken);
         var manualNet = await dbContext.Database
             .SqlQuery<decimal>(
                 $"""
@@ -30,6 +39,6 @@ internal sealed class CashFlowQuery(BuenaOndaDbContext dbContext) : ICashFlowQue
                 """)
             .SingleAsync(cancellationToken);
 
-        return new CashFlow(Money.From(cashPayments), Money.From(manualNet));
+        return new CashFlow(Money.From(cashPayments), Money.From(cashRefunds), Money.From(manualNet));
     }
 }

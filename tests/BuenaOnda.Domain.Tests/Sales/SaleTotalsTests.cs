@@ -62,7 +62,7 @@ public class SaleTotalsTests
         var burger = MenuItem.Create(category, null, "Hamburguesa", null, 10m, Now).Value;
         var cash = PaymentMethod.Create("CASH", "Efectivo", affectsCashBalance: true, Now).Value;
         var session = CashRegisterSession.Open(0m, user, Now).Value;
-        var flow = new CashFlow(Money.From(0m), Money.From(0m));
+        var flow = new CashFlow(Money.From(0m), Money.From(0m), Money.From(0m));
         var sale = Sale.Open(SaleType.Direct, null, null, null, user, Now).Value;
         var item = sale.AddItem(burger, category, 2m, null, Now).Value;
 

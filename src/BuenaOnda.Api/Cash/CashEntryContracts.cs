@@ -20,8 +20,8 @@ public sealed record RecordCashMovementRequest(
 
 /// <summary>
 /// Asiento de caja; <c>amount</c> es negativo cuando resta. Un asiento <c>SALE</c> indica su venta en
-/// <c>saleId</c>; uno <c>PRODUCT_VOID</c> o <c>COURTESY</c>, su ajuste en <c>saleAdjustmentId</c>. Ninguno de
-/// ellos tiene descripción.
+/// <c>saleId</c>; uno <c>PRODUCT_VOID</c> o <c>COURTESY</c>, su ajuste en <c>saleAdjustmentId</c>; uno
+/// <c>REFUND</c>, su reintegro en <c>saleRefundId</c>. Ninguno de ellos tiene descripción.
 /// </summary>
 public sealed record CashEntryResponse(
     long Id,
@@ -31,6 +31,7 @@ public sealed record CashEntryResponse(
     string? Description,
     long? SaleId,
     long? SaleAdjustmentId,
+    long? SaleRefundId,
     long RecordedByUserId,
     DateTimeOffset OccurredAt)
 {
@@ -42,6 +43,7 @@ public sealed record CashEntryResponse(
         entry.Description,
         entry.SaleId,
         entry.SaleAdjustmentId,
+        entry.SaleRefundId,
         entry.RecordedByUserId,
         entry.OccurredAt);
 }

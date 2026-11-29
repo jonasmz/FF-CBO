@@ -54,10 +54,14 @@ internal sealed class StockLedger(BuenaOndaDbContext dbContext) : IStockLedger
         var adjustments = dbContext.Set<SaleAdjustment>()
             .Where(adjustment => adjustment.SaleItemId == saleItemId);
 
+        var refundItems = dbContext.Set<RefundItem>()
+            .Where(item => item.SaleItemId == saleItemId);
+
         return await dbContext.Set<StockMovement>()
             .AsNoTracking()
             .Where(movement => movement.SaleItemId == saleItemId
-                || adjustments.Any(adjustment => adjustment.Id == movement.SaleAdjustmentId))
+                || adjustments.Any(adjustment => adjustment.Id == movement.SaleAdjustmentId)
+                || refundItems.Any(item => item.Id == movement.SaleRefundItemId))
             .ToListAsync(cancellationToken);
     }
 

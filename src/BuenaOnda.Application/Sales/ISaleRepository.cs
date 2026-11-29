@@ -13,12 +13,15 @@ public interface ISaleRepository
         PageRequest page,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Venta con sus líneas, descuentos, cobros y ajustes.</summary>
+    /// <summary>
+    /// Venta con sus líneas, descuentos, cobros y ajustes; sin sus reintegros, que solo trae
+    /// <see cref="LockAsync"/>.
+    /// </summary>
     Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Como <see cref="FindAsync"/>; además, hasta que termine la transacción en curso ninguna otra puede
-    /// bloquearla ni modificarla. Requiere una transacción.
+    /// Como <see cref="FindAsync"/>, más sus reintegros; además, hasta que termine la transacción en curso
+    /// ninguna otra puede bloquearla ni modificarla. Requiere una transacción.
     /// </summary>
     Task<Sale?> LockAsync(long id, CancellationToken cancellationToken = default);
 

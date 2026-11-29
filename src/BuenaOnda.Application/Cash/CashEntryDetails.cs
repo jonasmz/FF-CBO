@@ -13,6 +13,7 @@ public sealed record CashEntryDetails(
     string? Description,
     long? SaleId,
     long? SaleAdjustmentId,
+    long? SaleRefundId,
     long RecordedByUserId,
     DateTimeOffset OccurredAt)
 {
@@ -25,6 +26,7 @@ public sealed record CashEntryDetails(
         entry.Description,
         entry.SaleId,
         entry.SaleAdjustmentId,
+        entry.SaleRefundId,
         entry.RecordedByUserId.Value,
         entry.OccurredAt);
 }

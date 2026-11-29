@@ -45,8 +45,11 @@ public sealed class StockMovement : Entity<long>
     /// <summary>Línea de venta que originó el movimiento; solo la tiene uno de venta.</summary>
     public long? SaleItemId { get; private set; }
 
-    /// <summary>Anulación que repuso stock; solo la tiene un retorno.</summary>
+    /// <summary>Anulación que repuso stock; la tiene el retorno que originó una.</summary>
     public long? SaleAdjustmentId { get; private set; }
+
+    /// <summary>Línea de reintegro que repuso stock; la tiene el retorno que originó una.</summary>
+    public long? SaleRefundItemId { get; private set; }
 
     /// <summary>Merma: resta la cantidad perdida (RN-05-06).</summary>
     /// <param name="quantity">Cantidad perdida, mayor que 0.</param>
@@ -142,6 +145,24 @@ public sealed class StockMovement : Entity<long>
         QuantityDelta = returned.Quantity,
         UnitCost = returned.Consumption.UnitCost,
         SaleAdjustmentId = adjustment.Id,
+        EmployeeId = employeeId,
+        UserId = userId,
+        OccurredAt = now,
+    };
+
+    // Reposición por un reintegro, con el costo al que se consumió.
+    internal static StockMovement RefundReturn(
+        RefundItem item,
+        IngredientReturn returned,
+        UserId userId,
+        long? employeeId,
+        DateTimeOffset now) => new()
+    {
+        IngredientId = returned.Consumption.IngredientId,
+        MovementType = StockMovementType.Return,
+        QuantityDelta = returned.Quantity,
+        UnitCost = returned.Consumption.UnitCost,
+        SaleRefundItemId = item.Id,
         EmployeeId = employeeId,
         UserId = userId,
         OccurredAt = now,

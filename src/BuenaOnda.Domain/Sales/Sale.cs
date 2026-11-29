@@ -8,9 +8,10 @@ using BuenaOnda.Domain.Inventory;
 namespace BuenaOnda.Domain.Sales;
 
 /// <summary>
-/// Venta de mesa o directa con sus líneas, descuentos, cobros y ajustes. Mantiene sus totales (RN-08-08).
+/// Venta de mesa o directa con sus líneas, descuentos, cobros, ajustes y reintegros. Mantiene sus totales
+/// (RN-08-08).
 /// </summary>
-public sealed class Sale : Entity<long>
+public sealed partial class Sale : Entity<long>
 {
     public const int NotesMaxLength = 1000;
 
@@ -827,8 +828,8 @@ public sealed class Sale : Entity<long>
 
     /// <summary>
     /// Importe de un ajuste sobre la venta tal como está, o por qué no se admite: la cantidad de la línea,
-    /// sumada a la ya confirmada, no puede superar la vendida (RN-09-09), ni el importe el saldo pendiente. Sin
-    /// línea, el ajuste es de la venta y vale ese saldo.
+    /// sumada a la ya ajustada y reintegrada, no puede superar la vendida (RN-09-09), ni el importe el saldo
+    /// pendiente. Sin línea, el ajuste es de la venta y vale ese saldo.
     /// </summary>
     private Result<Money> AmountToAdjust(long? saleItemId, decimal? quantity)
     {
@@ -838,7 +839,7 @@ public sealed class Sale : Entity<long>
         {
             var tally = ConfirmedTally();
 
-            if (!tally.Fits(itemId, quantity!.Value))
+            if (!tally.Fits(itemId, RefundedUnits(itemId) + quantity!.Value))
             {
                 return Result<Money>.Failure(AdjustmentErrors.ExceedsLineQuantity);
             }
@@ -960,7 +961,7 @@ public sealed class Sale : Entity<long>
 
             if (adjustment.SaleItemId is { } itemId)
             {
-                if (!tally.Fits(itemId, adjustment.Quantity!.Value))
+                if (!tally.Fits(itemId, RefundedUnits(itemId) + adjustment.Quantity!.Value))
                 {
                     continue;
                 }

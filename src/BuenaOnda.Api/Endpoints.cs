@@ -41,5 +41,6 @@ internal static class Endpoints
         api.MapDiscountEndpoints();
         api.MapSaleEndpoints();
         api.MapAdjustmentEndpoints();
+        api.MapRefundEndpoints();
     }
 }

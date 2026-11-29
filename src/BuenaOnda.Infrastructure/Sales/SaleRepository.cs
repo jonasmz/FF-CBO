@@ -56,7 +56,20 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
             cancellationToken);
 
         // Consulta posterior al bloqueo: ve lo que confirmaron las transacciones anteriores.
-        return await FindAsync(id, cancellationToken);
+        var sale = await FindAsync(id, cancellationToken);
+
+        if (sale is not null)
+        {
+            // Aparte, para no multiplicar las filas de la consulta anterior: EF los une a la venta.
+            await dbContext.Set<Refund>()
+                .Where(refund => refund.SaleId == id)
+                .Include(refund => refund.Items)
+                .Include(refund => refund.Payments)
+                .AsSplitQuery()
+                .LoadAsync(cancellationToken);
+        }
+
+        return sale;
     }
 
     public Task<bool> IsTableOccupiedAsync(long tableId, CancellationToken cancellationToken = default) =>

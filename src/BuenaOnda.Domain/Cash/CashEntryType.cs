@@ -19,4 +19,9 @@ public enum CashEntryType
 
     /// <summary>Cortesía. No participa del efectivo esperado.</summary>
     Courtesy,
+
+    /// <summary>
+    /// Reintegro. El efectivo esperado no sale del asiento sino de sus devoluciones.
+    /// </summary>
+    Refund,
 }

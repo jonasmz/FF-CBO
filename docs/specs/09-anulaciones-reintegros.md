@@ -77,6 +77,8 @@ El consumo al completar es: `(cantidad vendida − cantidad anulada con reposici
 | RN-09-22 | Confirmar crea un asiento `REFUND` negativo |
 | RN-09-23 | Las líneas con reposición crean movimientos `RETURN` |
 
+Los límites de un reintegro se validan al solicitar y al confirmar, y solo cuentan lo confirmado. Cada línea indica cantidad, importe unitario y si repone stock; una misma línea de venta puede repetirse y sus cantidades se suman. La cantidad ya reintegrada tampoco se puede anular ni bonificar (RN-09-09). El importe unitario máximo es `precio unitario × total / subtotal`, redondeado a dos decimales.
+
 ### Reposición de stock
 
 La cantidad devuelta se calcula desde los movimientos `SALE` originales, nunca desde la receta actual:
@@ -138,14 +140,14 @@ El saldo pendiente de una venta es `total_amount − ajustes confirmados − cob
 
 ### Etapa 3: reintegros
 
-- [ ] Dominio, migración, solicitud, confirmación, devoluciones y retornos.
-- [ ] `affectsCashBalance` no cambia en un medio de pago con devoluciones (RN-07-09).
+- [x] Dominio, migración, solicitud, confirmación, devoluciones y retornos.
+- [x] Devoluciones en el efectivo esperado, necesarias para RN-09-21.
+- [x] `affectsCashBalance` no cambia en un medio de pago con devoluciones (RN-07-09).
 
 **Hecho cuando:** los reintegros sucesivos no superan lo cobrado y los retornos parciales no superan el consumo.
 
 ### Etapa 4: arqueo completo y resultado de ventas
 
-- [ ] Devoluciones en el efectivo esperado.
 - [ ] Resumen de sesión: totales por medio de pago, movimientos manuales y resultado de ventas (`SALE`, `PRODUCT_VOID`, `COURTESY`, `REFUND`).
 
 **Hecho cuando:** un escenario con ventas, anulación, cortesía, reintegro y movimientos manuales cuadra en efectivo y en resultado.
