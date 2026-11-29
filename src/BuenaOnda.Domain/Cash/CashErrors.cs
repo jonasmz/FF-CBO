@@ -24,6 +24,10 @@ public static class CashErrors
         "cash.session_closed",
         "La caja está cerrada y no admite operaciones.");
 
+    public static readonly DomainError InvalidCountedAmount = DomainError.Validation(
+        "cash.invalid_counted_amount",
+        "El monto contado debe estar entre 0 y 999999999999,99.");
+
     public static readonly DomainError InvalidMovementType = DomainError.Validation(
         "cash.invalid_movement_type",
         "El movimiento debe ser un ingreso o un egreso.");

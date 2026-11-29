@@ -35,6 +35,8 @@ La apertura recibe `openingAmount`, redondeado a dos decimales; fuera de rango r
 
 Un movimiento recibe `entryType` (`CASH_IN` o `CASH_OUT`), `amount` positivo, redondeado a dos decimales, y `description`, el motivo, recortado y de hasta 500 caracteres; datos inválidos responden 400. Sesión inexistente: 404 `cash.session_not_found`; cerrada: 409 `cash.session_closed`; egreso mayor que el efectivo esperado: 422 `cash.insufficient_cash`; ingreso que lo dejaría fuera de rango: 422 `cash.expected_cash_out_of_range`. Los asientos se listan paginados, del más reciente al más antiguo.
 
+El cierre recibe `countedAmount`, 0 o más y redondeado a dos decimales (fuera de rango, 400), y devuelve la sesión con el arqueo; si ya estaba cerrada responde 409 `cash.session_closed`. El listado de sesiones se pagina, de la apertura más reciente a la más antigua; una sesión inexistente responde 404 `cash.session_not_found`.
+
 ### Efectivo esperado
 
 ```
@@ -103,8 +105,8 @@ diferencia = contado − esperado
 
 ### Etapa 4: arqueo y cierre
 
-- [ ] Cálculo de efectivo esperado y cierre bajo bloqueo.
-- [ ] Listado y consulta de sesiones por identificador.
+- [x] Cálculo de efectivo esperado y cierre bajo bloqueo.
+- [x] Listado y consulta de sesiones por identificador.
 
 **Hecho cuando:** apertura 1000, ingreso 500, egreso 200 y contado 1250 dan esperado 1300 y diferencia −50.
 

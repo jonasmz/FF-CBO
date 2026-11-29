@@ -1,19 +1,41 @@
 using BuenaOnda.Api.Common;
+using BuenaOnda.Api.Identity;
 using BuenaOnda.Application.Cash;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Cash;
 
 internal static class CashSessionEndpoints
 {
+    private const string GetCashSessionRoute = "GetCashSession";
+
     public static void MapCashSessionEndpoints(this IEndpointRouteBuilder routes)
     {
-        // Cualquier rol opera la caja (RN-07-11).
+        // Cualquier rol opera la caja (RN-07-11); el historial es solo para ADMIN.
         var sessions = routes.MapGroup("/cash-sessions")
             .WithTags("Caja")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        sessions.MapGet("/", ListAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .WithName("ListCashSessions")
+            .WithSummary("Lista las sesiones de caja")
+            .WithDescription(
+                "Solo ADMIN. De la apertura más reciente a la más antigua. Paginado: page desde 1; pageSize 20 "
+                + "por defecto y 100 como máximo.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        sessions.MapGet("/{id:long}", GetAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .WithName(GetCashSessionRoute)
+            .WithSummary("Consulta una sesión de caja")
+            .WithDescription("Solo ADMIN. Incluye el arqueo si está cerrada.")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         sessions.MapPost("/", OpenAsync)
             .WithName("OpenCashSession")
@@ -50,19 +72,65 @@ internal static class CashSessionEndpoints
                 + "defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        sessions.MapPost("/{id:long}/close", CloseAsync)
+            .WithName("CloseCashSession")
+            .WithSummary("Cierra la caja con su arqueo")
+            .WithDescription(
+                "ADMIN o CASHIER. Recibe el efectivo contado, 0 o más, redondeado a dos decimales, y guarda el "
+                + "esperado y la diferencia (contado menos esperado). Una sesión cerrada no se reabre ni admite "
+                + "operaciones: cerrarla de nuevo responde 409.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
-    private static async Task<Results<Created<CashSessionResponse>, ProblemHttpResult>> OpenAsync(
+    private static async Task<Results<Ok<Page<CashSessionResponse>>, ProblemHttpResult>> ListAsync(
+        int? page,
+        int? pageSize,
+        CashSessionQueries queries,
+        CancellationToken cancellationToken)
+    {
+        var request = PageRequest.Create(page, pageSize);
+
+        if (request.IsFailure)
+        {
+            return request.Error.ToProblem();
+        }
+
+        var result = await queries.ListAsync(request.Value, cancellationToken);
+
+        return TypedResults.Ok(new Page<CashSessionResponse>(
+            [.. result.Items.Select(CashSessionResponse.From)], result.Total));
+    }
+
+    private static async Task<Results<Ok<CashSessionResponse>, ProblemHttpResult>> GetAsync(
+        long id,
+        CashSessionQueries queries,
+        CancellationToken cancellationToken) =>
+        ToResponse(await queries.GetAsync(id, cancellationToken));
+
+    private static async Task<Results<Ok<CashSessionResponse>, ProblemHttpResult>> CloseAsync(
+        long id,
+        CloseCashSessionRequest request,
+        CloseCashSession closeSession,
+        CancellationToken cancellationToken) =>
+        ToResponse(await closeSession.ExecuteAsync(id, request.CountedAmount!.Value, cancellationToken));
+
+    private static async Task<Results<CreatedAtRoute<CashSessionResponse>, ProblemHttpResult>> OpenAsync(
         OpenCashSessionRequest request,
         OpenCashSession openSession,
         CancellationToken cancellationToken)
     {
         var result = await openSession.ExecuteAsync(request.OpeningAmount!.Value, cancellationToken);
 
-        // Sin Location: la consulta por identificador es solo para ADMIN y todavía no existe.
-        return result.IsSuccess
-            ? TypedResults.Created((string?)null, CashSessionResponse.From(result.Value))
-            : result.Error.ToProblem();
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        var session = CashSessionResponse.From(result.Value);
+        return TypedResults.CreatedAtRoute(session, GetCashSessionRoute, new { id = session.Id });
     }
 
     private static async Task<Results<Created<CashEntryResponse>, ProblemHttpResult>> RecordMovementAsync(
@@ -104,12 +172,12 @@ internal static class CashSessionEndpoints
 
     private static async Task<Results<Ok<CashSessionResponse>, ProblemHttpResult>> GetCurrentAsync(
         CashSessionQueries queries,
-        CancellationToken cancellationToken)
-    {
-        var result = await queries.GetCurrentAsync(cancellationToken);
+        CancellationToken cancellationToken) =>
+        ToResponse(await queries.GetCurrentAsync(cancellationToken));
 
-        return result.IsSuccess
+    private static Results<Ok<CashSessionResponse>, ProblemHttpResult> ToResponse(
+        Result<CashSessionDetails> result) =>
+        result.IsSuccess
             ? TypedResults.Ok(CashSessionResponse.From(result.Value))
             : result.Error.ToProblem();
-    }
 }

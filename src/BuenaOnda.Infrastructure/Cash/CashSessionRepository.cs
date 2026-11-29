@@ -1,4 +1,5 @@
 using BuenaOnda.Application.Cash;
+using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Cash;
 using BuenaOnda.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,23 @@ namespace BuenaOnda.Infrastructure.Cash;
 
 internal sealed class CashSessionRepository(BuenaOndaDbContext dbContext) : ICashSessionRepository
 {
+    public async Task<Page<CashRegisterSession>> ListAsync(
+        PageRequest page,
+        CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.Set<CashRegisterSession>().AsNoTracking();
+
+        var total = await query.CountAsync(cancellationToken);
+        var sessions = await query
+            .OrderByDescending(session => session.OpenedAt)
+            .ThenByDescending(session => session.Id)
+            .Skip(page.Skip)
+            .Take(page.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new Page<CashRegisterSession>(sessions, total);
+    }
+
     public Task<CashRegisterSession?> FindOpenAsync(CancellationToken cancellationToken = default) =>
         dbContext.Set<CashRegisterSession>()
             .SingleOrDefaultAsync(session => session.Status == CashSessionStatus.Open, cancellationToken);

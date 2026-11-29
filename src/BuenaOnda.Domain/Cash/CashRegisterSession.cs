@@ -66,6 +66,39 @@ public sealed class CashRegisterSession : Entity<long>
         return Money.From(OpeningAmount.Amount + flow.ManualNet.Amount);
     }
 
+    /// <summary>
+    /// Cierra la sesión con su arqueo (RN-07-10): guarda el efectivo esperado, el contado y la diferencia,
+    /// contado menos esperado. No se reabre (RN-07-03).
+    /// </summary>
+    /// <remarks>El importe contado se redondea a dos decimales.</remarks>
+    /// <param name="countedAmount">Efectivo contado, 0 o más.</param>
+    /// <param name="flow">Totales vigentes de la sesión, leídos con ella bloqueada.</param>
+    /// <param name="userId">Usuario que cierra.</param>
+    /// <param name="now">Fecha del cierre.</param>
+    public Result Close(decimal countedAmount, CashFlow flow, UserId userId, DateTimeOffset now)
+    {
+        if (Status != CashSessionStatus.Open)
+        {
+            return CashErrors.SessionClosed;
+        }
+
+        if (countedAmount is < 0 or > MaxAmount)
+        {
+            return CashErrors.InvalidCountedAmount;
+        }
+
+        var expected = ExpectedCash(flow);
+        var counted = Money.From(countedAmount);
+
+        Status = CashSessionStatus.Closed;
+        ClosedByUserId = userId;
+        ClosedAt = now;
+        ExpectedClosingAmount = expected;
+        CountedClosingAmount = counted;
+        DifferenceAmount = Money.From(counted.Amount - expected.Amount);
+        return Result.Success();
+    }
+
     /// <summary>Ingreso o egreso manual de efectivo.</summary>
     /// <remarks>
     /// El importe se redondea a dos decimales y el motivo se recorta. El signo lo asigna el tipo (RN-07-05).

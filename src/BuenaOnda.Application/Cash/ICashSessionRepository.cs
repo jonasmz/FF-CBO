@@ -1,9 +1,13 @@
+using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Cash;
 
 namespace BuenaOnda.Application.Cash;
 
 public interface ICashSessionRepository
 {
+    /// <summary>Sesiones, de la apertura más reciente a la más antigua.</summary>
+    Task<Page<CashRegisterSession>> ListAsync(PageRequest page, CancellationToken cancellationToken = default);
+
     /// <summary>La sesión abierta, o <c>null</c> si la caja está cerrada.</summary>
     Task<CashRegisterSession?> FindOpenAsync(CancellationToken cancellationToken = default);
 
