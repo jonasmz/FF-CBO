@@ -30,11 +30,12 @@ public static class InventoryErrors
 
     public static readonly DomainError BaseUnitLocked = DomainError.BusinessRule(
         "ingredients.base_unit_locked",
-        "La unidad base no se puede cambiar: el ingrediente ya tiene movimientos de stock o está en una receta.");
+        "La unidad base no se puede cambiar: el ingrediente tiene movimientos de stock, está en una receta o "
+        + "figura en una orden de compra pendiente.");
 
     public static readonly DomainError IngredientInactive = DomainError.BusinessRule(
         "ingredients.inactive",
-        "El ingrediente está inactivo y no admite movimientos ni recetas.");
+        "El ingrediente está inactivo y no admite movimientos, recetas ni compras.");
 
     public static readonly DomainError StockOutOfRange = DomainError.BusinessRule(
         "ingredients.stock_out_of_range",

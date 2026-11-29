@@ -68,9 +68,9 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
   - [x] Etapa 3: recetas
   - [x] Integrada en `main` (rama `spec/05-inventario-recetas`)
 - **[06 Proveedores y compras](specs/06-compras.md)**
-  - [ ] Etapa 1: proveedores
-  - [ ] Etapa 2: órdenes de compra
-  - [ ] Etapa 3: recepción
+  - [x] Etapa 1: proveedores
+  - [x] Etapa 2: órdenes de compra
+  - [x] Etapa 3: recepción
   - [ ] Integrada en `main` (rama `spec/06-compras`)
 
 ### H4. Operación
@@ -113,7 +113,7 @@ Pueden avanzar en paralelo: 03 y 04; 07 respecto de 05 y 06; 06 respecto de 08.
 
 | Antes de | Validar supuestos |
 |---|---|
-| H3 | S-01, S-03 |
+| H3 | S-01 (S-03 confirmado) |
 | H4 | S-02, S-04, S-05, **S-06** |
 | H5 | S-07 a S-10 |
 

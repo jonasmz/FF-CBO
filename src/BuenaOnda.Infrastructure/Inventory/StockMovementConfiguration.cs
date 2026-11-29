@@ -32,10 +32,11 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
                     $"movement_type = '{Adjustment}' "
                     + $"OR (movement_type IN ('{Purchase}', '{Return}') AND quantity_delta > 0) "
                     + $"OR (movement_type IN ('{Sale}', '{Waste}') AND quantity_delta < 0)");
-                // Los demás tipos se admiten cuando existan sus columnas de origen (specs 06, 08 y 09).
+                // Las ventas y devoluciones se admiten cuando existan sus columnas de origen (specs 08 y 09).
                 table.HasCheckConstraint(
                     "ck_stock_movements_source",
-                    $"movement_type IN ('{Waste}', '{Adjustment}')");
+                    $"(movement_type = '{Purchase}' AND purchase_order_item_id IS NOT NULL) "
+                    + $"OR (movement_type IN ('{Waste}', '{Adjustment}') AND purchase_order_item_id IS NULL)");
             });
 
         builder.Property(movement => movement.MovementType)
@@ -51,6 +52,8 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             .HasConversion(userId => userId!.Value.Value, value => new UserId(value));
         builder.Property(movement => movement.Reason);
         builder.Property(movement => movement.OccurredAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        // La clave foránea compuesta con la línea de compra se crea en la migración.
+        builder.Property(movement => movement.PurchaseOrderItemId);
 
         builder.HasOne<Ingredient>()
             .WithMany()
@@ -66,6 +69,11 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.HasIndex(movement => new { movement.IngredientId, movement.OccurredAt })
             .IsDescending(false, true)
             .HasDatabaseName("ix_stock_movements_ingredient_occurred_at");
+        // Cada línea de compra ingresa stock una sola vez.
+        builder.HasIndex(movement => movement.PurchaseOrderItemId)
+            .IsUnique()
+            .HasFilter("purchase_order_item_id IS NOT NULL")
+            .HasDatabaseName("ux_stock_movements_purchase_item");
     }
 
     private static string ToCode(StockMovementType type) => type switch
