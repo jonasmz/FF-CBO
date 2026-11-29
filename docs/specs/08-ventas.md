@@ -35,7 +35,7 @@ No incluye comandas de cocina, división de cuentas, cambio de mesa, impuestos n
 | RN-08-10 | Porcentaje mayor que 0 y menor que 100; importe fijo mayor que 0 |
 | RN-08-11 | Solo se aplican descuentos activos y vigentes en la fecha local del restaurante |
 | RN-08-12 | Un mismo descuento no se aplica dos veces a una venta |
-| RN-08-13 | Cada descuento se calcula sobre el subtotal y se recalcula si cambian las líneas (S-04) |
+| RN-08-13 | Cada descuento se calcula sobre el subtotal y se recalcula si cambian las líneas (S-04, confirmado) |
 | RN-08-14 | La suma de descuentos debe ser menor que el subtotal; si no, se rechaza la operación |
 
 Si quitar líneas dejara los descuentos iguales o mayores que el subtotal, la operación se rechaza hasta quitar el descuento. La excepción es dejar la venta sin líneas: los descuentos aplicados se eliminan.
@@ -47,7 +47,7 @@ La vigencia se valida al aplicar el descuento.
 | ID | Regla |
 |---|---|
 | RN-08-15 | Un cobro exige caja abierta, medio activo e importe mayor que 0 |
-| RN-08-16 | Se puede cobrar una venta abierta o completada, hasta el saldo pendiente (S-05) |
+| RN-08-16 | Se puede cobrar una venta abierta o completada, hasta el saldo pendiente (S-05, confirmado) |
 | RN-08-17 | Se admiten varios cobros y medios por venta |
 | RN-08-18 | `amount` es lo aplicado a la venta; el vuelto no se guarda |
 | RN-08-19 | Los cobros no se editan ni eliminan |
@@ -62,7 +62,7 @@ Como los cobros no se eliminan, un cobro mal registrado solo se revierte con un 
 | RN-08-21 | Completar exige caja abierta, al menos una línea y total mayor que 0 |
 | RN-08-22 | Se puede completar sin cobros |
 | RN-08-23 | Completar ocurre una sola vez, en una única transacción |
-| RN-08-24 | Una venta con cobros no se puede cancelar (S-06, **pendiente de confirmar**) |
+| RN-08-24 | Una venta con cobros no se puede cancelar (S-06, confirmado) |
 | RN-08-25 | Cancelar no genera asientos ni consume stock; se pide motivo |
 | RN-08-26 | Una venta completada no se cancela: se corrige con la spec 09 |
 
