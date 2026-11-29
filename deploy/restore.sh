@@ -20,8 +20,11 @@ in_postgres() {
 
 # Primero se restaura aparte: si la copia falla, la base en uso no se toca.
 in_postgres 'createdb --username "$POSTGRES_USER" "${POSTGRES_DB}_restore_$STAMP"'
+# Los permisos no se toman de la copia: en un servidor nuevo el rol de la API todavía no existe.
 if ! in_postgres 'pg_restore --username "$POSTGRES_USER" --dbname "${POSTGRES_DB}_restore_$STAMP" \
-        --exit-on-error --single-transaction' < "$dump"; then
+        --no-privileges --exit-on-error --single-transaction' < "$dump" ||
+    ! in_postgres 'psql --username "$POSTGRES_USER" --dbname "${POSTGRES_DB}_restore_$STAMP" --quiet \
+        --file /app-role.sql > /dev/null'; then
     in_postgres 'dropdb --username "$POSTGRES_USER" "${POSTGRES_DB}_restore_$STAMP"'
     echo "No se pudo restaurar la copia. La base en uso no cambió." >&2
     exit 1

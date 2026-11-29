@@ -1,4 +1,5 @@
 # Producción en un solo servidor: Caddy atiende HTTPS y la API y PostgreSQL no publican puertos.
+# POSTGRES_USER es el dueño de la base (migraciones y copias); la API usa un rol que solo maneja datos.
 # Los valores se leen de deploy/.env (ver .env.example). Procedimiento: docs/despliegue.md.
 name: buena-onda-prod
 
@@ -16,8 +17,12 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-buena_onda}
       POSTGRES_USER: ${POSTGRES_USER:-buena_onda}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en deploy/.env}
+      # Para app-role.sql al restaurar una copia.
+      APP_DB_USER: ${POSTGRES_APP_USER:-buena_onda_app}
+      APP_DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?Definir POSTGRES_APP_PASSWORD en deploy/.env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./app-role.sql:/app-role.sql:ro,z
     healthcheck:
       # Por TCP: durante la inicialización el servidor solo atiende por socket local.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
@@ -39,6 +44,12 @@ services:
       PGDATABASE: ${POSTGRES_DB:-buena_onda}
       PGUSER: ${POSTGRES_USER:-buena_onda}
       PGPASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_USER: ${POSTGRES_APP_USER:-buena_onda_app}
+      APP_DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
+    volumes:
+      - ./app-role.sql:/app-role.sql:ro,z
+    # Después del script de migraciones, crea o actualiza el rol de la API.
+    command: ["--file", "/app-role.sql"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,7 +67,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Default: >-
-        Host=postgres;Database=${POSTGRES_DB:-buena_onda};Username=${POSTGRES_USER:-buena_onda};Password=${POSTGRES_PASSWORD}
+        Host=postgres;Database=${POSTGRES_DB:-buena_onda};Username=${POSTGRES_APP_USER:-buena_onda_app};Password=${POSTGRES_APP_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Definir JWT_SIGNING_KEY en deploy/.env}
       DataProtection__CertificatePath: /run/secrets/data_protection_certificate
       DataProtection__CertificatePassword: ${DATA_PROTECTION_CERT_PASSWORD:?Definir DATA_PROTECTION_CERT_PASSWORD en deploy/.env}

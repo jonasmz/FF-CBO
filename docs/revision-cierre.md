@@ -47,13 +47,14 @@ Base creada con el script idempotente, aplicado dos veces: 27 migraciones, 33 ta
 | HTTPS | Redirección 308, HSTS, `nosniff`, sin cabecera `Server`; cuerpos de más de 1 MB rechazados |
 | Claves de protección de datos | Cifradas en la base; en producción la API no arranca sin certificado o con una clave errónea |
 | Contenedor de la API | Usuario sin privilegios, sin capacidades y sin puertos publicados |
+| Usuario de la base | La API usa un rol sin privilegios de superusuario: se le deniegan crear, alterar, borrar o vaciar tablas, las tablas temporales, el historial de migraciones, roles, bases, esquemas, programas y archivos del servidor. El recorrido y las operaciones simultáneas se repitieron con él, sin errores de permisos |
 | OpenAPI y Scalar | Deshabilitados en producción |
 
-Cambios hechos durante la revisión: cabeceras reenviadas solo desde proxies declarados, CORS configurable, cifrado de claves con certificado y cabecera `Server` eliminada.
+Cambios hechos durante la revisión: cabeceras reenviadas solo desde proxies declarados, CORS configurable, cifrado de claves con certificado, cabecera `Server` eliminada y rol de base de datos propio para la API.
 
 ## Copia y restauración
 
-Probado: copia con la API en marcha; restauración de un archivo dañado (la base no cambia); eliminación del volumen de PostgreSQL y restauración en la base vacía, con las 34 tablas idénticas a las de la copia, inicio de sesión correcto y un enlace de recuperación emitido antes de la copia todavía válido.
+Probado: copia con la API en marcha; restauración de un archivo dañado (la base no cambia); eliminación del volumen de PostgreSQL y restauración en la base vacía, con las 34 tablas idénticas a las de la copia, inicio de sesión correcto y un enlace de recuperación emitido antes de la copia todavía válido. Con el rol de la API se repitió sobre un volumen sin ese rol: `restore.sh` lo crea con los mismos permisos.
 
 ## Límites conocidos
 
@@ -61,7 +62,6 @@ Ninguno impide desplegar; conviene decidir sobre ellos.
 
 | Límite | Efecto y posible mejora |
 |---|---|
-| La API usa el superusuario de PostgreSQL | Crear un rol propio, solo con permisos sobre datos, y dejar las migraciones al dueño |
 | Copias manuales, locales y sin cifrar | Programarlas, cifrarlas y enviarlas fuera del servidor |
 | Red solo IPv4 | Con registro AAAA, o desde el propio servidor, los clientes aparecen con la IP de la puerta de enlace |
 | Límite solo en `/auth`, por IP | Los equipos tras una misma IP comparten el cupo (`AUTH_RATE_LIMIT`) |

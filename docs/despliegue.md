@@ -31,7 +31,7 @@ chmod 600 .env
 Completar `.env`. Las claves se generan así:
 
 ```sh
-openssl rand -hex 24      # POSTGRES_PASSWORD y DATA_PROTECTION_CERT_PASSWORD, una para cada una
+openssl rand -hex 24      # POSTGRES_PASSWORD, POSTGRES_APP_PASSWORD y DATA_PROTECTION_CERT_PASSWORD, una para cada una
 openssl rand -base64 48   # JWT_SIGNING_KEY
 ```
 
@@ -65,7 +65,14 @@ docker compose run --rm migrate
 docker compose up -d --wait
 ```
 
-`migrate` aplica el script idempotente generado desde las migraciones: se puede repetir sin efectos. La API no migra al arrancar.
+`migrate` aplica el script idempotente generado desde las migraciones y después crea o actualiza el rol de la API (`app-role.sql`): se puede repetir sin efectos. La API no migra al arrancar.
+
+### Usuarios de la base
+
+| Variable | Lo usa | Permisos |
+|---|---|---|
+| `POSTGRES_USER` | `migrate`, copias y restauración | Superusuario y dueño de las tablas |
+| `POSTGRES_APP_USER` | La API | Leer y escribir datos; no cambia el esquema, no accede al historial de migraciones ni administra roles o bases |
 
 ### 4. Comprobación
 
@@ -147,7 +154,8 @@ Conviene usar la versión con la que se hizo la copia. Con una más nueva, la AP
 | Parches de PostgreSQL y Caddy | `docker compose pull postgres caddy` y `docker compose up -d --wait` |
 | Parches de la imagen de .NET | `docker compose --profile tools build --pull` y `docker compose up -d --wait` |
 | Cambiar la clave de firma | Editar `JWT_SIGNING_KEY` y `docker compose up -d api`; los access tokens vigentes dejan de servir |
-| Cambiar la clave de la base | `ALTER ROLE` en PostgreSQL, luego `.env` y `docker compose up -d` |
+| Cambiar la clave de la API en la base | Editar `POSTGRES_APP_PASSWORD`, `docker compose up -d --wait postgres`, `docker compose run --rm migrate` y `docker compose up -d --wait` |
+| Cambiar la clave del dueño de la base | `ALTER ROLE` en PostgreSQL, luego `.env` y `docker compose up -d --wait` |
 | Documentación interactiva | `OPENAPI_ENABLED=true` solo mientras se necesite: es pública |
 | Muchos equipos tras una misma IP | Subir `AUTH_RATE_LIMIT` si aparecen respuestas 429 |
 
@@ -160,6 +168,7 @@ No ejecutar `docker compose down -v`: elimina la base y los certificados.
 | Variable | Valor |
 |---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `ConnectionStrings__Default` | Con un rol que solo maneje datos, creado con `deploy/app-role.sql` después de cada migración |
 | `ReverseProxy__KnownProxies` | IP del proxy que atiende HTTPS; solo de él se aceptan `X-Forwarded-For` y `X-Forwarded-Proto` |
 | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Certificado PKCS#12 con clave privada |
 | `AllowedHosts` | Dominio público y los nombres que usen las comprobaciones de salud |
