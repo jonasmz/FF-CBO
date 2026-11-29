@@ -5,6 +5,14 @@ namespace BuenaOnda.Application.Sales;
 
 public interface ISaleRepository
 {
+    /// <summary>
+    /// Ventas que cumplen el filtro, de la abierta más recientemente a la más antigua, solo con sus cobros.
+    /// </summary>
+    Task<Page<Sale>> ListAsync(
+        SaleFilter filter,
+        PageRequest page,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Venta con sus líneas, descuentos y cobros.</summary>
     Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default);
 

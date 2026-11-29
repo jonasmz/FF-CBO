@@ -2,6 +2,7 @@ using BuenaOnda.Api.Common;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Sales;
 using BuenaOnda.Domain.Common;
+using BuenaOnda.Domain.Sales;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Sales;
@@ -17,6 +18,16 @@ internal static class SaleEndpoints
             .WithTags("Ventas")
             .RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        sales.MapGet("/", ListAsync)
+            .WithName("ListSales")
+            .WithSummary("Lista las ventas")
+            .WithDescription(
+                "ADMIN o CASHIER. De la abierta más recientemente a la más antigua, con sus totales, lo cobrado "
+                + "y el saldo. Filtros opcionales y combinables: status (OPEN, COMPLETED o CANCELLED), tableId, "
+                + "employeeId, y from (incluido) y to (excluido) sobre la apertura, en ISO 8601; sin zona se "
+                + "toman como UTC. Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         sales.MapGet("/{id:long}", GetAsync)
             .WithName(GetSaleRoute)
@@ -136,6 +147,18 @@ internal static class SaleEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
+        sales.MapPost("/{id:long}/cancel", CancelAsync)
+            .WithName("CancelSale")
+            .WithSummary("Cancela una venta")
+            .WithDescription(
+                "ADMIN o CASHIER. Exige una venta OPEN (409; sales.already_completed si está completada), sin "
+                + "cobros (422) y un motivo. No genera asientos ni consume stock, y libera la mesa. Devuelve la "
+                + "venta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         routes.MapGroup("/tables")
             .WithTags("Mesas")
             .RequireAuthorization()
@@ -148,6 +171,48 @@ internal static class SaleEndpoints
                 + "número. Una mesa está ocupada si tiene una venta abierta. Paginado: page desde 1; pageSize "
                 + "20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
+    }
+
+    private static async Task<Results<Ok<Page<SaleSummaryResponse>>, ProblemHttpResult>> ListAsync(
+        string? status,
+        long? tableId,
+        long? employeeId,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        int? page,
+        int? pageSize,
+        SaleQueries queries,
+        CancellationToken cancellationToken)
+    {
+        var request = PageRequest.Create(page, pageSize);
+
+        if (request.IsFailure)
+        {
+            return request.Error.ToProblem();
+        }
+
+        if (!TryParseStatus(status, out var requestedStatus))
+        {
+            return SalesErrors.InvalidStatus.ToProblem();
+        }
+
+        var filter = new SaleFilter
+        {
+            Status = requestedStatus,
+            TableId = tableId,
+            EmployeeId = employeeId,
+            From = from,
+            To = to,
+        };
+        var result = await queries.ListAsync(filter, request.Value, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        return TypedResults.Ok(new Page<SaleSummaryResponse>(
+            [.. result.Value.Items.Select(SaleSummaryResponse.From)], result.Value.Total));
     }
 
     private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> GetAsync(
@@ -237,6 +302,13 @@ internal static class SaleEndpoints
         CancellationToken cancellationToken) =>
         ToResponse(await completeSale.ExecuteAsync(id, cancellationToken));
 
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> CancelAsync(
+        long id,
+        CancelSaleRequest request,
+        CancelSale cancelSale,
+        CancellationToken cancellationToken) =>
+        ToResponse(await cancelSale.ExecuteAsync(id, request.Reason, cancellationToken));
+
     private static async Task<Results<Ok<Page<TableOccupancyResponse>>, ProblemHttpResult>>
         ListTableOccupancyAsync(
             int? page,
@@ -255,6 +327,20 @@ internal static class SaleEndpoints
 
         return TypedResults.Ok(new Page<TableOccupancyResponse>(
             [.. result.Items.Select(TableOccupancyResponse.From)], result.Total));
+    }
+
+    // La consulta no pasa por el conversor JSON: aquí se leen los mismos códigos. Vacío no filtra.
+    private static bool TryParseStatus(string? code, out SaleStatus? status)
+    {
+        status = code?.ToUpperInvariant() switch
+        {
+            "OPEN" => SaleStatus.Open,
+            "COMPLETED" => SaleStatus.Completed,
+            "CANCELLED" => SaleStatus.Cancelled,
+            _ => null,
+        };
+
+        return status is not null || string.IsNullOrEmpty(code);
     }
 
     private static Results<Ok<SaleResponse>, ProblemHttpResult> ToResponse(Result<SaleDetails> result) =>

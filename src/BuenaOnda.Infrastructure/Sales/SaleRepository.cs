@@ -9,6 +9,26 @@ namespace BuenaOnda.Infrastructure.Sales;
 
 internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleRepository
 {
+    public async Task<Page<Sale>> ListAsync(
+        SaleFilter filter,
+        PageRequest page,
+        CancellationToken cancellationToken = default)
+    {
+        var query = Apply(filter, dbContext.Set<Sale>().AsNoTracking());
+        var total = await query.CountAsync(cancellationToken);
+        var sales = await query
+            .OrderByDescending(sale => sale.OpenedAt)
+            .ThenByDescending(sale => sale.Id)
+            .Skip(page.Skip)
+            .Take(page.PageSize)
+            .Include(sale => sale.Payments)
+            // Una sola consulta, para que lo cobrado sea del mismo momento que los totales.
+            .AsSingleQuery()
+            .ToListAsync(cancellationToken);
+
+        return new Page<Sale>(sales, total);
+    }
+
     public Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default) =>
         dbContext.Set<Sale>()
             .Include(sale => sale.Items)
@@ -74,6 +94,38 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
     {
         dbContext.Add(sale);
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    // Solo se agregan las condiciones pedidas, para que PostgreSQL pueda usar los índices.
+    private static IQueryable<Sale> Apply(SaleFilter filter, IQueryable<Sale> query)
+    {
+        if (filter.Status is { } status)
+        {
+            query = query.Where(sale => sale.Status == status);
+        }
+
+        if (filter.TableId is { } tableId)
+        {
+            query = query.Where(sale => sale.TableId == tableId);
+        }
+
+        if (filter.EmployeeId is { } employeeId)
+        {
+            query = query.Where(sale => sale.EmployeeId == employeeId);
+        }
+
+        // La base solo admite instantes en UTC.
+        if (filter.From?.ToUniversalTime() is { } from)
+        {
+            query = query.Where(sale => sale.OpenedAt >= from);
+        }
+
+        if (filter.To?.ToUniversalTime() is { } to)
+        {
+            query = query.Where(sale => sale.OpenedAt < to);
+        }
+
+        return query;
     }
 
     // La venta ya está seguida por el contexto: basta con guardar.

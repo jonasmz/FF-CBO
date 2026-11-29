@@ -28,6 +28,22 @@ public static class SalesErrors
         "sales.total_not_positive",
         "Solo se puede completar una venta con total mayor que 0.");
 
+    public static readonly DomainError HasPayments = DomainError.BusinessRule(
+        "sales.has_payments",
+        "Una venta con cobros no se puede cancelar.");
+
+    public static readonly DomainError InvalidCancellationReason = DomainError.Validation(
+        "sales.invalid_cancellation_reason",
+        $"El motivo es obligatorio y no puede superar los {Sale.CancellationReasonMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidDateRange = DomainError.Validation(
+        "sales.invalid_date_range",
+        "La fecha inicial debe ser anterior a la final.");
+
+    public static readonly DomainError InvalidStatus = DomainError.Validation(
+        "sales.invalid_status",
+        "El estado debe ser OPEN, COMPLETED o CANCELLED.");
+
     public static readonly DomainError TableOccupied = DomainError.Conflict(
         "sales.table_occupied",
         "La mesa ya tiene una venta abierta.");

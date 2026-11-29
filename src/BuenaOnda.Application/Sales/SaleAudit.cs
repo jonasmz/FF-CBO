@@ -21,6 +21,7 @@ public static class SaleAudit
     public const string DiscountRemoved = "sales.discount_removed";
     public const string PaymentRecorded = "sales.payment_recorded";
     public const string Completed = "sales.completed";
+    public const string Cancelled = "sales.cancelled";
     public const string DiscountChanged = "discounts.changed";
 
     /// <summary>Datos auditables de la apertura de una venta.</summary>
@@ -101,6 +102,19 @@ public static class SaleAudit
             .ToList();
         return values;
     }
+
+    /// <summary>Estado de una venta.</summary>
+    internal static Dictionary<string, object?> Status(Sale sale) => new()
+    {
+        ["status"] = sale.Status,
+    };
+
+    /// <summary>Datos auditables de una cancelación.</summary>
+    internal static Dictionary<string, object?> Cancellation(Sale sale) => new(Status(sale))
+    {
+        ["cancelledAt"] = sale.CancelledAt,
+        ["cancellationReason"] = sale.CancellationReason,
+    };
 
     /// <summary>Datos auditables de un descuento.</summary>
     internal static Dictionary<string, object?> Values(Discount discount) => new()

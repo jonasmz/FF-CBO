@@ -110,6 +110,12 @@ El consumo usa la receta vigente, que se bloquea junto con sus ingredientes; se 
 
 La mercadería preparada de una venta cancelada se carga como `WASTE` (spec 05).
 
+Cancelar recibe `reason`, obligatorio, recortado y de hasta 500 caracteres; no pide la versión de la venta, porque la bloquea, ni caja abierta. La venta conserva líneas, descuentos y totales, y deja libre la mesa. Una venta completada responde 409 `sales.already_completed`; una ya cancelada, 409 `sales.not_open`; con cobros, 422 `sales.has_payments`.
+
+### Consultas
+
+`GET /sales` lista las ventas de la abierta más recientemente a la más antigua, paginadas, con sus totales, lo cobrado y el saldo, sin líneas, descuentos ni cobros. Los filtros son opcionales y combinables: `status`, `tableId`, `employeeId`, y `from` (incluido) y `to` (excluido) sobre la fecha de apertura, en ISO 8601; sin zona se toman como UTC. Un estado desconocido responde 400 `sales.invalid_status`; `from` que no sea anterior a `to`, 400 `sales.invalid_date_range`. Filtrar por una mesa o un empleado inexistente devuelve una lista vacía.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -179,7 +185,7 @@ La consulta de una venta incluye total, cobrado y saldo.
 
 ### Etapa 5: cancelación y consultas
 
-- [ ] Cancelación y listados por estado, mesa, empleado y fechas.
+- [x] Cancelación y listados por estado, mesa, empleado y fechas.
 
 **Hecho cuando:** cancelar libera la mesa sin tocar caja ni stock.
 

@@ -14,6 +14,8 @@ public sealed class Sale : Entity<long>
 {
     public const int NotesMaxLength = 1000;
 
+    public const int CancellationReasonMaxLength = 500;
+
     /// <summary>Mayor importe, de línea o de venta, que admite la persistencia.</summary>
     public const decimal MaxAmount = 999_999_999_999.99m;
 
@@ -517,6 +519,43 @@ public sealed class Sale : Entity<long>
         CompletedAt = now;
         UpdatedAt = now;
         return completion;
+    }
+
+    /// <summary>
+    /// Cancela una venta abierta sin cobros (RN-08-24, RN-08-26). No genera asientos ni consume stock
+    /// (RN-08-25), y conserva sus líneas, descuentos y totales.
+    /// </summary>
+    /// <param name="reason">Motivo, obligatorio; se recorta.</param>
+    /// <param name="now">Fecha de la cancelación.</param>
+    public Result Cancel(string reason, DateTimeOffset now)
+    {
+        if (Status == SaleStatus.Completed)
+        {
+            return SalesErrors.AlreadyCompleted;
+        }
+
+        if (Status != SaleStatus.Open)
+        {
+            return SalesErrors.NotOpen;
+        }
+
+        var newReason = reason?.Trim() ?? string.Empty;
+
+        if (newReason.Length is 0 or > CancellationReasonMaxLength)
+        {
+            return SalesErrors.InvalidCancellationReason;
+        }
+
+        if (_payments.Count > 0)
+        {
+            return SalesErrors.HasPayments;
+        }
+
+        Status = SaleStatus.Cancelled;
+        CancelledAt = now;
+        CancellationReason = newReason;
+        UpdatedAt = now;
+        return Result.Success();
     }
 
     private Result<SaleItem> EditableItem(long itemId)

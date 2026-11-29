@@ -84,6 +84,46 @@ public sealed record PaymentResponse(
     long RecordedByUserId,
     DateTimeOffset PaidAt);
 
+/// <summary>Cancelación de una venta abierta.</summary>
+public sealed record CancelSaleRequest(
+    [Required(ErrorMessage = "El motivo es obligatorio.")]
+    [MaxLength(500, ErrorMessage = "El motivo no puede superar los 500 caracteres.")]
+    string Reason);
+
+/// <summary>Venta en un listado, sin líneas, descuentos ni cobros.</summary>
+public sealed record SaleSummaryResponse(
+    long Id,
+    SaleType SaleType,
+    SaleStatus Status,
+    long? TableId,
+    long? EmployeeId,
+    long CreatedByUserId,
+    decimal SubtotalAmount,
+    decimal DiscountAmount,
+    decimal TotalAmount,
+    decimal PaidAmount,
+    decimal BalanceAmount,
+    DateTimeOffset OpenedAt,
+    DateTimeOffset? CompletedAt,
+    DateTimeOffset? CancelledAt)
+{
+    internal static SaleSummaryResponse From(SaleSummary sale) => new(
+        sale.Id,
+        sale.SaleType,
+        sale.Status,
+        sale.TableId,
+        sale.EmployeeId,
+        sale.CreatedByUserId,
+        sale.SubtotalAmount,
+        sale.DiscountAmount,
+        sale.TotalAmount,
+        sale.PaidAmount,
+        sale.BalanceAmount,
+        sale.OpenedAt,
+        sale.CompletedAt,
+        sale.CancelledAt);
+}
+
 /// <summary>Venta con sus líneas, descuentos y cobros; <c>version</c> se envía al editarla.</summary>
 public sealed record SaleResponse(
     long Id,
