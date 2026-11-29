@@ -34,7 +34,7 @@ public static class InventoryErrors
 
     public static readonly DomainError IngredientInactive = DomainError.BusinessRule(
         "ingredients.inactive",
-        "El ingrediente está inactivo y no admite movimientos ni recetas.");
+        "El ingrediente está inactivo y no admite movimientos, recetas ni compras.");
 
     public static readonly DomainError StockOutOfRange = DomainError.BusinessRule(
         "ingredients.stock_out_of_range",

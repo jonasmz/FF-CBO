@@ -33,5 +33,6 @@ internal static class Endpoints
         api.MapStockMovementEndpoints();
         api.MapRecipeEndpoints();
         api.MapSupplierEndpoints();
+        api.MapPurchaseOrderEndpoints();
     }
 }

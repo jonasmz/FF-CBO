@@ -104,6 +104,7 @@ Las referencias entre proyectos hacen cumplir estas reglas. Una sola prueba veri
 | `IAuditWriter` | Eventos de auditoría |
 | `IEmailSender` | Envío de correo |
 | `TimeProvider` (.NET) | Fecha y hora |
+| `IRestaurantCalendar` | Fechas sin hora en la zona del restaurante |
 
 ## 4. Base de datos y migraciones
 

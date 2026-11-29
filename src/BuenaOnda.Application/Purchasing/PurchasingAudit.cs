@@ -10,7 +10,12 @@ public static class PurchasingAudit
 {
     public const string SupplierEntity = "supplier";
 
+    public const string PurchaseOrderEntity = "purchase_order";
+
     public const string SupplierChanged = "purchases.supplier_changed";
+    public const string PurchaseOrderCreated = "purchases.created";
+    public const string PurchaseOrderOrdered = "purchases.ordered";
+    public const string PurchaseOrderCancelled = "purchases.cancelled";
 
     /// <summary>Datos auditables de un proveedor.</summary>
     internal static Dictionary<string, object?> Values(Supplier supplier) => new()
@@ -26,4 +31,28 @@ public static class PurchasingAudit
     /// <summary>Evento sobre un proveedor.</summary>
     internal static AuditEntry OnSupplier(string eventType, long supplierId) =>
         new(eventType, SupplierEntity, supplierId);
+
+    /// <summary>Datos auditables de una orden de compra y sus líneas.</summary>
+    internal static Dictionary<string, object?> Values(PurchaseOrder order) => new()
+    {
+        ["supplierId"] = order.SupplierId,
+        ["orderNumber"] = order.OrderNumber,
+        ["orderDate"] = order.OrderDate,
+        ["status"] = order.Status,
+        ["totalAmount"] = order.TotalAmount.Amount,
+        ["notes"] = order.Notes,
+        ["items"] = order.Items
+            .Select(item => new Dictionary<string, object?>
+            {
+                ["ingredientId"] = item.IngredientId,
+                ["quantity"] = item.Quantity.Value,
+                ["unitPrice"] = item.UnitPrice,
+                ["lineTotalAmount"] = item.LineTotalAmount.Amount,
+            })
+            .ToList(),
+    };
+
+    /// <summary>Evento sobre una orden de compra.</summary>
+    internal static AuditEntry OnPurchaseOrder(string eventType, long purchaseOrderId) =>
+        new(eventType, PurchaseOrderEntity, purchaseOrderId);
 }

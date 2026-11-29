@@ -31,13 +31,19 @@ Si una orden repite un ingrediente, el costo final es el de la línea de mayor `
 
 El proveedor se crea activo; solo `name` es obligatorio y puede repetirse, y `contactName`, `phone`, `email` y `address` son opcionales. Los textos se recortan y un opcional vacío queda sin valor, salvo `email`, que si se envía debe ser un correo válido. `PUT` reemplaza sus datos y estado (`isActive`) con la versión leída: si cambió responde 409 `suppliers.modified`; si no existe, 404 `suppliers.not_found`. No se elimina. El listado incluye los inactivos, se pagina y se ordena por nombre. El alta, la edición y la desactivación se auditan con `purchases.supplier_changed`; guardar sin cambios no genera evento.
 
+La orden se crea en `DRAFT`, a nombre del usuario, con `supplierId` e `items` (`ingredientId`, `quantity`, `unitPrice`) obligatorios; `items` puede estar vacío. `orderNumber` (hasta 50 caracteres) y `notes` (hasta 1000) son opcionales, y sin `orderDate` toma la fecha de hoy en la zona horaria del restaurante. Cantidades y precios se redondean a cuatro decimales y cada total de línea a dos (S-01); un total de línea u orden fuera de `NUMERIC(14,2)` responde 422 `purchase_orders.amount_out_of_range`. Las líneas conservan el orden enviado y pueden repetir ingrediente.
+
+Un proveedor o ingrediente inexistente responde 404; un ingrediente inactivo, 422 `ingredients.inactive`, al crear, editar o pedir (RN-05-12); un número repetido, 409 `purchase_orders.number_taken`. Un borrador admite un proveedor inactivo: se rechaza al pedir, con 422 `suppliers.inactive`. Pedir una orden sin líneas responde 422 `purchase_orders.empty`.
+
+`PUT` reemplaza cabecera y líneas con la versión leída, y exige `orderDate`: si cambió responde 409 `purchase_orders.modified`; fuera de `DRAFT`, 409 `purchase_orders.not_draft`. Las líneas reemplazadas reciben identificadores nuevos; repetir el contenido actual no cambia nada. `order` y `cancel` no reciben cuerpo; desde un estado que no lo permite responden 409 `purchase_orders.invalid_transition`. El listado se pagina, va de la fecha más reciente a la más antigua y no incluye las líneas; la consulta por identificador, sí. Editar un borrador no genera evento de auditoría: `purchases.ordered` registra el contenido que se pidió.
+
 ## Diseño
 
 | Capa | Elementos |
 |---|---|
 | Domain | `Supplier`, `PurchaseOrder` (agregado con líneas y estados) |
 | Application | Gestión de proveedores; crear, editar, ordenar, recibir y cancelar |
-| Puertos | `ISupplierRepository`, `IPurchaseOrderRepository`, `IStockLedger`, `IIngredientRepository` |
+| Puertos | `ISupplierRepository`, `IPurchaseOrderRepository`, `IStockLedger`, `IIngredientRepository`, `IRestaurantCalendar` |
 | Infrastructure | Mapeos y repositorios |
 
 **Auditoría:** `purchases.supplier_changed`, `purchases.created`, `purchases.ordered`, `purchases.received`, `purchases.cancelled`.
@@ -70,7 +76,7 @@ El proveedor se crea activo; solo `name` es obligatorio y puede repetirse, y `co
 
 ### Etapa 2: órdenes de compra
 
-- [ ] Agregado, totales, transiciones, migración y endpoints.
+- [x] Agregado, totales, transiciones, migración y endpoints.
 
 **Hecho cuando:** las transiciones no permitidas devuelven 409.
 
