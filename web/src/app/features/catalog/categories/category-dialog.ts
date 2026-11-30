@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { Observable } from 'rxjs';
 import { FieldError } from '@/app/shared/field-error/field-error';
-import { EntityDialog } from '../common/entity-dialog';
+import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
 import { CategoriesApi, Category } from './categories-api';
 
 @Component({

@@ -14,6 +14,7 @@ export const appRoutes: Routes = [
             { path: 'reversals', loadChildren: () => import('./app/features/reversals/reversals.routes').then((m) => m.reversalsRoutes) },
             { path: 'cash', loadChildren: () => import('./app/features/cash/cash.routes').then((m) => m.cashRoutes) },
             { path: 'catalog', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/catalog/catalog.routes').then((m) => m.catalogRoutes) },
+            { path: 'inventory', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/inventory/inventory.routes').then((m) => m.inventoryRoutes) },
             { path: 'admin/users', title: 'Usuarios · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/identity/users/users').then((m) => m.Users) },
             { path: 'admin', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/administration/administration.routes').then((m) => m.administrationRoutes) }
         ]

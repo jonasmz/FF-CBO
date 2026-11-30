@@ -4,7 +4,7 @@ import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { Observable } from 'rxjs';
 import { FieldError } from '@/app/shared/field-error/field-error';
-import { EntityDialog } from '../common/entity-dialog';
+import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
 import { PaymentMethod, PaymentMethodsApi } from './payment-methods-api';
 
 @Component({

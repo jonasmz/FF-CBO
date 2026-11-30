@@ -6,7 +6,7 @@ import { SelectModule } from '@openng/optimus-ui/select';
 import { Observable } from 'rxjs';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { Category } from '../categories/categories-api';
-import { EntityDialog } from '../common/entity-dialog';
+import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
 import { MenuItem, MenuItemsApi } from './menu-items-api';
 
 @Component({

@@ -13,7 +13,7 @@ import { MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { CategoriesApi, Category } from '../categories/categories-api';
-import { StateChange } from '../common/state-change';
+import { StateChange } from '@/app/shared/state-change/state-change';
 import { MenuItemDialog } from './menu-item-dialog';
 import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
 

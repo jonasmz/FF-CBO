@@ -4,7 +4,7 @@ import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { Observable } from 'rxjs';
 import { FieldError } from '@/app/shared/field-error/field-error';
-import { EntityDialog } from '../common/entity-dialog';
+import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
 import { DiningTable, TablesApi } from './tables-api';
 
 @Component({

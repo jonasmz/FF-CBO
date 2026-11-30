@@ -9,7 +9,7 @@ import { Notifier } from '@/app/core/notifications/notifier';
 import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 
 /**
- * Diálogo de alta y edición del catálogo. Los campos se proyectan, dentro de un contenedor con el mismo
+ * Diálogo de alta y edición de un registro. Los campos se proyectan, dentro de un contenedor con el mismo
  * `formGroup`. Se crea cada vez que se abre y conserva lo escrito ante cualquier rechazo.
  */
 @Component({
