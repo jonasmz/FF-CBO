@@ -35,6 +35,11 @@ export class UsersApi {
         return this.api.put<UserAccount>(`/users/${id}`, changes);
     }
 
+    /** `null` desvincula; un empleado distinto reemplaza al anterior. */
+    linkEmployee(id: number, employeeId: number | null): Observable<UserAccount> {
+        return this.api.put<UserAccount>(`/users/${id}/employee`, { employeeId });
+    }
+
     setActive(id: number, active: boolean): Observable<void> {
         return this.api.post<void>(`/users/${id}/${active ? 'activate' : 'deactivate'}`);
     }

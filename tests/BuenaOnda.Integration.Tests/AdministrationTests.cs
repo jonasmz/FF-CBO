@@ -21,6 +21,7 @@ public class AdministrationTests(BuenaOndaApiFactory factory) : IClassFixture<Bu
 
         // La configuración existe desde el arranque.
         var settings = await GetAsync("/api/v1/settings");
+        Assert.Equal("America/Argentina/Buenos_Aires", settings.GetProperty("timeZone").GetString());
         var updated = await ReadAsync(await client.PutAsJsonAsync(
             "/api/v1/settings",
             new { name = "Buffet", currencyCode = "usd", version = settings.GetProperty("version").GetString() },

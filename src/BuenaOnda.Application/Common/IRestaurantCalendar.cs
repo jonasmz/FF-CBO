@@ -6,4 +6,7 @@ namespace BuenaOnda.Application.Common;
 public interface IRestaurantCalendar
 {
     DateOnly Today { get; }
+
+    /// <summary>Identificador IANA de la zona horaria.</summary>
+    string TimeZone { get; }
 }

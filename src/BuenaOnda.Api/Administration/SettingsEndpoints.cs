@@ -1,6 +1,7 @@
 using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Application.Administration;
+using BuenaOnda.Application.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Administration;
@@ -33,12 +34,14 @@ internal static class SettingsEndpoints
 
     private static async Task<Ok<SettingsResponse>> GetAsync(
         SettingsQueries queries,
+        IRestaurantCalendar calendar,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(SettingsResponse.From(await queries.GetAsync(cancellationToken)));
+        TypedResults.Ok(SettingsResponse.From(await queries.GetAsync(cancellationToken), calendar.TimeZone));
 
     private static async Task<Results<Ok<SettingsResponse>, ProblemHttpResult>> UpdateAsync(
         UpdateSettingsRequest request,
         UpdateSettings updateSettings,
+        IRestaurantCalendar calendar,
         CancellationToken cancellationToken)
     {
         var result = await updateSettings.ExecuteAsync(
@@ -51,7 +54,7 @@ internal static class SettingsEndpoints
             cancellationToken);
 
         return result.IsSuccess
-            ? TypedResults.Ok(SettingsResponse.From(result.Value))
+            ? TypedResults.Ok(SettingsResponse.From(result.Value, calendar.TimeZone))
             : result.Error.ToProblem();
     }
 }
