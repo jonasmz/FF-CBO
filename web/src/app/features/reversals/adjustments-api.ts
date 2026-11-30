@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
+import { Page, PageRequest } from '@/app/core/api/page';
 
 export type AdjustmentType = 'PRODUCT_VOID' | 'COURTESY';
 
@@ -33,8 +34,17 @@ export class AdjustmentsApi {
         return this.api.getAll<Adjustment>('/adjustments', { saleId });
     }
 
+    /** Del más reciente al más antiguo; sin estado, todos. */
+    list(request: PageRequest, status: ReversalStatus | null): Observable<Page<Adjustment>> {
+        return this.api.getPage<Adjustment>('/adjustments', request, { status });
+    }
+
     request(saleId: number, data: AdjustmentData): Observable<Adjustment> {
         return this.api.post<Adjustment>(`/sales/${saleId}/adjustments`, data);
+    }
+
+    confirm(id: number): Observable<Adjustment> {
+        return this.api.post<Adjustment>(`/adjustments/${id}/confirm`);
     }
 
     cancel(id: number): Observable<Adjustment> {

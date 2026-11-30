@@ -6,9 +6,9 @@ import { SessionStore } from '@/app/core/auth/session-store';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { Adjustment } from '@/app/features/reversals/adjustments-api';
-import { ADJUSTMENT_TYPES, REVERSAL_STATUSES } from '@/app/features/reversals/reversal-labels';
+import { ADJUSTMENT_TYPES, REVERSAL_STATUSES, adjustmentTarget, canCancel } from '@/app/features/reversals/reversal-labels';
 import { Confirm } from '@/app/shared/confirm/confirm';
-import { formatMoney, formatQuantity } from '@/app/shared/format/format';
+import { formatMoney } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { Sale } from '../sales-api';
 import { SaleStore } from './sale-store';
@@ -81,20 +81,11 @@ export class SaleCorrections {
     protected readonly confirming = signal(false);
 
     protected target(adjustment: Adjustment): string {
-        if (adjustment.saleItemId === null) {
-            return 'Venta completa';
-        }
-
-        const name = this.sale().items.find((item) => item.id === adjustment.saleItemId)?.itemName ?? `Línea #${adjustment.saleItemId}`;
-
-        return `${formatQuantity(adjustment.quantity!)} × ${name}`;
+        return adjustmentTarget(adjustment, this.sale().items);
     }
 
-    /** Pendiente, y de ADMIN o de quien la solicitó (RU-06-07). */
     protected cancellable(adjustment: Adjustment): boolean {
-        const user = this.session.user();
-
-        return adjustment.status === 'PENDING' && (user?.role === 'ADMIN' || user?.userId === adjustment.createdByUserId);
+        return canCancel(adjustment, this.session.user());
     }
 
     protected async cancel(adjustment: Adjustment): Promise<void> {

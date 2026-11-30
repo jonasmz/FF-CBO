@@ -55,8 +55,8 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 
 ### Etapa 3: bandeja y confirmación de ajustes
 
-- [ ] Bandeja con pendientes primero y confirmación.
-- [ ] Verificación `FX-06-03`.
+- [x] Bandeja con pendientes primero y confirmación. La bandeja abre filtrada en pendientes; la pestaña de reintegros se agrega en la etapa 4.
+- [x] Verificación `FX-06-03`.
 
 **Hecho cuando (FX-06-03):** `reversas`. ADMIN confirma la anulación de V3 y el saldo pasa a 4000; se cobra en efectivo y se completa. Verificación: V3 `COMPLETED`, Gaseosa lata 21 y asientos de venta 5500 y anulación −1500.
 

@@ -1,3 +1,4 @@
+import { findBy } from '../lib/api.mjs';
 import { findSales } from '../lib/sales.mjs';
 
 export default {
@@ -25,6 +26,32 @@ export default {
                 .map((text) => text.split(' ')[0])
                 .join(),
             'COURTESY'
+        );
+    },
+
+    'FX-06-03': async ({ api, expect }) => {
+        const { v3 } = await findSales(api);
+        const ingredients = await api.list('/ingredients');
+        const sessions = await api.list('/cash-sessions');
+        const entries = await api.list(`/cash-sessions/${sessions[0]?.id}/entries`);
+        const [adjustment] = await api.list(`/adjustments?saleId=${v3.id}`);
+        const amounts = (matches) =>
+            entries
+                .filter(matches)
+                .map((entry) => entry.amount)
+                .join();
+
+        expect('Estado de V3', v3.status, 'COMPLETED');
+        expect('Stock Gaseosa lata', findBy(ingredients, 'name', 'Gaseosa lata').stockQuantity, 21);
+        expect(
+            'Asiento de venta',
+            amounts((entry) => entry.saleId === v3.id),
+            '5500'
+        );
+        expect(
+            'Asiento de anulación',
+            amounts((entry) => entry.saleAdjustmentId === adjustment?.id),
+            '-1500'
         );
     }
 };
