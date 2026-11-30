@@ -1,16 +1,35 @@
 import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { Observable, catchError, filter, finalize, firstValueFrom, fromEvent, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
 import { ApiError } from '@/app/core/api/api-error';
 import { SILENT_ERRORS } from '@/app/core/api/error.interceptor';
+import { SKIP_REFRESH } from './auth.interceptor';
+import { loginTree, safeReturnUrl } from './return-url';
 import { SessionTokens, SessionUser } from './session';
-import { SessionStore } from './session-store';
+import { REFRESH_TOKEN_KEY, SessionStore } from './session-store';
+import { TokenRefresher } from './token-refresher';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
     private readonly api = inject(ApiClient);
     private readonly session = inject(SessionStore);
+    private readonly refresher = inject(TokenRefresher);
+    private readonly router = inject(Router);
+
+    private restoring: Observable<void> | null = null;
+
+    constructor() {
+        // El evento solo llega por cambios hechos en otras pestañas. `key` es `null` al vaciar todo.
+        fromEvent<StorageEvent>(window, 'storage')
+            .pipe(
+                filter((event) => event.key === REFRESH_TOKEN_KEY || event.key === null),
+                takeUntilDestroyed()
+            )
+            .subscribe((event) => this.followOtherTab(event));
+    }
 
     /** El fallo lo muestra el formulario. */
     login(email: string, password: string): Observable<SessionUser> {
@@ -29,39 +48,65 @@ export class AuthService {
     }
 
     /**
-     * Recupera la sesión guardada al abrir la aplicación. Nunca falla: un 401 la descarta y cualquier
-     * otro error la conserva (RU-01-05).
+     * Recupera la sesión guardada. Nunca falla: un 401 la descarta y cualquier otro error la conserva
+     * (RU-01-05). Las llamadas simultáneas comparten las solicitudes (RU-01-14).
      */
     restore(): Observable<void> {
-        const refreshToken = this.session.refreshToken;
-
-        if (!refreshToken) {
+        if (!this.session.refreshToken) {
             return of(undefined);
         }
 
-        return this.api.post<SessionTokens>('/auth/refresh', { refreshToken }).pipe(
-            tap((tokens) => this.session.setTokens(tokens)),
+        this.restoring ??= this.refresher.refresh().pipe(
             switchMap(() => this.loadUser()),
             map(() => undefined),
-            catchError((error: unknown) => {
-                if (error instanceof ApiError && error.status === 401) {
-                    this.session.clear();
-                }
-
-                return of(undefined);
-            })
+            catchError(() => of(undefined)),
+            finalize(() => (this.restoring = null)),
+            shareReplay({ bufferSize: 1, refCount: false })
         );
+
+        return this.restoring;
     }
 
     /** Revoca la sesión en la API y borra la local aunque falle (RU-01-06). */
     logout(): Observable<void> {
-        const refreshToken = this.session.refreshToken;
-        const revoke = refreshToken ? this.api.post('/auth/logout', { refreshToken }, silently()) : of(null);
+        return this.refresher.ensureFresh().pipe(
+            catchError(() => of(undefined)),
+            switchMap(() => this.refresher.exclusive(() => firstValueFrom(this.revoke())))
+        );
+    }
 
-        return revoke.pipe(
+    private revoke(): Observable<void> {
+        const refreshToken = this.session.refreshToken;
+        // No renueva: el bloqueo de la sesión ya está tomado.
+        const request = refreshToken ? this.api.post('/auth/logout', { refreshToken }, silently().set(SKIP_REFRESH, true)) : of(null);
+
+        return request.pipe(
             catchError(() => of(null)),
             map(() => this.session.clear())
         );
+    }
+
+    /** Refleja el inicio o cierre de sesión hecho en otra pestaña (RU-01-07). */
+    private followOtherTab(event: StorageEvent): void {
+        if (!this.session.refreshToken) {
+            if (this.session.user()) {
+                this.session.clear();
+                this.router.navigateByUrl(loginTree(this.router, this.router.url));
+            }
+
+            return;
+        }
+
+        // Un cambio de un token a otro es una renovación.
+        if (event.oldValue !== null) {
+            return;
+        }
+
+        this.restore().subscribe(() => {
+            if (this.session.user() && this.router.url.startsWith('/auth/login')) {
+                this.router.navigateByUrl(safeReturnUrl(this.router.parseUrl(this.router.url).queryParams['returnUrl']));
+            }
+        });
     }
 
     private loadUser(context?: HttpContext): Observable<SessionUser> {

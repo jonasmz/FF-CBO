@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { PasswordModule } from '@openng/optimus-ui/password';
 import { ApiError } from '@/app/core/api/api-error';
 import { AuthService } from '@/app/core/auth/auth.service';
+import { safeReturnUrl } from '@/app/core/auth/return-url';
 import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 
@@ -48,6 +49,7 @@ import { FieldError } from '@/app/shared/field-error/field-error';
 export class Login {
     private readonly auth = inject(AuthService);
     private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
 
     protected readonly form = inject(FormBuilder).nonNullable.group({
         email: ['', [Validators.required, Validators.email]],
@@ -72,7 +74,7 @@ export class Login {
         const { email, password } = this.form.getRawValue();
 
         this.auth.login(email, password).subscribe({
-            next: () => this.router.navigateByUrl('/'),
+            next: () => this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'))),
             error: (error: ApiError) => {
                 this.submitting.set(false);
                 this.showFailure(error);

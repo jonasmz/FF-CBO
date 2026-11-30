@@ -1,10 +1,15 @@
 import { Routes } from '@angular/router';
+import { authenticatedGuard, roleGuard } from '@/app/core/auth/guards';
 
 export const appRoutes: Routes = [
     {
         path: '',
         loadComponent: () => import('./app/layout/component/app.layout').then((m) => m.AppLayout),
-        children: [{ path: '', title: 'Inicio · Buena Onda', loadComponent: () => import('./app/features/home/home').then((m) => m.Home) }]
+        canActivate: [authenticatedGuard],
+        children: [
+            { path: '', title: 'Inicio · Buena Onda', loadComponent: () => import('./app/features/home/home').then((m) => m.Home) },
+            { path: 'admin/users', title: 'Usuarios · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/identity/users/users').then((m) => m.Users) }
+        ]
     },
     { path: 'auth', loadChildren: () => import('./app/features/identity/identity.routes').then((m) => m.identityRoutes) },
     { path: 'access-denied', title: 'Sin permiso · Buena Onda', loadComponent: () => import('./app/features/errors/access-denied').then((m) => m.AccessDenied) },

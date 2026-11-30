@@ -37,7 +37,7 @@ El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él,
 
 | Área | Elementos |
 |---|---|
-| `core/auth` | `SessionStore`, `AuthService`, `TokenRefresher`, interceptor de autenticación, guardas `authenticated` y `role` |
+| `core/auth` | `SessionStore`, `AuthService`, `TokenRefresher`, interceptor de autenticación, guardas `authenticated`, `role` y `anonymous` (no se inicia sesión sobre otra abierta) |
 | `features/identity` | Inicio de sesión, recuperación, restablecimiento, cambio de contraseña, usuarios |
 
 ## Etapas
@@ -50,9 +50,9 @@ El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él,
 
 ### Etapa 2: renovación, guardas y menú
 
-- [ ] `TokenRefresher` e interceptor (RU-01-02 a RU-01-07).
-- [ ] Guardas y menú por rol.
-- [ ] Prueba: varias solicitudes con el token vencido generan una sola renovación.
+- [x] `TokenRefresher` e interceptor (RU-01-02 a RU-01-07).
+- [x] Guardas y menú por rol.
+- [x] Prueba: varias solicitudes con el token vencido generan una sola renovación.
 
 **Hecho cuando (FX-01-02):** `identidad`, con la API arrancada con `Jwt__AccessTokenMinutes=1`. Dos pestañas siguen operando pasados dos minutos; salir en una cierra la otra; `cajero@` no ve Usuarios y al escribir su ruta obtiene "sin permiso".
 

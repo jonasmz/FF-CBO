@@ -50,10 +50,6 @@ import { LayoutService } from '@/app/layout/service/layout.service';
                         <i [class]="leaving() ? 'pi pi-spinner pi-spin' : 'pi pi-sign-out'"></i>
                     </button>
                 </div>
-            } @else {
-                <a class="layout-topbar-action" routerLink="/auth/login" aria-label="Iniciar sesión" title="Iniciar sesión">
-                    <i class="pi pi-sign-in"></i>
-                </a>
             }
         </div>
     </div>`
