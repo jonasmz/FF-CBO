@@ -495,3 +495,8 @@ deploy/backups/
 
 # Configuración local del editor
 .vscode/
+
+# Frontend (web/): dependencias, compilación y caché de Angular
+web/node_modules/
+web/dist/
+web/.angular/

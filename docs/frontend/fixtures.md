@@ -12,6 +12,7 @@ web/fixtures/
   reset-db.sh       Recrea la base de fixtures
   load.mjs          Carga un dataset
   verify.mjs        Comprueba el resultado de un fixture
+  lib/              Configuración, protecciones, cliente de API y utilidades
   datasets/         Un archivo por dataset
   checks/           Un archivo por spec
 ```
@@ -26,7 +27,7 @@ web/fixtures/
 
 | Variable | Uso |
 |---|---|
-| `FIXTURES_CONNECTION_STRING` | Base propia; su nombre debe contener `fixtures` |
+| `FIXTURES_CONNECTION_STRING` | Base propia; su nombre debe contener `fixtures`. La cadena no admite comillas internas |
 | `FIXTURES_API_URL` | `http://localhost:5215` |
 | `FIXTURES_MAILPIT_URL` | `http://localhost:8025` |
 | `FIXTURES_ADMIN_EMAIL`, `FIXTURES_ADMIN_PASSWORD` | Coinciden con `Seed:AdminEmail` y `Seed:AdminPassword` |

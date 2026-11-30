@@ -51,7 +51,7 @@ web/
     shared/                 Componentes y pipes reutilizables
     layout/                 Layout de la plantilla
     features/<módulo>/      identity, administration, catalog, cash, sales,
-                            reversals, inventory, purchasing, audit, home
+                            reversals, inventory, purchasing, audit, home, errors
 ```
 
 Cada módulo contiene sus rutas (`<módulo>.routes.ts`, carga diferida), su servicio de API, sus modelos y sus pantallas.
@@ -171,4 +171,4 @@ No hay pruebas de componentes ni de extremo a extremo automatizadas: los recorri
 | SF-09 | Confirmado: CASHIER cierra la caja sin ver antes el efectivo esperado, que la API reserva a ADMIN; lo ve con la diferencia al cerrar | F04 |
 | SF-10 | Confirmado: el panel de inicio muestra solo el estado actual; no hay reportes históricos | F08 |
 | SF-11 | Confirmado: producción en el mismo origen que la API, servida por Caddy; CORS sigue cerrado | F09 |
-| SF-12 | Confirmado: de la plantilla se conserva el modo claro/oscuro; el configurador de colores se quita | F00 |
+| SF-12 | Confirmado: de la plantilla se conservan el modo claro/oscuro y el configurador de apariencia completo (color principal, superficie, estilo y modo de menú); la elección se recuerda en cada navegador | F00 |
