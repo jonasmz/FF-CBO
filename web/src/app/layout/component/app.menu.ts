@@ -9,6 +9,7 @@ type MenuEntry = MenuItem & { roles?: Role[] };
 
 const MENU: (MenuItem & { items: MenuEntry[] })[] = [
     { label: 'General', items: [{ label: 'Inicio', icon: 'pi pi-fw pi-home', routerLink: ['/'] }] },
+    { label: 'Operación', items: [{ label: 'Caja actual', icon: 'pi pi-fw pi-wallet', routerLink: ['/cash'] }] },
     {
         label: 'Catálogo',
         items: [

@@ -30,8 +30,8 @@ Operar la caja del día y permitir a ADMIN revisar el arqueo.
 
 ### Etapa 1: apertura y caja actual
 
-- [ ] Estado compartido, apertura e indicador.
-- [ ] Verificación `FX-04-01`.
+- [x] Estado compartido, apertura e indicador.
+- [x] Verificación `FX-04-01`.
 
 **Hecho cuando (FX-04-01):** `maestros`. `cajero@` abre con 10000; abrir desde una segunda pestaña informa que ya hay una caja abierta y la muestra. Verificación: una sesión abierta con 10000.
 

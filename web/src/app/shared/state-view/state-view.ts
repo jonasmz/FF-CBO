@@ -11,7 +11,7 @@ import { ProgressSpinnerModule } from '@openng/optimus-ui/progressspinner';
     template: `@if (error(); as failure) {
             <div class="flex flex-col items-center gap-4 py-8 text-center" role="alert">
                 <p-message severity="error">{{ failure.message }}</p-message>
-                <p-button label="Reintentar" icon="pi pi-refresh" (onClick)="retry.emit()" />
+                <p-button label="Reintentar" icon="pi pi-refresh" styleClass="min-h-[44px]" (onClick)="retry.emit()" />
             </div>
         } @else if (loading()) {
             <div class="flex justify-center py-8" role="status">
