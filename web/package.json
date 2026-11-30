@@ -15,6 +15,7 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "dependencies": {
+    "@angular/cdk": "^22.3.0",
     "@angular/common": "^22.1.2",
     "@angular/compiler": "^22.1.2",
     "@angular/core": "^22.1.2",
@@ -47,6 +48,11 @@
       "esbuild",
       "lmdb",
       "msgpackr-extract"
-    ]
+    ],
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "@listr2/prompt-adapter-inquirer>listr2": "10.2.2"
+      }
+    }
   }
 }

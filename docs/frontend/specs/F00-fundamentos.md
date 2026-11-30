@@ -37,7 +37,7 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 - [x] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo`, `assets/demo` y el configurador (SF-12).
 - [x] Quitar dependencias sin uso: `primeclt`, `quill`, `chart.js`, Karma, Jasmine y la configuración heredada de ESLint con sus paquetes. Quitar `vercel.json`.
-- [x] Configurar Vitest en `angular.json`. La plantilla no trae pruebas: `pnpm test` falla con "No tests found" hasta las de la etapa 3.
+- [x] Configurar Vitest en `angular.json`. La plantilla no trae pruebas y sin ninguna el comando falla: hay una del tema recordado.
 - [x] Evitar la excepción `Transition was aborted` del cambio de tema cuando la pestaña carga oculta (`layout.service.ts`).
 - [x] Servir la fuente Lato desde el proyecto (`@fontsource/lato`).
 - [x] `lang="es"`, locale `es-AR`, textos de Optimus UI en español, título, logotipo de texto y favicon propios.
