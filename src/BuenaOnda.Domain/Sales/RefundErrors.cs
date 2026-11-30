@@ -36,6 +36,10 @@ public static class RefundErrors
         "refunds.item_without_amount",
         "Una línea del reintegro no llega a un centavo.");
 
+    public static readonly DomainError InvalidStatus = DomainError.Validation(
+        "refunds.invalid_status",
+        "El estado debe ser PENDING, CONFIRMED o CANCELLED.");
+
     public static readonly DomainError ExceedsLineQuantity = DomainError.BusinessRule(
         "refunds.exceeds_line_quantity",
         "La cantidad supera la que queda sin anular, bonificar ni reintegrar en la línea.");

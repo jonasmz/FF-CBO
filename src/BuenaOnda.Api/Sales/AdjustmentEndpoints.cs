@@ -21,8 +21,8 @@ internal static class AdjustmentEndpoints
             .WithName("ListAdjustments")
             .WithSummary("Lista las anulaciones y cortesías")
             .WithDescription(
-                "ADMIN o CASHIER. Del más reciente al más antiguo. Filtro opcional status (PENDING, CONFIRMED o "
-                + "CANCELLED). Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.")
+                "ADMIN o CASHIER. Del más reciente al más antiguo. Filtros opcionales status (PENDING, CONFIRMED o "
+                + "CANCELLED) y saleId. Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         adjustments.MapPost("/{id:long}/confirm", ConfirmAsync)
@@ -69,6 +69,7 @@ internal static class AdjustmentEndpoints
 
     private static async Task<Results<Ok<Page<AdjustmentResponse>>, ProblemHttpResult>> ListAsync(
         string? status,
+        long? saleId,
         int? page,
         int? pageSize,
         AdjustmentQueries queries,
@@ -86,7 +87,7 @@ internal static class AdjustmentEndpoints
             return AdjustmentErrors.InvalidStatus.ToProblem();
         }
 
-        var result = await queries.ListAsync(requestedStatus, request.Value, cancellationToken);
+        var result = await queries.ListAsync(requestedStatus, saleId, request.Value, cancellationToken);
 
         return TypedResults.Ok(new Page<AdjustmentResponse>(
             [.. result.Items.Select(AdjustmentResponse.From)], result.Total));

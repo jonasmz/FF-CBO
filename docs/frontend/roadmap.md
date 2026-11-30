@@ -75,7 +75,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 
 | Hecha | Etapa | Fixture | Datos | Verificación |
 |---|---|---|---|---|
-| ☐ | [F06](specs/F06-reversas.md) 1: filtros en la API (API-02) | FX-06-01 | `reversas` | Auto |
+| ☑ | [F06](specs/F06-reversas.md) 1: filtros en la API (API-02) | FX-06-01 | `reversas` | Auto |
 | ☐ | F06 2: solicitar ajustes | FX-06-02 | `ventas` | Auto |
 | ☐ | F06 3: bandeja y confirmación | FX-06-03 | `reversas` | Auto |
 | ☐ | F06 4: reintegros | FX-06-04 | Continúa FX-06-03 | Auto |

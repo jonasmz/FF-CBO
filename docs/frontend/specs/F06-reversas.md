@@ -41,8 +41,8 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 
 ### Etapa 1: filtros en la API
 
-- [ ] **API-02:** `saleId` en `GET /adjustments` y `GET /refunds`; `status` en `GET /refunds`, con el mismo criterio y error que en ajustes; actualizar la spec 09.
-- [ ] Verificación `FX-06-01`.
+- [x] **API-02:** `saleId` en `GET /adjustments` y `GET /refunds`; `status` en `GET /refunds`, con el mismo criterio y error que en ajustes; actualizar la spec 09.
+- [x] Verificación `FX-06-01`.
 
 **Hecho cuando (FX-06-01):** `reversas`. Verificación: los ajustes de V3 son 1 y los de V1, ninguno; los reintegros de V2 son 1; `status=PENDING` devuelve 1 y `status=CONFIRMED`, ninguno.
 

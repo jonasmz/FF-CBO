@@ -21,8 +21,9 @@ internal static class RefundEndpoints
             .WithName("ListRefunds")
             .WithSummary("Lista los reintegros")
             .WithDescription(
-                "ADMIN o CASHIER. Del más reciente al más antiguo, con sus líneas y devoluciones. Paginado: page "
-                + "desde 1; pageSize 20 por defecto y 100 como máximo.")
+                "ADMIN o CASHIER. Del más reciente al más antiguo, con sus líneas y devoluciones. Filtros "
+                + "opcionales status (PENDING, CONFIRMED o CANCELLED) y saleId. Paginado: page desde 1; pageSize "
+                + "20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         refunds.MapGet("/{id:long}", GetAsync)
@@ -76,6 +77,8 @@ internal static class RefundEndpoints
     }
 
     private static async Task<Results<Ok<Page<RefundResponse>>, ProblemHttpResult>> ListAsync(
+        string? status,
+        long? saleId,
         int? page,
         int? pageSize,
         RefundQueries queries,
@@ -88,7 +91,12 @@ internal static class RefundEndpoints
             return request.Error.ToProblem();
         }
 
-        var result = await queries.ListAsync(request.Value, cancellationToken);
+        if (!TryParseStatus(status, out var requestedStatus))
+        {
+            return RefundErrors.InvalidStatus.ToProblem();
+        }
+
+        var result = await queries.ListAsync(requestedStatus, saleId, request.Value, cancellationToken);
 
         return TypedResults.Ok(new Page<RefundResponse>(
             [.. result.Items.Select(RefundResponse.From)], result.Total));
@@ -143,4 +151,18 @@ internal static class RefundEndpoints
         result.IsSuccess
             ? TypedResults.Ok(RefundResponse.From(result.Value))
             : result.Error.ToProblem();
+
+    // La consulta no pasa por el conversor JSON: aquí se leen los mismos códigos. Vacío no filtra.
+    private static bool TryParseStatus(string? code, out RefundStatus? status)
+    {
+        status = code?.ToUpperInvariant() switch
+        {
+            "PENDING" => RefundStatus.Pending,
+            "CONFIRMED" => RefundStatus.Confirmed,
+            "CANCELLED" => RefundStatus.Cancelled,
+            _ => null,
+        };
+
+        return status is not null || string.IsNullOrEmpty(code);
+    }
 }

@@ -10,6 +10,7 @@ internal sealed class AdjustmentRepository(BuenaOndaDbContext dbContext) : IAdju
 {
     public async Task<Page<SaleAdjustment>> ListAsync(
         AdjustmentStatus? status,
+        long? saleId,
         PageRequest page,
         CancellationToken cancellationToken = default)
     {
@@ -18,6 +19,11 @@ internal sealed class AdjustmentRepository(BuenaOndaDbContext dbContext) : IAdju
         if (status is { } requested)
         {
             query = query.Where(adjustment => adjustment.Status == requested);
+        }
+
+        if (saleId is { } sale)
+        {
+            query = query.Where(adjustment => adjustment.SaleId == sale);
         }
 
         var total = await query.CountAsync(cancellationToken);
