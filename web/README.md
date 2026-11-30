@@ -19,6 +19,8 @@ Todos los comandos se ejecutan en `web/`.
 | `pnpm test` | Pruebas unitarias con Vitest |
 | `pnpm format` | Formatea el código con Prettier |
 
+`pnpm start` envía `/api` y `/health` a la API en <http://localhost:5215> (`proxy.conf.json`). La API y su base se arrancan según el [README principal](../README.md).
+
 ## Estructura
 
 | Carpeta | Contenido |

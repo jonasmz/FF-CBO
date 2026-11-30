@@ -50,12 +50,12 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 ### Etapa 3: comunicación y componentes comunes
 
-- [ ] `proxy.conf.json`: `/api` y `/health` hacia `http://localhost:5215`.
-- [ ] `ApiClient`, paginación y recorrido de todas las páginas.
-- [ ] Interceptor de errores según RU-G-06 a RU-G-09; aviso de 429 con la espera de `Retry-After`; error de red con mensaje propio.
-- [ ] Componentes y pipes de `shared`.
-- [ ] Inicio muestra si la API está disponible (`/health/ready`).
-- [ ] Pruebas: traducción de errores y formato de importes y fechas sin hora.
+- [x] `proxy.conf.json`: `/api` y `/health` hacia `http://localhost:5215`.
+- [x] `ApiClient`, paginación y recorrido de todas las páginas.
+- [x] Interceptor de errores según RU-G-06 a RU-G-09; aviso de 429 con la espera de `Retry-After`; error de red con mensaje propio.
+- [x] Componentes y pipes de `shared`.
+- [x] Inicio muestra si la API está disponible (`/health/ready`).
+- [x] Pruebas: traducción de errores y formato de importes y fechas sin hora.
 
 **Hecho cuando (FX-00-03):** `base`. Inicio indica "API disponible"; al detener PostgreSQL indica "no disponible" sin romper la pantalla, y se recupera al levantarlo.
 
