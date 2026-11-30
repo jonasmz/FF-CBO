@@ -1,20 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { forkJoin, map } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
+import { CashState } from '@/app/core/cash/cash-state';
 import { Notifier } from '@/app/core/notifications/notifier';
+import { AppSettings } from '@/app/core/settings/app-settings';
 import { EmployeesApi } from '@/app/features/administration/employees/employees-api';
 import { CategoriesApi } from '@/app/features/catalog/categories/categories-api';
 import { MenuItem, MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
 import { PaymentMethodsApi } from '@/app/features/catalog/payment-methods/payment-methods-api';
 import { TablesApi } from '@/app/features/catalog/tables/tables-api';
+import { Confirm } from '@/app/shared/confirm/confirm';
+import { formatMoney } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
 import { Sale, SaleDiscount, SaleItem, SaleStatus } from '../sales-api';
+import { CancelDialog } from './cancel-dialog';
 import { DiscountDialog } from './discount-dialog';
 import { LineDialog } from './line-dialog';
 import { PaymentDialog } from './payment-dialog';
@@ -37,7 +42,7 @@ type Tab = 'products' | 'account';
  */
 @Component({
     selector: 'app-sale',
-    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, SaleAccount, SaleDetailsDialog],
+    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, CancelDialog, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, SaleAccount, SaleDetailsDialog],
     providers: [SaleStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<app-state-view [loading]="!store.error() && (!store.sale() || (lookups.isLoading() && !lookups.hasValue()))" [error]="store.error() ?? lookups.error()" (retry)="retry()">
@@ -55,6 +60,9 @@ type Tab = 'products' | 'account';
                                 <p-button label="Salón" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/floor" />
                                 @if (editable) {
                                     <p-button label="Datos de la venta" icon="pi pi-pencil" [outlined]="true" styleClass="min-h-[44px]" [disabled]="store.busy()" (onClick)="editingDetails.set(sale)" />
+                                }
+                                @if (editable && sale.payments.length === 0) {
+                                    <p-button label="Cancelar venta" icon="pi pi-times" severity="danger" [outlined]="true" styleClass="min-h-[44px]" [disabled]="store.busy() || confirming()" (onClick)="cancelling.set(sale)" />
                                 }
                             </div>
                         </div>
@@ -112,9 +120,22 @@ type Tab = 'products' | 'account';
                                 <dd class="m-0 text-xl font-medium whitespace-nowrap">{{ sale.balanceAmount | money }}</dd>
                             </div>
                         </dl>
-                        @if (sale.status !== 'CANCELLED' && sale.balanceAmount > 0) {
-                            <p-button label="Cobrar" icon="pi pi-wallet" styleClass="min-h-[44px]" [disabled]="store.busy()" (onClick)="paying.set(true)" />
-                        }
+                        <div class="flex flex-wrap gap-2 ml-auto">
+                            @if (sale.status !== 'CANCELLED' && sale.balanceAmount > 0) {
+                                <p-button label="Cobrar" icon="pi pi-wallet" styleClass="min-h-[44px]" [disabled]="store.busy() || confirming()" (onClick)="paying.set(true)" />
+                            }
+                            @if (editable) {
+                                <p-button
+                                    label="Completar"
+                                    icon="pi pi-check"
+                                    styleClass="min-h-[44px]"
+                                    [outlined]="sale.balanceAmount > 0"
+                                    [loading]="store.isPending('complete')"
+                                    [disabled]="store.busy() || confirming() || sale.items.length === 0"
+                                    (onClick)="complete(sale)"
+                                />
+                            }
+                        </div>
                     </div>
                 }
             }
@@ -126,6 +147,9 @@ type Tab = 'products' | 'account';
         }
         @if (editingDetails(); as sale) {
             <app-sale-details-dialog [sale]="sale" [employees]="lookups.hasValue() ? lookups.value().employees : []" (employeeRejected)="lookups.reload()" (closed)="editingDetails.set(null)" />
+        }
+        @if (cancelling(); as sale) {
+            <app-cancel-dialog [sale]="sale" [name]="title()" (closed)="cancelling.set(null)" />
         }
         @if (discounting()) {
             <app-discount-dialog (closed)="discounting.set(false)" />
@@ -141,6 +165,10 @@ export class SaleScreen {
     private readonly categoriesApi = inject(CategoriesApi);
     private readonly paymentMethodsApi = inject(PaymentMethodsApi);
     private readonly notifier = inject(Notifier);
+    private readonly cash = inject(CashState);
+    private readonly confirm = inject(Confirm);
+    private readonly router = inject(Router);
+    private readonly settings = inject(AppSettings);
 
     protected readonly store = inject(SaleStore);
 
@@ -155,6 +183,11 @@ export class SaleScreen {
     protected readonly discounting = signal(false);
 
     protected readonly paying = signal(false);
+
+    protected readonly cancelling = signal<Sale | null>(null);
+
+    /** Hay una confirmación abierta desde esta pantalla (RU-G-04). */
+    protected readonly confirming = signal(false);
 
     /** Para nombrar la mesa, el empleado y los medios de pago, y para cobrar. */
     protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all(), paymentMethods: this.paymentMethodsApi.all() }) });
@@ -191,6 +224,7 @@ export class SaleScreen {
                 this.editingDetails.set(null);
                 this.discounting.set(false);
                 this.paying.set(false);
+                this.cancelling.set(null);
                 this.tab.set('products');
                 this.store.load(id);
             });
@@ -225,6 +259,61 @@ export class SaleScreen {
 
     protected removeDiscount(discount: SaleDiscount): void {
         this.store.removeDiscount(discount.discountId).subscribe({ error: (error: ApiError) => this.report(`No se quitó ${discount.name}`, error) });
+    }
+
+    /** Se puede completar con saldo pendiente, que la confirmación muestra (RU-05-11). */
+    protected async complete(sale: Sale): Promise<void> {
+        if (this.confirming() || this.store.busy()) {
+            return;
+        }
+
+        if (this.cash.session() === null) {
+            await this.offerCash();
+            return;
+        }
+
+        const money = (value: number) => formatMoney(value, this.settings.currency());
+        const balance = sale.balanceAmount > 0 ? `Queda un saldo pendiente de ${money(sale.balanceAmount)}, que se podrá cobrar después.` : 'No queda saldo pendiente.';
+
+        this.confirming.set(true);
+        const accepted = await this.confirm.ask({
+            header: 'Completar venta',
+            message: `Se completará ${this.title()} (venta #${sale.id}) por ${money(sale.totalAmount)}. ${balance} Una venta completada no se edita ni se cancela. ¿Completarla?`,
+            acceptLabel: 'Completar'
+        });
+        this.confirming.set(false);
+
+        // Mientras se confirmaba, la pantalla pudo pasar a otra venta.
+        if (!accepted || this.store.sale()?.id !== sale.id) {
+            return;
+        }
+
+        this.store.complete().subscribe({
+            next: (completed) => this.notifier.success('Venta completada', `Total: ${money(completed.totalAmount)}. Saldo: ${money(completed.balanceAmount)}.`),
+            error: (error: ApiError) => {
+                if (error.code === 'cash.session_required') {
+                    void this.offerCash();
+                } else {
+                    this.report('No se completó la venta', error);
+                }
+            }
+        });
+    }
+
+    /** Sin caja abierta no se completa: se avisa y se ofrece abrirla (RU-05-10). */
+    private async offerCash(): Promise<void> {
+        this.cash.reload();
+        this.confirming.set(true);
+        const accepted = await this.confirm.ask({
+            header: 'La caja está cerrada',
+            message: 'Para completar la venta, primero hay que abrir la caja. ¿Ir a abrirla?',
+            acceptLabel: 'Abrir caja'
+        });
+        this.confirming.set(false);
+
+        if (accepted) {
+            void this.router.navigate(['/cash']);
+        }
     }
 
     /** La falta de respuesta y el cambio de versión ya los avisó el interceptor. */

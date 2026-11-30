@@ -30,5 +30,25 @@ export default {
         expect('Efectivo', paid('CASH'), 5000);
         expect('Débito', paid('DEBIT_CARD'), 6700);
         expect('Efectivo esperado', summary.cash.expectedAmount, 15000);
+    },
+
+    'FX-05-04': async ({ api, expect }) => {
+        const tables = await api.list('/tables');
+        const sales = await api.list('/sales');
+        const ingredients = await api.list('/ingredients');
+        const stock = (name) => findBy(ingredients, 'name', name).stockQuantity;
+        const statuses = (number) =>
+            sales
+                .filter((sale) => sale.tableId === findBy(tables, 'tableNumber', number).id)
+                .map((sale) => sale.status)
+                .join();
+
+        expect('Ventas', sales.length, 2);
+        expect('Mesa 1', statuses(1), 'COMPLETED');
+        expect('Mesa 2', statuses(2), 'CANCELLED');
+        expect('Stock Pan', stock('Pan'), 68);
+        expect('Stock Carne', stock('Carne'), 4700);
+        expect('Stock Queso', stock('Queso'), 940);
+        expect('Stock Gaseosa lata', stock('Gaseosa lata'), 22);
     }
 };

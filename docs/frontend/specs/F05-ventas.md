@@ -53,7 +53,7 @@ El empleado opcional se elige en el salón ("Atiende") y se envía al abrir la v
 
 Mientras hay operaciones en curso no se editan líneas ni datos de la venta, para enviar la versión vigente. Si se pierde una respuesta, las que esperaban en la cola no se envían y se avisa (RU-05-09).
 
-Se ofrecen los descuentos activos que la venta no tiene, incluidos los fuera de vigencia, que muestran sus fechas: la API decide si se aplican (RU-G-01). Un rechazo del cobro por superar el saldo relee la venta.
+Se ofrecen los descuentos activos que la venta no tiene, incluidos los fuera de vigencia, que muestran sus fechas: la API decide si se aplican (RU-G-01). Un rechazo del cobro por superar el saldo relee la venta. "Completar" no se ofrece en una venta sin líneas.
 
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
@@ -82,8 +82,8 @@ El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sa
 
 ### Etapa 4: completar y cancelar
 
-- [ ] Ambas acciones, con confirmación.
-- [ ] Verificación `FX-05-04`.
+- [x] Ambas acciones, con confirmación.
+- [x] Verificación `FX-05-04`.
 
 **Hecho cuando (FX-05-04):** continúa FX-05-03. Se completa la mesa 1 y queda libre; se abre la mesa 2, se carga un Flan y se cancela con motivo. Verificación: stock Pan 68, Carne 4700, Queso 940 y Gaseosa lata 22; una venta `COMPLETED` y una `CANCELLED`.
 

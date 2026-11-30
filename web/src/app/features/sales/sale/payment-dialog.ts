@@ -164,6 +164,7 @@ export class PaymentDialog implements OnInit {
         }
 
         const method = this.method();
+        const saleId = this.store.sale()?.id;
 
         if (this.form.invalid || !method) {
             this.form.markAllAsTouched();
@@ -184,7 +185,8 @@ export class PaymentDialog implements OnInit {
             acceptLabel: 'Cobrar'
         });
 
-        if (!accepted) {
+        // Mientras se confirmaba, la pantalla pudo pasar a otra venta.
+        if (!accepted || this.store.sale()?.id !== saleId) {
             this.busy.set(false);
             return;
         }

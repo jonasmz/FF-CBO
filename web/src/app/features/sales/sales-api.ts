@@ -145,4 +145,12 @@ export class SalesApi {
     pay(saleId: number, payment: PaymentData): Observable<Sale> {
         return this.api.post<Sale>(`/sales/${saleId}/payments`, payment);
     }
+
+    complete(saleId: number): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/complete`);
+    }
+
+    cancel(saleId: number, reason: string): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/cancel`, { reason });
+    }
 }

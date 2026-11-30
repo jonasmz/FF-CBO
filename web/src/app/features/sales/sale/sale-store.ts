@@ -6,7 +6,7 @@ import { Notifier } from '@/app/core/notifications/notifier';
 import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
-export const OUTDATED_CODES = ['sales.modified', 'sales.not_open', 'sales.not_payable', 'sales.not_found', 'sales.item_not_found', 'sales.discount_already_applied', 'sales.discount_not_applied'];
+export const OUTDATED_CODES = ['sales.modified', 'sales.not_open', 'sales.not_payable', 'sales.already_completed', 'sales.has_payments', 'sales.not_found', 'sales.item_not_found', 'sales.discount_already_applied', 'sales.discount_not_applied'];
 
 /** El saldo en pantalla puede no ser el vigente: se relee, y quien cobraba puede corregir el importe. */
 const STALE_BALANCE_CODE = 'sales.payment_exceeds_balance';
@@ -104,6 +104,14 @@ export class SaleStore implements OnDestroy {
 
     pay(payment: PaymentData): Observable<Sale> {
         return this.run('payment', (sale) => this.api.pay(sale.id, payment));
+    }
+
+    complete(): Observable<Sale> {
+        return this.run('complete', (sale) => this.api.complete(sale.id));
+    }
+
+    cancel(reason: string): Observable<Sale> {
+        return this.run('cancel', (sale) => this.api.cancel(sale.id, reason));
     }
 
     private run(key: string, request: Operation['request']): Observable<Sale> {
