@@ -4,6 +4,7 @@ import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer,
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { Adjustment, AdjustmentData, AdjustmentsApi } from '@/app/features/reversals/adjustments-api';
+import { Refund, RefundData, RefundsApi } from '@/app/features/reversals/refunds-api';
 import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
@@ -20,11 +21,14 @@ export const OUTDATED_CODES = [
     'sales.item_has_adjustments',
     'adjustments.not_found',
     'adjustments.not_pending',
-    'adjustments.sale_cancelled'
+    'adjustments.sale_cancelled',
+    'refunds.not_found',
+    'refunds.not_pending',
+    'refunds.sale_not_completed'
 ];
 
-/** El saldo o los ajustes en pantalla pueden no ser los vigentes: se releen, y se puede corregir el pedido. */
-const CORRECTABLE_CODES = ['sales.payment_exceeds_balance', 'adjustments.exceeds_balance', 'adjustments.exceeds_line_quantity'];
+/** El saldo o las correcciones en pantalla pueden no ser los vigentes: se releen, y se puede corregir el pedido. */
+const CORRECTABLE_CODES = ['sales.payment_exceeds_balance', 'adjustments.exceeds_balance', 'adjustments.exceeds_line_quantity', 'refunds.exceeds_line_quantity', 'refunds.exceeds_unit_amount', 'refunds.exceeds_collected'];
 
 interface Operation {
     key: string;
@@ -38,19 +42,21 @@ interface Operation {
 
 /**
  * La venta en pantalla y la cola de sus operaciones, que se envían de a una; cada respuesta reemplaza la venta
- * (RU-05-06). Los ajustes se releen junto con ella. Cada operación devuelve un observable con su resultado, que termina sin valor si no se envió.
+ * (RU-05-06). Los ajustes y reintegros se releen junto con ella. Cada operación devuelve un observable con su resultado, que termina sin valor si no se envió.
  * Vive lo que la pantalla.
  */
 @Injectable()
 export class SaleStore implements OnDestroy {
     private readonly api = inject(SalesApi);
     private readonly adjustmentsApi = inject(AdjustmentsApi);
+    private readonly refundsApi = inject(RefundsApi);
     private readonly notifier = inject(Notifier);
     private readonly queue = new Subject<Operation>();
     private readonly loads = new Subject<void>();
     private readonly current = signal<Sale | undefined>(undefined);
     private readonly failure = signal<ApiError | null>(null);
     private readonly currentAdjustments = signal<Adjustment[]>([]);
+    private readonly currentRefunds = signal<Refund[]>([]);
     private readonly keys = signal<ReadonlySet<string>>(new Set());
     private id = 0;
     private generation = 0;
@@ -60,6 +66,9 @@ export class SaleStore implements OnDestroy {
 
     /** Los ajustes de la venta en pantalla. */
     readonly adjustments = this.currentAdjustments.asReadonly();
+
+    /** Los reintegros de la venta en pantalla. */
+    readonly refunds = this.currentRefunds.asReadonly();
 
     /** Fallo de la última lectura; en ese caso `sale` es `undefined`. */
     readonly error = this.failure.asReadonly();
@@ -88,6 +97,7 @@ export class SaleStore implements OnDestroy {
         this.generation++;
         this.current.set(undefined);
         this.currentAdjustments.set([]);
+        this.currentRefunds.set([]);
         this.failure.set(null);
         this.loads.next();
     }
@@ -146,6 +156,17 @@ export class SaleStore implements OnDestroy {
 
     cancelAdjustment(id: number): Observable<Sale> {
         return this.run(`adjustment:${id}`, (sale) => this.adjustmentsApi.cancel(id).pipe(map(() => sale)), true);
+    }
+
+    /** Entrega el reintegro creado, con su total. */
+    requestRefund(data: RefundData): Observable<Refund> {
+        let created: Refund;
+
+        return this.run('refund', (sale) => this.refundsApi.request(sale.id, data).pipe(map((refund) => ((created = refund), sale))), true).pipe(map(() => created));
+    }
+
+    cancelRefund(id: number): Observable<Sale> {
+        return this.run(`refund:${id}`, (sale) => this.refundsApi.cancel(id).pipe(map(() => sale)), true);
     }
 
     private run(key: string, request: Operation['request'], reread = false): Observable<Sale> {
@@ -215,10 +236,11 @@ export class SaleStore implements OnDestroy {
     private read(): Observable<unknown> {
         const generation = this.generation;
 
-        return forkJoin({ sale: this.api.get(this.id), adjustments: this.adjustmentsApi.forSale(this.id) }).pipe(
-            tap(({ sale, adjustments }) => {
+        return forkJoin({ sale: this.api.get(this.id), adjustments: this.adjustmentsApi.forSale(this.id), refunds: this.refundsApi.forSale(this.id) }).pipe(
+            tap(({ sale, adjustments, refunds }) => {
                 if (generation === this.generation) {
                     this.currentAdjustments.set(adjustments);
+                    this.currentRefunds.set(refunds);
                     this.current.set(sale);
                     this.failure.set(null);
                 }

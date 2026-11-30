@@ -26,6 +26,7 @@ import { DiscountDialog } from './discount-dialog';
 import { LineDialog } from './line-dialog';
 import { PaymentDialog } from './payment-dialog';
 import { ProductSelector } from './product-selector';
+import { RefundDialog } from './refund-dialog';
 import { SaleAccount } from './sale-account';
 import { SaleCorrections } from './sale-corrections';
 import { SaleDetailsDialog } from './sale-details-dialog';
@@ -39,7 +40,7 @@ type Tab = 'products' | 'account';
  */
 @Component({
     selector: 'app-sale',
-    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, AdjustmentDialog, CancelDialog, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, SaleAccount, SaleCorrections, SaleDetailsDialog],
+    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, AdjustmentDialog, CancelDialog, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, RefundDialog, SaleAccount, SaleCorrections, SaleDetailsDialog],
     providers: [SaleStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<app-state-view [loading]="!store.error() && (!store.sale() || (lookups.isLoading() && !lookups.hasValue()))" [error]="store.error() ?? lookups.error()" (retry)="retry()">
@@ -99,7 +100,7 @@ type Tab = 'products' | 'account';
                                 (addDiscount)="discounting.set(true)"
                                 (removeDiscount)="removeDiscount($event)"
                             />
-                            <app-sale-corrections [sale]="sale" (request)="adjusting.set(sale)" />
+                            <app-sale-corrections [sale]="sale" (request)="adjusting.set(sale)" (requestRefund)="refunding.set(sale)" />
                         </section>
                     </div>
 
@@ -152,6 +153,9 @@ type Tab = 'products' | 'account';
         @if (adjusting(); as sale) {
             <app-adjustment-dialog [sale]="sale" (closed)="adjusting.set(null)" />
         }
+        @if (refunding(); as sale) {
+            <app-refund-dialog [sale]="sale" (closed)="refunding.set(null)" />
+        }
         @if (discounting()) {
             <app-discount-dialog (closed)="discounting.set(false)" />
         }
@@ -184,6 +188,8 @@ export class SaleScreen {
     protected readonly discounting = signal(false);
 
     protected readonly adjusting = signal<Sale | null>(null);
+
+    protected readonly refunding = signal<Sale | null>(null);
 
     protected readonly paying = signal(false);
 
@@ -229,6 +235,7 @@ export class SaleScreen {
                 this.paying.set(false);
                 this.cancelling.set(null);
                 this.adjusting.set(null);
+                this.refunding.set(null);
                 this.tab.set('products');
                 this.store.load(id);
             });

@@ -53,5 +53,18 @@ export default {
             amounts((entry) => entry.saleAdjustmentId === adjustment?.id),
             '-1500'
         );
+    },
+
+    'FX-06-04': async ({ api, expect }) => {
+        const { v2 } = await findSales(api);
+        const [session] = await api.list('/cash-sessions');
+        const summary = await api.get(`/cash-sessions/${session?.id}/summary`);
+        const refunds = await api.list(`/refunds?saleId=${v2.id}`);
+
+        expect('Estado de la caja', session?.status, 'CLOSED');
+        expect('Efectivo contado', session?.countedClosingAmount, 25500);
+        expect('Diferencia', session?.differenceAmount, 0);
+        expect('Resultado de ventas', summary.salesResult.netAmount, 20700);
+        expect('Reintegro de V2', refunds.map((refund) => refund.status).join(), 'CONFIRMED');
     }
 };

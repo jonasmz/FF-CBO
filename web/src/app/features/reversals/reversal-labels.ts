@@ -1,6 +1,7 @@
 import { SessionUser } from '@/app/core/auth/session';
 import { formatQuantity } from '@/app/shared/format/format';
 import { Adjustment, AdjustmentType, ReversalStatus } from './adjustments-api';
+import { Refund } from './refunds-api';
 
 export const ADJUSTMENT_TYPES: Record<AdjustmentType, string> = { PRODUCT_VOID: 'Anulación', COURTESY: 'Cortesía' };
 
@@ -13,13 +14,18 @@ export const REVERSAL_STATUSES: Record<ReversalStatus, { label: string; severity
 
 /** Lo que corrige un ajuste, con las líneas de su venta para nombrar el producto. */
 export function adjustmentTarget(adjustment: Adjustment, items: readonly { id: number; itemName: string }[]): string {
-    if (adjustment.saleItemId === null) {
-        return 'Venta completa';
-    }
+    return adjustment.saleItemId === null ? 'Venta completa' : lineTarget(adjustment.saleItemId, adjustment.quantity!, items);
+}
 
-    const name = items.find((item) => item.id === adjustment.saleItemId)?.itemName ?? `Línea #${adjustment.saleItemId}`;
+/** Las líneas que devuelve un reintegro. */
+export function refundTarget(refund: Refund, items: readonly { id: number; itemName: string }[]): string {
+    return refund.items.map((line) => lineTarget(line.saleItemId, line.quantity, items)).join(', ');
+}
 
-    return `${formatQuantity(adjustment.quantity)} × ${name}`;
+function lineTarget(saleItemId: number, quantity: number, items: readonly { id: number; itemName: string }[]): string {
+    const name = items.find((item) => item.id === saleItemId)?.itemName ?? `Línea #${saleItemId}`;
+
+    return `${formatQuantity(quantity)} × ${name}`;
 }
 
 /** Pendiente, y de ADMIN o de quien la solicitó (RU-06-07). */

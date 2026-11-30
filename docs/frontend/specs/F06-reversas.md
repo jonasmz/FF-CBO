@@ -62,9 +62,9 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 
 ### Etapa 4: reintegros
 
-- [ ] Solicitud, confirmación con devoluciones y cancelación.
-- [ ] Prueba del importe máximo y de la suma de devoluciones.
-- [ ] Verificación `FX-06-04`.
+- [x] Solicitud, confirmación con devoluciones y cancelación.
+- [x] Prueba del importe máximo y de la suma de devoluciones.
+- [x] Verificación `FX-06-04`.
 
 **Hecho cuando (FX-06-04):** continúa FX-06-03. Devoluciones que no suman 2500 no permiten confirmar; se confirma con 2500 en efectivo y se cierra la caja contando 25500. Verificación: diferencia 0, resultado de ventas 20700 y reintegro `CONFIRMED`.
 

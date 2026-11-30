@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-methods-api';
+import { correctedQuantities } from '@/app/features/reversals/corrected-quantities';
 import { formatQuantity } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
 import { Sale, SaleDiscount, SaleItem } from '../sales-api';
@@ -127,30 +128,28 @@ export class SaleAccount {
     readonly removeDiscount = output<SaleDiscount>();
 
     /**
-     * `lines`: las que tienen ajustes, en cualquier estado, y no se quitan (RU-06-10). `notes`: lo ya anulado y
-     * bonificado de cada una, según los ajustes confirmados (RU-06-05).
+     * `lines`: las que tienen ajustes, en cualquier estado, y no se quitan (RU-06-10). `notes`: lo ya anulado,
+     * bonificado y reintegrado de cada una, según lo confirmado (RU-06-05).
      */
     protected readonly adjusted = computed(() => {
-        const lines = new Set<number>();
-        // En milésimas, para sumar sin error de coma flotante.
-        const totals = new Map<number, { voided: number; courtesy: number }>();
+        const lines = new Set(this.store.adjustments().map((adjustment) => adjustment.saleItemId));
+        const notes = new Map(
+            [...correctedQuantities(this.store.adjustments(), this.store.refunds())].map(([id, { voided, courtesy, refunded }]) => {
+                const parts = [
+                    ['Anulado', voided],
+                    ['Bonificado', courtesy],
+                    ['Reintegrado', refunded]
+                ] as const;
 
-        for (const { saleItemId, status, adjustmentType, quantity } of this.store.adjustments()) {
-            if (saleItemId === null) {
-                continue;
-            }
-
-            lines.add(saleItemId);
-
-            if (status === 'CONFIRMED') {
-                const total = totals.get(saleItemId) ?? { voided: 0, courtesy: 0 };
-
-                total[adjustmentType === 'PRODUCT_VOID' ? 'voided' : 'courtesy'] += Math.round(quantity! * 1000);
-                totals.set(saleItemId, total);
-            }
-        }
-
-        const notes = new Map([...totals].map(([id, { voided, courtesy }]) => [id, [voided && `Anulado: ${formatQuantity(voided / 1000)}`, courtesy && `Bonificado: ${formatQuantity(courtesy / 1000)}`].filter(Boolean).join(' · ')]));
+                return [
+                    id,
+                    parts
+                        .filter(([, units]) => units > 0)
+                        .map(([label, units]) => `${label}: ${formatQuantity(units / 1000)}`)
+                        .join(' · ')
+                ];
+            })
+        );
 
         return { lines, notes };
     });
