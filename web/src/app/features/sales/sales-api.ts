@@ -35,8 +35,27 @@ export interface SaleSummary {
     cancelledAt: string | null;
 }
 
-/** Venta completa. Las líneas, los descuentos y los cobros se modelan al mostrarlos. */
+/** Línea de una venta, con el nombre y el precio copiados al cargarla. */
+export interface SaleItem {
+    id: number;
+    menuItemId: number;
+    itemName: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotalAmount: number;
+    notes: string | null;
+}
+
+export interface SaleDiscount {
+    discountId: number;
+    name: string;
+    appliedAmount: number;
+}
+
+/** Venta completa. Los cobros se modelan al mostrarlos. */
 export interface Sale extends SaleSummary {
+    items: SaleItem[];
+    discounts: SaleDiscount[];
     notes: string | null;
     cancellationReason: string | null;
     updatedAt: string;
@@ -49,6 +68,19 @@ export interface OpenSaleData {
     saleType: SaleType;
     tableId: number | null;
     employeeId: number | null;
+}
+
+/** Los precios no se envían: salen del producto (RU-05-04). */
+export interface SaleItemData {
+    quantity: number;
+    notes: string | null;
+}
+
+/** `version` es la de la venta que se leyó (RU-05-15). */
+export interface SaleDetailsData {
+    employeeId: number | null;
+    notes: string | null;
+    version: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,5 +103,22 @@ export class SalesApi {
 
     open(data: OpenSaleData): Observable<Sale> {
         return this.api.post<Sale>('/sales', data);
+    }
+
+    /** Reemplaza el empleado y las observaciones. */
+    update(id: number, data: SaleDetailsData): Observable<Sale> {
+        return this.api.put<Sale>(`/sales/${id}`, data);
+    }
+
+    addItem(saleId: number, item: SaleItemData & Pick<SaleItem, 'menuItemId'>): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/items`, item);
+    }
+
+    updateItem(saleId: number, itemId: number, data: SaleItemData & { version: string }): Observable<Sale> {
+        return this.api.put<Sale>(`/sales/${saleId}/items/${itemId}`, data);
+    }
+
+    removeItem(saleId: number, itemId: number): Observable<Sale> {
+        return this.api.delete<Sale>(`/sales/${saleId}/items/${itemId}`);
     }
 }

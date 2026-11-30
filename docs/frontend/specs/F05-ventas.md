@@ -51,6 +51,8 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 
 El empleado opcional se elige en el salón ("Atiende") y se envía al abrir la venta. El total y el saldo de una mesa salen de las ventas abiertas (`GET /sales?status=OPEN`).
 
+Mientras hay operaciones en curso no se editan líneas ni datos de la venta, para enviar la versión vigente. Si se pierde una respuesta, las que esperaban en la cola no se envían y se avisa (RU-05-09).
+
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
 ## Etapas
@@ -63,8 +65,8 @@ El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sa
 
 ### Etapa 2: líneas
 
-- [ ] Selector de productos, alta, edición y baja de líneas, datos de la venta.
-- [ ] Verificación `FX-05-02`.
+- [x] Selector de productos, alta, edición y baja de líneas, datos de la venta.
+- [x] Verificación `FX-05-02`.
 
 **Hecho cuando (FX-05-02):** `jornada`. En la mesa 1 se cargan 2 Hamburguesa y 2 Gaseosa, probando editar cantidad y quitar y volver a agregar una línea; Papas fritas y Pan dulce no se pueden elegir. Verificación: total 13000.
 
