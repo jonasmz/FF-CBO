@@ -44,7 +44,7 @@ El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él,
 
 ### Etapa 1: inicio y cierre de sesión
 
-- [ ] Pantallas sobre el diseño de acceso de la plantilla, `/auth/me`, usuario y salida en la barra superior.
+- [x] Pantallas sobre el diseño de acceso de la plantilla, `/auth/me`, usuario y salida en la barra superior.
 
 **Hecho cuando (FX-01-01):** `identidad`. ADMIN y `cajero@` entran y salen; una contraseña errónea y `baja@` muestran el mismo mensaje; recargar conserva la sesión.
 
