@@ -8,9 +8,10 @@ namespace BuenaOnda.Application.Sales;
 /// </summary>
 public interface IAdjustmentRepository
 {
-    /// <summary>Ajustes, del más reciente al más antiguo; sin estado, los de cualquiera.</summary>
+    /// <summary>Ajustes, del más reciente al más antiguo; sin estado o sin venta, los de cualquiera.</summary>
     Task<Page<SaleAdjustment>> ListAsync(
         AdjustmentStatus? status,
+        long? saleId,
         PageRequest page,
         CancellationToken cancellationToken = default);
 

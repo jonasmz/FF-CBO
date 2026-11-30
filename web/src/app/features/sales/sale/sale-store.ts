@@ -1,43 +1,74 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, of, switchMap, tap } from 'rxjs';
+import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
+import { Adjustment, AdjustmentData, AdjustmentsApi } from '@/app/features/reversals/adjustments-api';
+import { Refund, RefundData, RefundsApi } from '@/app/features/reversals/refunds-api';
 import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
-export const OUTDATED_CODES = ['sales.modified', 'sales.not_open', 'sales.not_payable', 'sales.already_completed', 'sales.has_payments', 'sales.not_found', 'sales.item_not_found', 'sales.discount_already_applied', 'sales.discount_not_applied'];
+export const OUTDATED_CODES = [
+    'sales.modified',
+    'sales.not_open',
+    'sales.not_payable',
+    'sales.already_completed',
+    'sales.has_payments',
+    'sales.not_found',
+    'sales.item_not_found',
+    'sales.discount_already_applied',
+    'sales.discount_not_applied',
+    'sales.item_has_adjustments',
+    'adjustments.not_found',
+    'adjustments.not_pending',
+    'adjustments.sale_cancelled',
+    'refunds.not_found',
+    'refunds.not_pending',
+    'refunds.sale_not_completed'
+];
 
-/** El saldo en pantalla puede no ser el vigente: se relee, y quien cobraba puede corregir el importe. */
-const STALE_BALANCE_CODE = 'sales.payment_exceeds_balance';
+/** El saldo o las correcciones en pantalla pueden no ser los vigentes: se releen, y se puede corregir el pedido. */
+const CORRECTABLE_CODES = ['sales.payment_exceeds_balance', 'adjustments.exceeds_balance', 'adjustments.exceeds_line_quantity', 'refunds.exceeds_line_quantity', 'refunds.exceeds_unit_amount', 'refunds.exceeds_collected'];
 
 interface Operation {
     key: string;
     /** La lectura de la venta sobre la que se pidió. */
     generation: number;
     request: (sale: Sale) => Observable<Sale>;
+    /** La respuesta no trae la venta: hay que releerla. */
+    reread: boolean;
     result: AsyncSubject<Sale>;
 }
 
 /**
  * La venta en pantalla y la cola de sus operaciones, que se envían de a una; cada respuesta reemplaza la venta
- * (RU-05-06). Cada operación devuelve un observable con su resultado, que termina sin valor si no se envió.
+ * (RU-05-06). Los ajustes y reintegros se releen junto con ella. Cada operación devuelve un observable con su resultado, que termina sin valor si no se envió.
  * Vive lo que la pantalla.
  */
 @Injectable()
 export class SaleStore implements OnDestroy {
     private readonly api = inject(SalesApi);
+    private readonly adjustmentsApi = inject(AdjustmentsApi);
+    private readonly refundsApi = inject(RefundsApi);
     private readonly notifier = inject(Notifier);
     private readonly queue = new Subject<Operation>();
     private readonly loads = new Subject<void>();
     private readonly current = signal<Sale | undefined>(undefined);
     private readonly failure = signal<ApiError | null>(null);
+    private readonly currentAdjustments = signal<Adjustment[]>([]);
+    private readonly currentRefunds = signal<Refund[]>([]);
     private readonly keys = signal<ReadonlySet<string>>(new Set());
     private id = 0;
     private generation = 0;
 
     /** `undefined` mientras se lee. */
     readonly sale = this.current.asReadonly();
+
+    /** Los ajustes de la venta en pantalla. */
+    readonly adjustments = this.currentAdjustments.asReadonly();
+
+    /** Los reintegros de la venta en pantalla. */
+    readonly refunds = this.currentRefunds.asReadonly();
 
     /** Fallo de la última lectura; en ese caso `sale` es `undefined`. */
     readonly error = this.failure.asReadonly();
@@ -65,6 +96,8 @@ export class SaleStore implements OnDestroy {
         this.id = id;
         this.generation++;
         this.current.set(undefined);
+        this.currentAdjustments.set([]);
+        this.currentRefunds.set([]);
         this.failure.set(null);
         this.loads.next();
     }
@@ -114,7 +147,29 @@ export class SaleStore implements OnDestroy {
         return this.run('cancel', (sale) => this.api.cancel(sale.id, reason));
     }
 
-    private run(key: string, request: Operation['request']): Observable<Sale> {
+    /** Entrega el ajuste creado, con el importe que calculó la API (RU-06-04). */
+    requestAdjustment(data: AdjustmentData): Observable<Adjustment> {
+        let created: Adjustment;
+
+        return this.run('adjustment', (sale) => this.adjustmentsApi.request(sale.id, data).pipe(map((adjustment) => ((created = adjustment), sale))), true).pipe(map(() => created));
+    }
+
+    cancelAdjustment(id: number): Observable<Sale> {
+        return this.run(`adjustment:${id}`, (sale) => this.adjustmentsApi.cancel(id).pipe(map(() => sale)), true);
+    }
+
+    /** Entrega el reintegro creado, con su total. */
+    requestRefund(data: RefundData): Observable<Refund> {
+        let created: Refund;
+
+        return this.run('refund', (sale) => this.refundsApi.request(sale.id, data).pipe(map((refund) => ((created = refund), sale))), true).pipe(map(() => created));
+    }
+
+    cancelRefund(id: number): Observable<Sale> {
+        return this.run(`refund:${id}`, (sale) => this.refundsApi.cancel(id).pipe(map(() => sale)), true);
+    }
+
+    private run(key: string, request: Operation['request'], reread = false): Observable<Sale> {
         if (!this.current() || this.isPending(key)) {
             return EMPTY;
         }
@@ -122,7 +177,7 @@ export class SaleStore implements OnDestroy {
         const result = new AsyncSubject<Sale>();
 
         this.keys.update((keys) => new Set(keys).add(key));
-        this.queue.next({ key, request, result, generation: this.generation });
+        this.queue.next({ key, request, reread, result, generation: this.generation });
 
         return result.asObservable();
     }
@@ -137,12 +192,13 @@ export class SaleStore implements OnDestroy {
 
             return operation.request(sale).pipe(
                 tap((updated) => {
-                    if (operation.generation === this.generation) {
+                    if (operation.generation === this.generation && !operation.reread) {
                         this.current.set(updated);
                     }
-
-                    operation.result.next(updated);
                 }),
+                // Con ajustes, un cambio en la venta puede cambiarles el importe o el estado.
+                concatMap((updated) => (operation.generation === this.generation && (operation.reread || this.adjustments().length > 0) ? this.read().pipe(map(() => updated)) : of(updated))),
+                tap((updated) => operation.result.next(updated)),
                 catchError((error: ApiError) => this.recover(operation, error))
             );
         }).pipe(
@@ -157,7 +213,7 @@ export class SaleStore implements OnDestroy {
     private recover(operation: Operation, error: ApiError): Observable<unknown> {
         const lost = error.isUnavailable;
 
-        const outdated = OUTDATED_CODES.includes(error.code) || error.code === STALE_BALANCE_CODE;
+        const outdated = OUTDATED_CODES.includes(error.code) || CORRECTABLE_CODES.includes(error.code);
 
         if (operation.generation !== this.generation || (!lost && !outdated)) {
             operation.result.error(error);
@@ -180,9 +236,11 @@ export class SaleStore implements OnDestroy {
     private read(): Observable<unknown> {
         const generation = this.generation;
 
-        return this.api.get(this.id).pipe(
-            tap((sale) => {
+        return forkJoin({ sale: this.api.get(this.id), adjustments: this.adjustmentsApi.forSale(this.id), refunds: this.refundsApi.forSale(this.id) }).pipe(
+            tap(({ sale, adjustments, refunds }) => {
                 if (generation === this.generation) {
+                    this.currentAdjustments.set(adjustments);
+                    this.currentRefunds.set(refunds);
                     this.current.set(sale);
                     this.failure.set(null);
                 }

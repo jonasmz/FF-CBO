@@ -1,4 +1,4 @@
-import { balanceAfter, changeDue } from './money';
+import { balanceAfter, changeDue, maxRefundUnit, unassignedAmount } from './money';
 
 describe('dinero', () => {
     it('calcula el vuelto sin errores de coma flotante', () => {
@@ -12,5 +12,20 @@ describe('dinero', () => {
         expect(balanceAfter(11700, 5000)).toBe(6700);
         expect(balanceAfter(100.3, 100.1)).toBe(0.2);
         expect(balanceAfter(6700, 6700.01)).toBeNull();
+    });
+
+    it('calcula el importe unitario máximo a reintegrar', () => {
+        expect(maxRefundUnit(5000, 11700, 13000)).toBe(4500);
+        expect(maxRefundUnit(2500, 7500, 7500)).toBe(2500);
+        expect(maxRefundUnit(10, 200, 300)).toBe(6.67);
+        expect(maxRefundUnit(0.01, 1, 2)).toBe(0.01);
+        expect(maxRefundUnit(9999999999.99, 999999999999.99, 999999999999.99)).toBe(9999999999.99);
+    });
+
+    it('calcula lo que falta repartir entre las devoluciones', () => {
+        expect(unassignedAmount(2500, [2500, null])).toBe(0);
+        expect(unassignedAmount(0.3, [0.1, 0.2])).toBe(0);
+        expect(unassignedAmount(2500, [2000])).toBe(500);
+        expect(unassignedAmount(2500, [2000, 600])).toBe(-100);
     });
 });

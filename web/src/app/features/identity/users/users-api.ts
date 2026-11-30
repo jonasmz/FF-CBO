@@ -27,6 +27,10 @@ export class UsersApi {
         return this.api.getPage<UserAccount>('/users', request);
     }
 
+    all(): Observable<UserAccount[]> {
+        return this.api.getAll<UserAccount>('/users');
+    }
+
     create(email: string, role: Role): Observable<UserAccount> {
         return this.api.post<UserAccount>('/users', { email, role });
     }

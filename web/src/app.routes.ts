@@ -11,6 +11,7 @@ export const appRoutes: Routes = [
             { path: 'account/password', title: 'Mi contraseña · Buena Onda', loadComponent: () => import('./app/features/identity/change-password/change-password').then((m) => m.ChangePassword) },
             { path: 'floor', title: 'Salón · Buena Onda', loadComponent: () => import('./app/features/sales/floor/floor').then((m) => m.Floor) },
             { path: 'sales', loadChildren: () => import('./app/features/sales/sales.routes').then((m) => m.salesRoutes) },
+            { path: 'reversals', loadChildren: () => import('./app/features/reversals/reversals.routes').then((m) => m.reversalsRoutes) },
             { path: 'cash', loadChildren: () => import('./app/features/cash/cash.routes').then((m) => m.cashRoutes) },
             { path: 'catalog', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/catalog/catalog.routes').then((m) => m.catalogRoutes) },
             { path: 'admin/users', title: 'Usuarios · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/identity/users/users').then((m) => m.Users) },

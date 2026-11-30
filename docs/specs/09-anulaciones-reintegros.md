@@ -127,15 +127,17 @@ El efectivo y el resultado de ventas no tienen por qué coincidir: una venta pue
 
 | Método y ruta | Acceso |
 |---|---|
-| `GET /api/v1/adjustments` (filtro por estado) | ADMIN, CASHIER |
+| `GET /api/v1/adjustments` (filtros `status` y `saleId`) | ADMIN, CASHIER |
 | `POST /api/v1/sales/{saleId}/adjustments` | ADMIN, CASHIER |
 | `POST /api/v1/adjustments/{id}/confirm` | ADMIN |
 | `POST /api/v1/adjustments/{id}/cancel` | ADMIN o creador |
-| `GET /api/v1/refunds`, `GET /api/v1/refunds/{id}` | ADMIN, CASHIER |
+| `GET /api/v1/refunds` (filtros `status` y `saleId`), `GET /api/v1/refunds/{id}` | ADMIN, CASHIER |
 | `POST /api/v1/sales/{saleId}/refunds` | ADMIN, CASHIER |
 | `POST /api/v1/refunds/{id}/confirm` (incluye devoluciones) | ADMIN |
 | `POST /api/v1/refunds/{id}/cancel` | ADMIN o creador |
 | `GET /api/v1/cash-sessions/{id}/summary` | ADMIN |
+
+Los filtros de los listados son opcionales y se combinan. `status` admite `PENDING`, `CONFIRMED` o `CANCELLED`, sin distinguir mayúsculas; otro valor devuelve 400 (`adjustments.invalid_status` o `refunds.invalid_status`). Un `saleId` sin resultados, exista o no la venta, devuelve una lista vacía.
 
 ## Etapas
 

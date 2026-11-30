@@ -10,10 +10,12 @@ namespace BuenaOnda.Application.Sales;
 public sealed class RefundQueries(IRefundRepository refunds)
 {
     public async Task<Page<RefundDetails>> ListAsync(
+        RefundStatus? status,
+        long? saleId,
         PageRequest page,
         CancellationToken cancellationToken = default)
     {
-        var found = await refunds.ListAsync(page, cancellationToken);
+        var found = await refunds.ListAsync(status, saleId, page, cancellationToken);
 
         return new Page<RefundDetails>([.. found.Items.Select(RefundDetails.From)], found.Total);
     }

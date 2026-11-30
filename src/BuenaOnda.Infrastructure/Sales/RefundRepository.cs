@@ -8,9 +8,23 @@ namespace BuenaOnda.Infrastructure.Sales;
 
 internal sealed class RefundRepository(BuenaOndaDbContext dbContext) : IRefundRepository
 {
-    public async Task<Page<Refund>> ListAsync(PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<Page<Refund>> ListAsync(
+        RefundStatus? status,
+        long? saleId,
+        PageRequest page,
+        CancellationToken cancellationToken = default)
     {
         var query = dbContext.Set<Refund>().AsNoTracking();
+
+        if (status is { } requested)
+        {
+            query = query.Where(refund => refund.Status == requested);
+        }
+
+        if (saleId is { } sale)
+        {
+            query = query.Where(refund => refund.SaleId == sale);
+        }
 
         var total = await query.CountAsync(cancellationToken);
         var refunds = await query

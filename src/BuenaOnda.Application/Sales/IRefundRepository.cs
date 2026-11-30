@@ -8,8 +8,15 @@ namespace BuenaOnda.Application.Sales;
 /// </summary>
 public interface IRefundRepository
 {
-    /// <summary>Reintegros con sus líneas y devoluciones, del más reciente al más antiguo.</summary>
-    Task<Page<Refund>> ListAsync(PageRequest page, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Reintegros con sus líneas y devoluciones, del más reciente al más antiguo; sin estado o sin venta, los de
+    /// cualquiera.
+    /// </summary>
+    Task<Page<Refund>> ListAsync(
+        RefundStatus? status,
+        long? saleId,
+        PageRequest page,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Reintegro con sus líneas y devoluciones.</summary>
     Task<Refund?> FindAsync(long id, CancellationToken cancellationToken = default);
