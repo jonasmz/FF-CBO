@@ -4,6 +4,11 @@ function toCents(amount: number): number {
     return Math.round(amount * 100);
 }
 
+/** Suma de importes, para totalizar lo que la API devuelve por separado. */
+export function sumAmounts(amounts: readonly number[]): number {
+    return amounts.reduce((cents, amount) => cents + toCents(amount), 0) / 100;
+}
+
 /** Vuelto de lo que se paga respecto del importe aplicado, o `null` si no alcanza (RU-05-08). */
 export function changeDue(tendered: number, amount: number): number | null {
     const cents = toCents(tendered) - toCents(amount);

@@ -91,7 +91,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F07 4: órdenes y recepción | FX-07-04 | `inventario` | Auto |
 | ☑ | **F07 integrada en `main`** (`spec/f07-inventario-compras`) | | | |
 | ☑ | [F08](specs/F08-auditoria-inicio.md) 1: auditoría | FX-08-01 | `reversas` | Manual |
-| ☐ | F08 2: panel de inicio | FX-08-02 | `reversas` | Manual |
+| ☑ | F08 2: panel de inicio | FX-08-02 | `reversas` | Manual |
 | ☐ | **F08 integrada en `main`** (`spec/f08-auditoria-inicio`) | | | |
 
 ### W6. Cierre
