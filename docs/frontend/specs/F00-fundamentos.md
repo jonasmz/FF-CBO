@@ -25,11 +25,11 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 ### Etapa 1: importar la plantilla
 
-- [ ] Copiar Sparked (`3bf4cce`) a `web/`, sin su `.git`, conservando `pnpm-lock.yaml` y `LICENSE.md`.
-- [ ] Renombrar el proyecto a `buena-onda-web` (`package.json`, `angular.json`, carpeta de salida).
-- [ ] Instalar pnpm 10.28.0 y declarar la versión de Node en `engines`.
-- [ ] Actualizar `.gitignore` y `.dockerignore` (`web/node_modules`, `web/dist`, `web/.angular`).
-- [ ] Comprobar con `git status --ignored web` que el `.gitignore` de .NET no excluya código fuente.
+- [x] Copiar Sparked (`3bf4cce`) a `web/`, sin su `.git`, conservando `pnpm-lock.yaml` y `LICENSE.md`.
+- [x] Renombrar el proyecto a `buena-onda-web` (`package.json`, `angular.json`, carpeta de salida).
+- [x] Instalar pnpm 10.28.0 y declarar la versión de Node en `engines`.
+- [x] Actualizar `.gitignore` y `.dockerignore` (`web/node_modules`, `web/dist`, `web/.angular`).
+- [x] Comprobar con `git status --ignored web` que el `.gitignore` de .NET no excluya código fuente.
 
 **Hecho cuando (FX-00-01):** sin datos. En una copia limpia, `pnpm install --frozen-lockfile` y `pnpm build` terminan bien y `pnpm start` muestra la plantilla en `http://localhost:4200`.
 
@@ -37,7 +37,8 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 - [ ] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo`, `assets/demo` y el configurador (SF-12).
 - [ ] Quitar dependencias sin uso: `primeclt`, `quill`, `chart.js`, Karma, Jasmine y la configuración heredada de ESLint con sus paquetes. Quitar `vercel.json`.
-- [ ] Configurar Vitest en `angular.json`.
+- [ ] Configurar Vitest en `angular.json`. Hasta entonces `pnpm test` falla: la plantilla no trae pruebas.
+- [ ] Evitar la excepción `Transition was aborted` del cambio de tema cuando la pestaña carga oculta (`layout.service.ts`).
 - [ ] Servir la fuente Lato desde el proyecto (`@fontsource/lato`).
 - [ ] `lang="es"`, locale `es-AR`, textos de Optimus UI en español, título, logotipo de texto y favicon propios.
 - [ ] Crear la estructura `core`, `shared`, `layout`, `features`.

@@ -11,3 +11,6 @@ deploy
 docs
 reqs
 tests
+web/node_modules
+web/dist
+web/.angular
