@@ -36,7 +36,7 @@ Editar los datos del restaurante, administrar el personal y vincularlo con usuar
 
 ### Etapa 2: empleados
 
-- [ ] Listado paginado, alta, edición, activación y desactivación.
+- [x] Listado paginado, alta, edición, activación y desactivación.
 
 **Hecho cuando (FX-02-02):** `volumen`. El listado pagina los 28 empleados; repetir el código `E01` muestra el error junto al formulario; desactivar y reactivar a `E02` se refleja.
 
