@@ -9,12 +9,15 @@ import { Notifier } from '@/app/core/notifications/notifier';
 import { EmployeesApi } from '@/app/features/administration/employees/employees-api';
 import { CategoriesApi } from '@/app/features/catalog/categories/categories-api';
 import { MenuItem, MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
+import { PaymentMethodsApi } from '@/app/features/catalog/payment-methods/payment-methods-api';
 import { TablesApi } from '@/app/features/catalog/tables/tables-api';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
-import { Sale, SaleItem, SaleStatus } from '../sales-api';
+import { Sale, SaleDiscount, SaleItem, SaleStatus } from '../sales-api';
+import { DiscountDialog } from './discount-dialog';
 import { LineDialog } from './line-dialog';
+import { PaymentDialog } from './payment-dialog';
 import { ProductSelector } from './product-selector';
 import { SaleAccount } from './sale-account';
 import { SaleDetailsDialog } from './sale-details-dialog';
@@ -34,7 +37,7 @@ type Tab = 'products' | 'account';
  */
 @Component({
     selector: 'app-sale',
-    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, LineDialog, ProductSelector, SaleAccount, SaleDetailsDialog],
+    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, SaleAccount, SaleDetailsDialog],
     providers: [SaleStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<app-state-view [loading]="!store.error() && (!store.sale() || (lookups.isLoading() && !lookups.hasValue()))" [error]="store.error() ?? lookups.error()" (retry)="retry()">
@@ -82,24 +85,37 @@ type Tab = 'products' | 'account';
                             </section>
                         }
                         <section class="card mb-0! lg:block" [class.hidden]="editable && tab() !== 'account'" aria-label="Cuenta">
-                            <app-sale-account [sale]="sale" [editable]="editable" (edit)="editingLine.set({ item: $event, version: sale.version })" (remove)="remove($event)" />
+                            <app-sale-account
+                                [sale]="sale"
+                                [editable]="editable"
+                                [paymentMethods]="lookups.value().paymentMethods"
+                                (edit)="editingLine.set({ item: $event, version: sale.version })"
+                                (remove)="remove($event)"
+                                (addDiscount)="discounting.set(true)"
+                                (removeDiscount)="removeDiscount($event)"
+                            />
                         </section>
                     </div>
 
-                    <dl class="card sticky bottom-0 z-10 mt-4 mb-0! py-3! flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t-2 border-primary shadow-lg" aria-live="polite">
-                        <div class="flex items-baseline gap-2">
-                            <dt class="text-xl">Total</dt>
-                            <dd class="m-0 text-2xl font-semibold whitespace-nowrap">{{ sale.totalAmount | money }}</dd>
-                        </div>
-                        <div class="flex items-baseline gap-2">
-                            <dt class="text-muted-color">Cobrado</dt>
-                            <dd class="m-0 text-xl whitespace-nowrap">{{ sale.paidAmount | money }}</dd>
-                        </div>
-                        <div class="flex items-baseline gap-2">
-                            <dt class="text-muted-color">Saldo</dt>
-                            <dd class="m-0 text-xl font-medium whitespace-nowrap">{{ sale.balanceAmount | money }}</dd>
-                        </div>
-                    </dl>
+                    <div class="card sticky bottom-0 z-10 mt-4 mb-0! py-3! flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t-2 border-primary shadow-lg">
+                        <dl class="m-0 flex flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-1" aria-live="polite">
+                            <div class="flex items-baseline gap-2">
+                                <dt class="text-xl">Total</dt>
+                                <dd class="m-0 text-2xl font-semibold whitespace-nowrap">{{ sale.totalAmount | money }}</dd>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <dt class="text-muted-color">Cobrado</dt>
+                                <dd class="m-0 text-xl whitespace-nowrap">{{ sale.paidAmount | money }}</dd>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <dt class="text-muted-color">Saldo</dt>
+                                <dd class="m-0 text-xl font-medium whitespace-nowrap">{{ sale.balanceAmount | money }}</dd>
+                            </div>
+                        </dl>
+                        @if (sale.status !== 'CANCELLED' && sale.balanceAmount > 0) {
+                            <p-button label="Cobrar" icon="pi pi-wallet" styleClass="min-h-[44px]" [disabled]="store.busy()" (onClick)="paying.set(true)" />
+                        }
+                    </div>
                 }
             }
         </app-state-view>
@@ -110,6 +126,12 @@ type Tab = 'products' | 'account';
         }
         @if (editingDetails(); as sale) {
             <app-sale-details-dialog [sale]="sale" [employees]="lookups.hasValue() ? lookups.value().employees : []" (employeeRejected)="lookups.reload()" (closed)="editingDetails.set(null)" />
+        }
+        @if (discounting()) {
+            <app-discount-dialog (closed)="discounting.set(false)" />
+        }
+        @if (paying()) {
+            <app-payment-dialog [methods]="lookups.hasValue() ? lookups.value().paymentMethods : []" (methodRejected)="lookups.reload()" (closed)="paying.set(false)" />
         }`
 })
 export class SaleScreen {
@@ -117,6 +139,7 @@ export class SaleScreen {
     private readonly tablesApi = inject(TablesApi);
     private readonly menuItemsApi = inject(MenuItemsApi);
     private readonly categoriesApi = inject(CategoriesApi);
+    private readonly paymentMethodsApi = inject(PaymentMethodsApi);
     private readonly notifier = inject(Notifier);
 
     protected readonly store = inject(SaleStore);
@@ -129,8 +152,12 @@ export class SaleScreen {
 
     protected readonly editingDetails = signal<Sale | null>(null);
 
-    /** Para nombrar la mesa y el empleado. */
-    protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all() }) });
+    protected readonly discounting = signal(false);
+
+    protected readonly paying = signal(false);
+
+    /** Para nombrar la mesa, el empleado y los medios de pago, y para cobrar. */
+    protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all(), paymentMethods: this.paymentMethodsApi.all() }) });
 
     /** El catálogo completo, leído al entrar. */
     protected readonly catalog = rxResource({ stream: () => forkJoin({ products: this.menuItemsApi.offered(), categories: this.categoriesApi.all() }) });
@@ -162,6 +189,8 @@ export class SaleScreen {
             .subscribe((id) => {
                 this.editingLine.set(null);
                 this.editingDetails.set(null);
+                this.discounting.set(false);
+                this.paying.set(false);
                 this.tab.set('products');
                 this.store.load(id);
             });
@@ -192,6 +221,10 @@ export class SaleScreen {
 
     protected remove(item: SaleItem): void {
         this.store.removeItem(item.id).subscribe({ error: (error: ApiError) => this.report(`No se quitó ${item.itemName}`, error) });
+    }
+
+    protected removeDiscount(discount: SaleDiscount): void {
+        this.store.removeDiscount(discount.discountId).subscribe({ error: (error: ApiError) => this.report(`No se quitó ${discount.name}`, error) });
     }
 
     /** La falta de respuesta y el cambio de versión ya los avisó el interceptor. */

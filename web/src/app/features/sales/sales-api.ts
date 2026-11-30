@@ -52,10 +52,20 @@ export interface SaleDiscount {
     appliedAmount: number;
 }
 
-/** Venta completa. Los cobros se modelan al mostrarlos. */
+/** Cobro registrado; `amount` es lo aplicado a la venta, sin el vuelto. */
+export interface Payment {
+    id: number;
+    paymentMethodId: number;
+    amount: number;
+    reference: string | null;
+    paidAt: string;
+}
+
+/** Venta completa. */
 export interface Sale extends SaleSummary {
     items: SaleItem[];
     discounts: SaleDiscount[];
+    payments: Payment[];
     notes: string | null;
     cancellationReason: string | null;
     updatedAt: string;
@@ -82,6 +92,8 @@ export interface SaleDetailsData {
     notes: string | null;
     version: string;
 }
+
+export type PaymentData = Pick<Payment, 'paymentMethodId' | 'amount' | 'reference'>;
 
 @Injectable({ providedIn: 'root' })
 export class SalesApi {
@@ -120,5 +132,17 @@ export class SalesApi {
 
     removeItem(saleId: number, itemId: number): Observable<Sale> {
         return this.api.delete<Sale>(`/sales/${saleId}/items/${itemId}`);
+    }
+
+    applyDiscount(saleId: number, discountId: number): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/discounts`, { discountId });
+    }
+
+    removeDiscount(saleId: number, discountId: number): Observable<Sale> {
+        return this.api.delete<Sale>(`/sales/${saleId}/discounts/${discountId}`);
+    }
+
+    pay(saleId: number, payment: PaymentData): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/payments`, payment);
     }
 }

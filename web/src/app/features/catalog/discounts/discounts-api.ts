@@ -34,6 +34,11 @@ export class DiscountsApi {
         return this.api.getPage<Discount>('/discounts', request);
     }
 
+    /** Todos, incluidos los inactivos. */
+    all(): Observable<Discount[]> {
+        return this.api.getAll<Discount>('/discounts');
+    }
+
     create(data: DiscountData): Observable<Discount> {
         return this.api.post<Discount>('/discounts', data);
     }

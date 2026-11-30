@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
-import { Sale, SaleItem } from '../sales-api';
+import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-methods-api';
+import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
+import { Sale, SaleDiscount, SaleItem } from '../sales-api';
 import { SaleStore } from './sale-store';
 
-/** Líneas y descuentos de la venta, con los importes de la API (RU-G-02). */
+/** Líneas, descuentos y cobros de la venta, con los importes de la API (RU-G-02). */
 @Component({
     selector: 'app-sale-account',
-    imports: [ButtonModule, MoneyPipe, QuantityPipe],
+    imports: [ButtonModule, DateTimePipe, MoneyPipe, QuantityPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<h2 class="text-xl! mt-0!">Cuenta</h2>
 
@@ -52,12 +53,51 @@ import { SaleStore } from './sale-store';
                 <dd class="m-0 whitespace-nowrap">{{ sale().subtotalAmount | money }}</dd>
             </div>
             @for (discount of sale().discounts; track discount.discountId) {
-                <div class="flex justify-between gap-4">
+                <div class="flex items-center justify-between gap-4">
                     <dt class="break-words">{{ discount.name }}</dt>
-                    <dd class="m-0 whitespace-nowrap">−{{ discount.appliedAmount | money }}</dd>
+                    <dd class="m-0 flex items-center gap-1 whitespace-nowrap">
+                        −{{ discount.appliedAmount | money }}
+                        @if (editable()) {
+                            <p-button
+                                icon="pi pi-trash"
+                                severity="danger"
+                                [text]="true"
+                                [rounded]="true"
+                                styleClass="min-h-[44px] min-w-[44px]"
+                                [ariaLabel]="'Quitar descuento ' + discount.name"
+                                [loading]="store.isPending('discount:' + discount.discountId)"
+                                [disabled]="store.busy()"
+                                (onClick)="removeDiscount.emit(discount)"
+                            />
+                        }
+                    </dd>
                 </div>
             }
-        </dl>`
+        </dl>
+
+        @if (editable()) {
+            <p-button label="Agregar descuento" icon="pi pi-percentage" [outlined]="true" styleClass="w-full min-h-[44px]" class="block mt-4" [disabled]="store.busy()" (onClick)="addDiscount.emit()" />
+        }
+
+        @if (sale().payments.length > 0) {
+            <h3 class="text-lg! mt-6! mb-2!">Cobros</h3>
+            <ul class="list-none p-0 m-0">
+                @for (payment of sale().payments; track payment.id) {
+                    <li class="flex justify-between gap-4 py-2 border-b border-surface">
+                        <div class="min-w-0">
+                            <div class="font-medium break-words">{{ methodName(payment.paymentMethodId) }}</div>
+                            <div class="text-muted-color break-words">
+                                {{ payment.paidAt | dateTime }}
+                                @if (payment.reference) {
+                                    · {{ payment.reference }}
+                                }
+                            </div>
+                        </div>
+                        <span class="font-medium whitespace-nowrap">{{ payment.amount | money }}</span>
+                    </li>
+                }
+            </ul>
+        }`
 })
 export class SaleAccount {
     protected readonly store = inject(SaleStore);
@@ -66,7 +106,18 @@ export class SaleAccount {
 
     readonly editable = input(false);
 
+    /** Para nombrar el medio de cada cobro. */
+    readonly paymentMethods = input.required<PaymentMethod[]>();
+
     readonly edit = output<SaleItem>();
 
     readonly remove = output<SaleItem>();
+
+    readonly addDiscount = output<void>();
+
+    readonly removeDiscount = output<SaleDiscount>();
+
+    protected methodName(id: number): string {
+        return this.paymentMethods().find((method) => method.id === id)?.name ?? `Medio #${id}`;
+    }
 }

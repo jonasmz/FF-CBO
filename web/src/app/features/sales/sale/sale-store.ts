@@ -3,10 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
-import { Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
+import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
-export const OUTDATED_CODES = ['sales.modified', 'sales.not_open', 'sales.not_found', 'sales.item_not_found'];
+export const OUTDATED_CODES = ['sales.modified', 'sales.not_open', 'sales.not_payable', 'sales.not_found', 'sales.item_not_found', 'sales.discount_already_applied', 'sales.discount_not_applied'];
+
+/** El saldo en pantalla puede no ser el vigente: se relee, y quien cobraba puede corregir el importe. */
+const STALE_BALANCE_CODE = 'sales.payment_exceeds_balance';
 
 interface Operation {
     key: string;
@@ -91,6 +94,18 @@ export class SaleStore implements OnDestroy {
         return this.run('details', (sale) => this.api.update(sale.id, data));
     }
 
+    applyDiscount(discountId: number): Observable<Sale> {
+        return this.run(`discount:${discountId}`, (sale) => this.api.applyDiscount(sale.id, discountId));
+    }
+
+    removeDiscount(discountId: number): Observable<Sale> {
+        return this.run(`discount:${discountId}`, (sale) => this.api.removeDiscount(sale.id, discountId));
+    }
+
+    pay(payment: PaymentData): Observable<Sale> {
+        return this.run('payment', (sale) => this.api.pay(sale.id, payment));
+    }
+
     private run(key: string, request: Operation['request']): Observable<Sale> {
         if (!this.current() || this.isPending(key)) {
             return EMPTY;
@@ -134,7 +149,9 @@ export class SaleStore implements OnDestroy {
     private recover(operation: Operation, error: ApiError): Observable<unknown> {
         const lost = error.isUnavailable;
 
-        if (operation.generation !== this.generation || (!lost && !OUTDATED_CODES.includes(error.code))) {
+        const outdated = OUTDATED_CODES.includes(error.code) || error.code === STALE_BALANCE_CODE;
+
+        if (operation.generation !== this.generation || (!lost && !outdated)) {
             operation.result.error(error);
             return EMPTY;
         }

@@ -47,11 +47,13 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 | Área | Elementos |
 |---|---|
 | `features/sales` | `SalesApi`, `SaleStore` (venta actual y cola de operaciones), salón, venta, selector de productos, diálogos de línea, descuento, cobro y cancelación, listado |
-| `shared` | Entrada de importe y de cantidad, aptas para tacto |
+| `shared` | Entrada de importe y de cantidad, aptas para tacto; cálculo de vuelto y saldo en centavos |
 
 El empleado opcional se elige en el salón ("Atiende") y se envía al abrir la venta. El total y el saldo de una mesa salen de las ventas abiertas (`GET /sales?status=OPEN`).
 
 Mientras hay operaciones en curso no se editan líneas ni datos de la venta, para enviar la versión vigente. Si se pierde una respuesta, las que esperaban en la cola no se envían y se avisa (RU-05-09).
+
+Se ofrecen los descuentos activos que la venta no tiene, incluidos los fuera de vigencia, que muestran sus fechas: la API decide si se aplican (RU-G-01). Un rechazo del cobro por superar el saldo relee la venta.
 
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
@@ -72,9 +74,9 @@ El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sa
 
 ### Etapa 3: descuentos y cobros
 
-- [ ] Aplicar y quitar descuentos; cobrar con vuelto.
-- [ ] Prueba del cálculo de vuelto y saldo.
-- [ ] Verificación `FX-05-03`.
+- [x] Aplicar y quitar descuentos; cobrar con vuelto.
+- [x] Prueba del cálculo de vuelto y saldo.
+- [x] Verificación `FX-05-03`.
 
 **Hecho cuando (FX-05-03):** continúa FX-05-02. `Promo 10 %` deja 11700; `Vencido 20 %` se rechaza; se cobran 5000 en efectivo pagando con 6000 (vuelto 1000) y 6700 con débito; cobrar de más se rechaza. Verificación: saldo 0, dos cobros y efectivo esperado 15000.
 
