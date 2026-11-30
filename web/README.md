@@ -25,7 +25,7 @@ Todos los comandos se ejecutan en `web/`.
 |---|---|
 | `src/app/core` | Cliente de API, sesión, errores y ajustes |
 | `src/app/shared` | Componentes y pipes reutilizables |
-| `src/app/layout` | Layout, barra superior, menú y modo claro/oscuro |
+| `src/app/layout` | Layout, barra superior, menú, modo claro/oscuro y configurador de apariencia |
 | `src/app/features` | Un módulo por carpeta |
 
 `features` usa `core` y `shared`; `shared` usa `core`; `core` no usa ninguno.

@@ -31,15 +31,15 @@ export class AppSidebar {
 
         this.onRouteChange(this.router.url);
 
-        // Con el menú abierto en pantallas chicas, un clic fuera lo cierra.
+        // Con el menú desplegado sobre el contenido, un clic fuera lo cierra.
         effect((onCleanup) => {
-            if (!this.layoutService.layoutState().mobileMenuActive) {
+            if (!this.layoutService.isSidebarActive()) {
                 return;
             }
 
             const listener = (event: MouseEvent) => {
                 if (this.isOutsideClick(event.target as Node)) {
-                    this.layoutService.layoutState.update((state) => ({ ...state, mobileMenuActive: false }));
+                    this.layoutService.closeMenu();
                 }
             };
 
@@ -49,7 +49,8 @@ export class AppSidebar {
     }
 
     private onRouteChange(path: string): void {
-        this.layoutService.layoutState.update((state) => ({ ...state, activePath: path, mobileMenuActive: false }));
+        this.layoutService.layoutState.update((state) => ({ ...state, activePath: path }));
+        this.layoutService.closeMenu();
     }
 
     private isOutsideClick(target: Node): boolean {

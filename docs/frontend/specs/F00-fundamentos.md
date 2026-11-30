@@ -17,7 +17,7 @@ No incluye inicio de sesión (F01) ni despliegue (F09).
 |---|---|
 | `core` | `ApiClient`, `Page<T>`, `ApiError`, interceptor de errores, `AppSettings` (moneda y zona; por defecto `ARS` y `America/Argentina/Buenos_Aires` hasta F02) |
 | `shared` | Tabla paginada en el servidor, errores de campo, estados de carga, vacío y error, diálogo de confirmación, pipes `money`, `quantity`, `dateTime` y `localDate` |
-| `layout` | Layout, barra superior, menú y modo claro/oscuro de la plantilla; la preferencia se recuerda |
+| `layout` | Layout, barra superior, menú, modo claro/oscuro y configurador de apariencia de la plantilla (SF-12); la elección se recuerda en el navegador |
 
 Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vienen de la plantilla en `Eager` se convierten al tocarlos.
 
@@ -35,9 +35,10 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 ### Etapa 2: limpieza y marca
 
-- [x] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo`, `assets/demo` y el configurador (SF-12).
+- [x] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo` y `assets/demo`.
+- [x] Conservar el configurador de apariencia, en español, y recordar la elección (SF-12).
 - [x] Quitar dependencias sin uso: `primeclt`, `quill`, `chart.js`, Karma, Jasmine y la configuración heredada de ESLint con sus paquetes. Quitar `vercel.json`.
-- [x] Configurar Vitest en `angular.json`. La plantilla no trae pruebas y sin ninguna el comando falla: hay una del tema recordado.
+- [x] Configurar Vitest en `angular.json`. La plantilla no trae pruebas y sin ninguna el comando falla: hay una de la apariencia recordada.
 - [x] Evitar la excepción `Transition was aborted` del cambio de tema cuando la pestaña carga oculta (`layout.service.ts`).
 - [x] Servir la fuente Lato desde el proyecto (`@fontsource/lato`).
 - [x] `lang="es"`, locale `es-AR`, textos de Optimus UI en español, título, logotipo de texto y favicon propios.
@@ -45,7 +46,7 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 - [x] Páginas 404, sin permiso y error en español.
 - [x] `web/README.md` con los pasos de desarrollo.
 
-**Hecho cuando (FX-00-02):** sin datos. Solo quedan Inicio (vacío) y las páginas de error, en español; una ruta de la demostración muestra la 404; la pestaña de red no registra solicitudes a dominios externos; el modo oscuro se conserva al recargar.
+**Hecho cuando (FX-00-02):** sin datos. Solo quedan Inicio (vacío) y las páginas de error, en español; una ruta de la demostración muestra la 404; la pestaña de red no registra solicitudes a dominios externos; el modo oscuro y la apariencia elegida en el configurador se conservan al recargar.
 
 ### Etapa 3: comunicación y componentes comunes
 

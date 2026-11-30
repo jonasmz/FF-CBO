@@ -199,6 +199,7 @@ export class AppMenuitem {
         } else {
             this.layoutService.layoutState.update((val) => ({
                 ...val,
+                overlayMenuActive: false,
                 mobileMenuActive: false
             }));
         }

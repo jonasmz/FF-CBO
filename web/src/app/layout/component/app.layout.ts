@@ -11,7 +11,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
     standalone: true,
     imports: [AppTopbar, AppSidebar, RouterModule, AppFooter, NgClass],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `<div class="layout-wrapper layout-static" [ngClass]="containerClass()">
+    template: `<div class="layout-wrapper" [ngClass]="containerClass()">
         <app-topbar />
         <app-sidebar />
         <div class="layout-main-container">
@@ -27,9 +27,13 @@ export class AppLayout {
     private readonly layoutService = inject(LayoutService);
 
     readonly containerClass = computed(() => {
+        const { menuMode } = this.layoutService.layoutConfig();
         const state = this.layoutService.layoutState();
         return {
-            'layout-static-inactive': state.staticMenuDesktopInactive,
+            'layout-overlay': menuMode === 'overlay',
+            'layout-static': menuMode === 'static',
+            'layout-static-inactive': state.staticMenuDesktopInactive && menuMode === 'static',
+            'layout-overlay-active': state.overlayMenuActive,
             'layout-mobile-active': state.mobileMenuActive
         };
     });

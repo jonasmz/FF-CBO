@@ -6,11 +6,13 @@ describe('LayoutService', () => {
         document.documentElement.classList.remove('app-dark');
     });
 
-    it('recuerda el modo oscuro', () => {
-        new LayoutService().toggleDarkMode();
+    it('recuerda la apariencia elegida', () => {
+        const service = new LayoutService();
+        service.toggleDarkMode();
+        service.setPrimary('blue');
         document.documentElement.classList.remove('app-dark');
 
-        expect(new LayoutService().isDarkTheme()).toBe(true);
+        expect(new LayoutService().layoutConfig()).toMatchObject({ darkTheme: true, primary: 'blue' });
         expect(document.documentElement.classList.contains('app-dark')).toBe(true);
     });
 });
