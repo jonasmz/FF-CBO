@@ -69,7 +69,7 @@ function newRow(item?: RecipeItem): Row {
                                         [filter]="true"
                                         filterBy="label"
                                         appendTo="body"
-                                        styleClass="w-full min-h-[44px]"
+                                        styleClass="w-full min-h-[44px] items-center"
                                     />
                                     <app-field-error [control]="row.controls.ingredientId" />
                                     @if (isRepeated(index)) {

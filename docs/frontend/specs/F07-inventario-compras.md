@@ -32,15 +32,15 @@ Controlar el stock, definir recetas y registrar compras. Solo ADMIN.
 
 ### Etapa 1: ingredientes y movimientos
 
-- [ ] Listado, formulario, historial, merma y ajuste.
-- [ ] Verificación `FX-07-01`.
+- [x] Listado, formulario, historial, merma y ajuste.
+- [x] Verificación `FX-07-01`.
 
 **Hecho cuando (FX-07-01):** `inventario`. Merma de 2 panes y ajuste de +100 g de queso, con motivo; cambiar la unidad del Pan informa que está bloqueada. Verificación: Pan 68 y Queso 1100.
 
 ### Etapa 2: recetas
 
-- [ ] Editor de receta desde el producto.
-- [ ] Verificación `FX-07-02`.
+- [x] Editor de receta desde el producto.
+- [x] Verificación `FX-07-02`.
 
 **Hecho cuando (FX-07-02):** `inventario`. Se define para el Flan una receta con 20 g de queso; repetir un ingrediente se rechaza; se quita la receta de la Gaseosa. Verificación: ambas recetas.
 
