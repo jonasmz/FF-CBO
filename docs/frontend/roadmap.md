@@ -90,7 +90,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F07 3: proveedores | FX-07-03 | `inventario` | Manual |
 | ☑ | F07 4: órdenes y recepción | FX-07-04 | `inventario` | Auto |
 | ☑ | **F07 integrada en `main`** (`spec/f07-inventario-compras`) | | | |
-| ☐ | [F08](specs/F08-auditoria-inicio.md) 1: auditoría | FX-08-01 | `reversas` | Manual |
+| ☑ | [F08](specs/F08-auditoria-inicio.md) 1: auditoría | FX-08-01 | `reversas` | Manual |
 | ☐ | F08 2: panel de inicio | FX-08-02 | `reversas` | Manual |
 | ☐ | **F08 integrada en `main`** (`spec/f08-auditoria-inicio`) | | | |
 
@@ -120,6 +120,7 @@ Se corrigen al terminar el MVP, cada uno en una rama `fix/descripcion`.
 | Defecto | Detalle |
 |---|---|
 | Error de consola al tocar dos veces una confirmación | `ObjectUnsubscribedError: object unsubscribed`. El `p-confirmdialog` de Optimus UI 2.0.0 da de baja `acceptEvent` al cerrarse, y el segundo toque, con el diálogo aún en pantalla, intenta emitirlo. Visto en la confirmación del cobro (F05); la operación no se duplica. Puede afectar a cualquier confirmación |
+| Advertencia `NG0318` en la consola de desarrollo | `[style.bottom]` recibe `false`. La emite Optimus UI 2.0.0 (`tooltip` o `scroller`); aparece también en pantallas anteriores a F08 |
 
 ## Fuera de este plan
 

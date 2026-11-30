@@ -29,7 +29,7 @@ Consultar quién hizo qué y ver de un vistazo el estado de la operación.
 
 ### Etapa 1: auditoría
 
-- [ ] Listado paginado, filtros y detalle.
+- [x] Listado paginado, filtros y detalle.
 
 **Hecho cuando (FX-08-01):** `reversas`. El tipo `sales.completed` devuelve 2 eventos; desde un evento se llega a los de su misma operación; `cajero@` no accede.
 

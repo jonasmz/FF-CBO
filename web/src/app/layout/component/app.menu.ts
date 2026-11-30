@@ -42,7 +42,8 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
         items: [
             { label: 'Restaurante', icon: 'pi pi-fw pi-building', routerLink: ['/admin/settings'], roles: ['ADMIN'] },
             { label: 'Empleados', icon: 'pi pi-fw pi-id-card', routerLink: ['/admin/employees'], roles: ['ADMIN'] },
-            { label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] }
+            { label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] },
+            { label: 'Auditoría', icon: 'pi pi-fw pi-list-check', routerLink: ['/audit'], roles: ['ADMIN'] }
         ]
     },
     { label: 'Mi cuenta', items: [{ label: 'Mi contraseña', icon: 'pi pi-fw pi-key', routerLink: ['/account/password'] }] }
