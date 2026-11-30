@@ -30,7 +30,7 @@ Categorías, mesas, descuentos y medios de pago no tienen consulta por identific
 
 ### Etapa 1: categorías y mesas
 
-- [ ] Listados, altas, ediciones y estado.
+- [x] Listados, altas, ediciones y estado.
 
 **Hecho cuando (FX-03-01):** `maestros`. Crear `bebidas ` y una segunda mesa 1 muestra su error; se desactiva la mesa 4.
 
