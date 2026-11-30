@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -13,13 +13,13 @@ import { MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { CategoriesApi, Category } from '../categories/categories-api';
-import { StateChange } from '../common/state-change';
+import { StateChange } from '@/app/shared/state-change/state-change';
 import { MenuItemDialog } from './menu-item-dialog';
 import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
 
 @Component({
     selector: 'app-menu-items',
-    imports: [ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, PagedTable, StateView, MoneyPipe, MenuItemDialog],
+    imports: [RouterLink, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, PagedTable, StateView, MoneyPipe, MenuItemDialog],
     providers: [StateChange],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
@@ -67,6 +67,7 @@ import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
                             </td>
                             <td>
                                 <div class="flex justify-end gap-1">
+                                    <p-button icon="pi pi-list" [text]="true" [rounded]="true" [ariaLabel]="'Receta de ' + item.name" title="Receta" [routerLink]="['/inventory/recipes', item.id]" />
                                     <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [ariaLabel]="'Editar ' + item.name" title="Editar" [disabled]="state.changing()" (onClick)="open(item)" />
                                     @if (item.isAvailable) {
                                         <p-button

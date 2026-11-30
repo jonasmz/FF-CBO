@@ -8,7 +8,7 @@ import { Confirm } from '@/app/shared/confirm/confirm';
 import { localDateIn } from '@/app/shared/format/format';
 import { LocalDatePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
-import { StateChange } from '../common/state-change';
+import { StateChange } from '@/app/shared/state-change/state-change';
 import { DiscountDialog } from './discount-dialog';
 import { Discount, DiscountsApi } from './discounts-api';
 

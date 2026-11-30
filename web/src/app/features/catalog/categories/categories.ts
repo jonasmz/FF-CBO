@@ -5,7 +5,7 @@ import { PageRequest } from '@/app/core/api/page';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { Confirm } from '@/app/shared/confirm/confirm';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
-import { StateChange } from '../common/state-change';
+import { StateChange } from '@/app/shared/state-change/state-change';
 import { CategoriesApi, Category } from './categories-api';
 import { CategoryDialog } from './category-dialog';
 

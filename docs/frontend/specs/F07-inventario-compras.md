@@ -32,29 +32,29 @@ Controlar el stock, definir recetas y registrar compras. Solo ADMIN.
 
 ### Etapa 1: ingredientes y movimientos
 
-- [ ] Listado, formulario, historial, merma y ajuste.
-- [ ] Verificación `FX-07-01`.
+- [x] Listado, formulario, historial, merma y ajuste.
+- [x] Verificación `FX-07-01`.
 
 **Hecho cuando (FX-07-01):** `inventario`. Merma de 2 panes y ajuste de +100 g de queso, con motivo; cambiar la unidad del Pan informa que está bloqueada. Verificación: Pan 68 y Queso 1100.
 
 ### Etapa 2: recetas
 
-- [ ] Editor de receta desde el producto.
-- [ ] Verificación `FX-07-02`.
+- [x] Editor de receta desde el producto.
+- [x] Verificación `FX-07-02`.
 
 **Hecho cuando (FX-07-02):** `inventario`. Se define para el Flan una receta con 20 g de queso; repetir un ingrediente se rechaza; se quita la receta de la Gaseosa. Verificación: ambas recetas.
 
 ### Etapa 3: proveedores
 
-- [ ] Listado, alta, edición y estado.
+- [x] Listado, alta, edición y estado.
 
 **Hecho cuando (FX-07-03):** `inventario`. Se crea un proveedor solo con nombre, se edita, se desactiva y no se puede pedir una orden a su nombre.
 
 ### Etapa 4: órdenes y recepción
 
-- [ ] Listado, editor, pedir, recibir y cancelar.
-- [ ] Prueba de la vista previa de totales.
-- [ ] Verificación `FX-07-04`.
+- [x] Listado, editor, pedir, recibir y cancelar.
+- [x] Prueba de la vista previa de totales.
+- [x] Verificación `FX-07-04`.
 
 **Hecho cuando (FX-07-04):** `inventario`. Se recibe `OC-0002`, que ya no ofrece recibirse; se agrega a `OC-0003` la línea Pan 10 × 230 y se pide. Verificación: Carne 7000 con costo 8,5; `OC-0003` `ORDERED` con total 7800.
 

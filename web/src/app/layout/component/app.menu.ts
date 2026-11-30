@@ -29,6 +29,14 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
             { label: 'Medios de pago', icon: 'pi pi-fw pi-credit-card', routerLink: ['/catalog/payment-methods'], roles: ['ADMIN'] }
         ]
     },
+    { label: 'Inventario', items: [{ label: 'Ingredientes', icon: 'pi pi-fw pi-box', routerLink: ['/inventory/ingredients'], roles: ['ADMIN'] }] },
+    {
+        label: 'Compras',
+        items: [
+            { label: 'Proveedores', icon: 'pi pi-fw pi-truck', routerLink: ['/purchasing/suppliers'], roles: ['ADMIN'] },
+            { label: 'Órdenes de compra', icon: 'pi pi-fw pi-shopping-cart', routerLink: ['/purchasing/orders'], roles: ['ADMIN'] }
+        ]
+    },
     {
         label: 'Administración',
         items: [
