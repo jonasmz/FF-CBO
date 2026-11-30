@@ -38,6 +38,8 @@ function describe(errors: ValidationErrors): string {
     if (errors['maxlength']) return `Admite hasta ${errors['maxlength'].requiredLength} caracteres.`;
     if (errors['min']) return `El valor mínimo es ${errors['min'].min}.`;
     if (errors['max']) return `El valor máximo es ${errors['max'].max}.`;
+    if (errors['passwordPolicy']) return 'La contraseña no cumple la política.';
+    if (errors['passwordMismatch']) return 'Las contraseñas no coinciden.';
 
     return 'El dato no es válido.';
 }

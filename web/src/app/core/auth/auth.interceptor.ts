@@ -8,7 +8,8 @@ import { TokenRefresher } from './token-refresher';
 /** Para las solicitudes que no deben renovar la sesión. */
 export const SKIP_REFRESH = new HttpContextToken<boolean>(() => false);
 
-const WITHOUT_REFRESH = ['/api/v1/auth/login', '/api/v1/auth/refresh'];
+// Las anónimas tampoco: una sesión vencida no debe impedirlas.
+const WITHOUT_REFRESH = ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/forgot-password', '/api/v1/auth/reset-password'];
 
 /**
  * Envía el access token en las solicitudes a la API. Lo renueva si está por vencer y, ante un 401,

@@ -9,7 +9,8 @@ type MenuEntry = MenuItem & { roles?: Role[] };
 
 const MENU: (MenuItem & { items: MenuEntry[] })[] = [
     { label: 'General', items: [{ label: 'Inicio', icon: 'pi pi-fw pi-home', routerLink: ['/'] }] },
-    { label: 'Administración', items: [{ label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] }] }
+    { label: 'Administración', items: [{ label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] }] },
+    { label: 'Mi cuenta', items: [{ label: 'Mi contraseña', icon: 'pi pi-fw pi-key', routerLink: ['/account/password'] }] }
 ];
 
 @Component({

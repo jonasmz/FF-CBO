@@ -86,6 +86,21 @@ export class AuthService {
         );
     }
 
+    /** El fallo lo muestra el formulario. La API responde igual exista o no la cuenta (RU-01-10). */
+    forgotPassword(email: string): Observable<void> {
+        return this.api.post<void>('/auth/forgot-password', { email }, silently());
+    }
+
+    /** El fallo lo muestra el formulario. */
+    resetPassword(email: string, token: string, newPassword: string): Observable<void> {
+        return this.api.post<void>('/auth/reset-password', { email, token, newPassword }, silently());
+    }
+
+    /** La API cierra todas las sesiones: se borra también la local (RU-01-13). El fallo lo muestra el formulario. */
+    changePassword(currentPassword: string, newPassword: string): Observable<void> {
+        return this.api.post('/auth/change-password', { currentPassword, newPassword }, silently()).pipe(switchMap(() => this.refresher.exclusive(async () => this.session.clear())));
+    }
+
     /** Refleja el inicio o cierre de sesión hecho en otra pestaña (RU-01-07). */
     private followOtherTab(event: StorageEvent): void {
         if (!this.session.refreshToken) {

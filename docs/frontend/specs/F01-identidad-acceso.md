@@ -18,7 +18,7 @@ El vínculo entre usuario y empleado va en F02.
 |---|---|
 | RU-01-01 | El access token se guarda en memoria; el refresh token, en `localStorage` (SF-01) |
 | RU-01-02 | Hay una sola renovación en curso, también entre pestañas: se toma un bloqueo (Web Locks) y dentro se vuelve a leer el token guardado. Reutilizar un token cierra todas las sesiones de la familia |
-| RU-01-03 | Ante un 401 fuera de `/auth/login` y `/auth/refresh`, se renueva una vez y se repite la solicitud una vez. La API rechaza antes de ejecutar, así que es seguro también en escrituras |
+| RU-01-03 | Ante un 401 fuera de `/auth/login` y `/auth/refresh`, se renueva una vez y se repite la solicitud una vez. La API rechaza antes de ejecutar, así que es seguro también en escrituras. `/auth/forgot-password` y `/auth/reset-password`, anónimas, tampoco renuevan: una sesión vencida no debe impedirlas |
 | RU-01-04 | Se renueva por anticipado si el access token vence en menos de 30 segundos |
 | RU-01-05 | Un 401 al renovar borra la sesión y lleva al inicio de sesión, conservando la ruta pedida. Un error de red, 429 o 5xx conserva la sesión y muestra el error |
 | RU-01-06 | Cerrar sesión llama a `/auth/logout` y borra la sesión local aunque falle |
@@ -58,8 +58,8 @@ El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él,
 
 ### Etapa 3: recuperación y cambio de contraseña
 
-- [ ] Pantallas de recuperación, restablecimiento y cambio.
-- [ ] `Auth:PasswordResetUrl` de desarrollo en `appsettings.Development.json` y README: `http://localhost:4200/auth/reset-password`.
+- [x] Pantallas de recuperación, restablecimiento y cambio.
+- [x] `Auth:PasswordResetUrl` de desarrollo en `appsettings.Development.json` y README: `http://localhost:4200/auth/reset-password`.
 
 **Hecho cuando (FX-01-03):** `identidad`, con `Jwt__AccessTokenMinutes=1`. `cajero@` pide el enlace, lo abre desde Mailpit y define otra contraseña; reutilizar el enlace muestra que no es válido; la sesión abierta antes deja de renovarse.
 
