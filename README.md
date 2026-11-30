@@ -2,7 +2,7 @@
 
 API REST para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
 
-El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md).
+El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md). La interfaz web (Angular) se planifica en [docs/frontend](docs/frontend/guia.md).
 
 ## Requisitos previos
 

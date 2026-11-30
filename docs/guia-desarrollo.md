@@ -12,6 +12,7 @@ API REST para la operación de un único restaurante: ventas de mesa y directas,
 | [Esquema SQL v1.1](../reqs/buffet_mvp_postgres.sql) | Referencia del modelo de datos |
 | [Despliegue](despliegue.md) | Producción, actualización y copias de seguridad |
 | [Revisión de cierre](revision-cierre.md) | Verificaciones del MVP y límites conocidos |
+| [Frontend](frontend/guia.md) | Guía, roadmap, fixtures y especificaciones de la interfaz web |
 
 ### Módulos
 

@@ -123,4 +123,4 @@ El detalle está en la [guía de desarrollo](guia-desarrollo.md#9-supuestos-a-va
 
 ## Fuera del MVP
 
-Impuestos y facturación fiscal, vuelto persistido, versiones de recetas, recepción parcial de compras, varias sucursales e interfaz de usuario (este plan cubre solo la API).
+Impuestos y facturación fiscal, vuelto persistido, versiones de recetas, recepción parcial de compras, y varias sucursales. La interfaz web tiene su propio [roadmap](frontend/roadmap.md).
