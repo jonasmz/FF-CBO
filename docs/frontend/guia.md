@@ -51,7 +51,7 @@ web/
     shared/                 Componentes y pipes reutilizables
     layout/                 Layout de la plantilla
     features/<módulo>/      identity, administration, catalog, cash, sales,
-                            reversals, inventory, purchasing, audit, home
+                            reversals, inventory, purchasing, audit, home, errors
 ```
 
 Cada módulo contiene sus rutas (`<módulo>.routes.ts`, carga diferida), su servicio de API, sus modelos y sus pantallas.

@@ -29,6 +29,8 @@
                             }
                         ],
                         "styles": [
+                            "node_modules/@fontsource/lato/400.css",
+                            "node_modules/@fontsource/lato/700.css",
                             "src/assets/styles.scss",
                             "src/assets/tailwind.css"
                         ],
@@ -74,18 +76,10 @@
                     "builder": "@angular/build:extract-i18n"
                 },
                 "test": {
-                    "builder": "@angular/build:karma",
+                    "builder": "@angular/build:unit-test",
                     "options": {
-                        "tsConfig": "tsconfig.spec.json",
-                        "inlineStyleLanguage": "scss",
-                        "assets": [
-                            "src/favicon.ico",
-                            "src/assets"
-                        ],
-                        "styles": [
-                            "src/assets/styles.scss"
-                        ],
-                        "scripts": []
+                        "runner": "vitest",
+                        "tsConfig": "tsconfig.spec.json"
                     }
                 }
             }

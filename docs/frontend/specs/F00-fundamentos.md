@@ -35,15 +35,15 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 ### Etapa 2: limpieza y marca
 
-- [ ] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo`, `assets/demo` y el configurador (SF-12).
-- [ ] Quitar dependencias sin uso: `primeclt`, `quill`, `chart.js`, Karma, Jasmine y la configuración heredada de ESLint con sus paquetes. Quitar `vercel.json`.
-- [ ] Configurar Vitest en `angular.json`. Hasta entonces `pnpm test` falla: la plantilla no trae pruebas.
-- [ ] Evitar la excepción `Transition was aborted` del cambio de tema cuando la pestaña carga oculta (`layout.service.ts`).
-- [ ] Servir la fuente Lato desde el proyecto (`@fontsource/lato`).
-- [ ] `lang="es"`, locale `es-AR`, textos de Optimus UI en español, título, logotipo de texto y favicon propios.
-- [ ] Crear la estructura `core`, `shared`, `layout`, `features`.
-- [ ] Páginas 404, sin permiso y error en español.
-- [ ] `web/README.md` con los pasos de desarrollo.
+- [x] Quitar `uikit`, `landing`, `crud`, `documentation`, `empty`, el panel de demostración, sus servicios, `public/demo`, `assets/demo` y el configurador (SF-12).
+- [x] Quitar dependencias sin uso: `primeclt`, `quill`, `chart.js`, Karma, Jasmine y la configuración heredada de ESLint con sus paquetes. Quitar `vercel.json`.
+- [x] Configurar Vitest en `angular.json`. La plantilla no trae pruebas: `pnpm test` falla con "No tests found" hasta las de la etapa 3.
+- [x] Evitar la excepción `Transition was aborted` del cambio de tema cuando la pestaña carga oculta (`layout.service.ts`).
+- [x] Servir la fuente Lato desde el proyecto (`@fontsource/lato`).
+- [x] `lang="es"`, locale `es-AR`, textos de Optimus UI en español, título, logotipo de texto y favicon propios.
+- [x] Crear la estructura `core`, `shared`, `layout`, `features`.
+- [x] Páginas 404, sin permiso y error en español.
+- [x] `web/README.md` con los pasos de desarrollo.
 
 **Hecho cuando (FX-00-02):** sin datos. Solo quedan Inicio (vacío) y las páginas de error, en español; una ruta de la demostración muestra la 404; la pestaña de red no registra solicitudes a dominios externos; el modo oscuro se conserva al recargar.
 

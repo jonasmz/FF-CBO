@@ -58,7 +58,7 @@ import { filter } from 'rxjs/operators';
         '[class.active-menuitem]': 'isActive()',
         '[class.layout-root-menuitem]': 'root()'
     },
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styles: [
         `
             .p-submenu-enter {
@@ -193,17 +193,13 @@ export class AppMenuitem {
             } else {
                 this.layoutService.layoutState.update((val) => ({
                     ...val,
-                    activePath: this.fullPath(),
-                    menuHoverActive: true
+                    activePath: this.fullPath()
                 }));
             }
         } else {
             this.layoutService.layoutState.update((val) => ({
                 ...val,
-                overlayMenuActive: false,
-                staticMenuMobileActive: false,
-                mobileMenuActive: false,
-                menuHoverActive: false
+                mobileMenuActive: false
             }));
         }
     }

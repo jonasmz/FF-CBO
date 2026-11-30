@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AppTopbar } from './app.topbar';
@@ -10,8 +10,8 @@ import { LayoutService } from '@/app/layout/service/layout.service';
     selector: 'app-layout',
     standalone: true,
     imports: [AppTopbar, AppSidebar, RouterModule, AppFooter, NgClass],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    template: `<div class="layout-wrapper" [ngClass]="containerClass()">
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `<div class="layout-wrapper layout-static" [ngClass]="containerClass()">
         <app-topbar />
         <app-sidebar />
         <div class="layout-main-container">
@@ -21,31 +21,20 @@ import { LayoutService } from '@/app/layout/service/layout.service';
             <app-footer />
         </div>
         <div class="layout-mask"></div>
-    </div> `
+    </div>`
 })
 export class AppLayout {
-    layoutService = inject(LayoutService);
+    private readonly layoutService = inject(LayoutService);
 
-    constructor() {
-        effect(() => {
-            const state = this.layoutService.layoutState();
-            if (state.mobileMenuActive) {
-                document.body.classList.add('blocked-scroll');
-            } else {
-                document.body.classList.remove('blocked-scroll');
-            }
-        });
-    }
-
-    containerClass = computed(() => {
-        const config = this.layoutService.layoutConfig();
+    readonly containerClass = computed(() => {
         const state = this.layoutService.layoutState();
         return {
-            'layout-overlay': config.menuMode === 'overlay',
-            'layout-static': config.menuMode === 'static',
-            'layout-static-inactive': state.staticMenuDesktopInactive && config.menuMode === 'static',
-            'layout-overlay-active': state.overlayMenuActive,
+            'layout-static-inactive': state.staticMenuDesktopInactive,
             'layout-mobile-active': state.mobileMenuActive
         };
     });
+
+    constructor() {
+        effect(() => document.body.classList.toggle('blocked-scroll', this.layoutService.layoutState().mobileMenuActive));
+    }
 }
