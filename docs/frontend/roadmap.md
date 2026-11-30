@@ -79,7 +79,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F06 2: solicitar ajustes | FX-06-02 | `ventas` | Auto |
 | ☑ | F06 3: bandeja y confirmación | FX-06-03 | `reversas` | Auto |
 | ☑ | F06 4: reintegros | FX-06-04 | Continúa FX-06-03 | Auto |
-| ☐ | **F06 integrada en `main`** (`spec/f06-reversas`) | | | |
+| ☑ | **F06 integrada en `main`** (`spec/f06-reversas`) | | | |
 
 ### W5. Gestión
 
