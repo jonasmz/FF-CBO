@@ -12,13 +12,10 @@ import { AppSettings } from '@/app/core/settings/app-settings';
 import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { formatMoney } from '@/app/shared/format/format';
-import { CashApi, CashEntry, CashMovementType } from '../cash-api';
+import { CashApi, CashEntry, CashMovementType, SESSION_GONE_CODES } from '../cash-api';
 
 /** Rechazos que dependen del importe, y se muestran junto a él. */
 const AMOUNT_CODES = ['cash.insufficient_cash', 'cash.expected_cash_out_of_range'];
-
-/** La sesión cambió desde que se leyó: no admite más movimientos. */
-const SESSION_GONE_CODES = ['cash.session_closed', 'cash.session_not_found'];
 
 /** Un motivo en blanco cuenta como vacío. */
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {

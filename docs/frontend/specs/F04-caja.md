@@ -44,8 +44,8 @@ Operar la caja del día y permitir a ADMIN revisar el arqueo.
 
 ### Etapa 3: cierre
 
-- [ ] Cierre con confirmación y resultado del arqueo.
-- [ ] Verificación `FX-04-03`.
+- [x] Cierre con confirmación y resultado del arqueo.
+- [x] Verificación `FX-04-03`.
 
 **Hecho cuando (FX-04-03):** continúa FX-04-02. Se cierra contando 11400 y se muestra esperado 11500 y diferencia −100; la caja queda cerrada en todas las pestañas. Verificación: esos tres importes.
 

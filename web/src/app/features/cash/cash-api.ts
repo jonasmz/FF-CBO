@@ -30,6 +30,9 @@ export interface CashMovement {
     description: string;
 }
 
+/** La sesión cambió desde que se leyó: ya no admite operaciones. */
+export const SESSION_GONE_CODES = ['cash.session_closed', 'cash.session_not_found'];
+
 @Injectable({ providedIn: 'root' })
 export class CashApi {
     private readonly api = inject(ApiClient);
@@ -45,5 +48,10 @@ export class CashApi {
 
     recordMovement(sessionId: number, movement: CashMovement): Observable<CashEntry> {
         return this.api.post<CashEntry>(`/cash-sessions/${sessionId}/movements`, movement);
+    }
+
+    /** Devuelve la sesión cerrada, con lo esperado, lo contado y la diferencia. */
+    close(sessionId: number, countedAmount: number): Observable<CashSession> {
+        return this.api.post<CashSession>(`/cash-sessions/${sessionId}/close`, { countedAmount });
     }
 }

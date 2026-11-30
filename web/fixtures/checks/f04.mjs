@@ -18,5 +18,14 @@ export default {
         expect('Ingresos', amounts('CASH_IN').join(), '2000');
         expect('Egresos', amounts('CASH_OUT').join(), '-500');
         expect('Efectivo esperado', summary.cash.expectedAmount, 11500);
+    },
+
+    'FX-04-03': async ({ api, expect }) => {
+        const sessions = await api.list('/cash-sessions');
+
+        expect('Estado', sessions[0]?.status, 'CLOSED');
+        expect('Efectivo esperado', sessions[0]?.expectedClosingAmount, 11500);
+        expect('Efectivo contado', sessions[0]?.countedClosingAmount, 11400);
+        expect('Diferencia', sessions[0]?.differenceAmount, -100);
     }
 };
