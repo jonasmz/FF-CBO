@@ -63,7 +63,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F04 2: movimientos y asientos | FX-04-02 | Continúa FX-04-01 | Auto |
 | ☑ | F04 3: cierre | FX-04-03 | Continúa FX-04-02 | Auto |
 | ☑ | F04 4: historial y resumen | FX-04-04 | `reversas` | Manual |
-| ☐ | **F04 integrada en `main`** (`spec/f04-caja`) | | | |
+| ☑ | **F04 integrada en `main`** (`spec/f04-caja`) | | | |
 | ☐ | [F05](specs/F05-ventas.md) 1: salón y apertura | FX-05-01 | `jornada` | Manual |
 | ☐ | F05 2: líneas | FX-05-02 | `jornada` | Auto |
 | ☐ | F05 3: descuentos y cobros | FX-05-03 | Continúa FX-05-02 | Auto |
