@@ -23,6 +23,30 @@ export interface CashEntry {
     occurredAt: string;
 }
 
+/** Cobros y devoluciones por un medio de pago; `netAmount` es su diferencia. */
+export interface PaymentMethodTotals {
+    paymentMethodId: number;
+    code: string;
+    name: string;
+    affectsCashBalance: boolean;
+    paymentsAmount: number;
+    refundsAmount: number;
+    netAmount: number;
+}
+
+/** Arqueo completo de una sesión, abierta o cerrada. */
+export interface CashSessionSummary {
+    session: CashSession;
+    /** Solo los medios con actividad en la sesión. */
+    paymentMethods: PaymentMethodTotals[];
+    /** `cashOutAmount` es negativo o cero. */
+    manualMovements: { cashInAmount: number; cashOutAmount: number; netAmount: number };
+    /** Solo con los medios que afectan el efectivo; `refundsAmount` es positivo y resta. */
+    cash: { openingAmount: number; paymentsAmount: number; refundsAmount: number; manualNetAmount: number; expectedAmount: number };
+    /** Según los asientos de la sesión; anulaciones, cortesías y reintegros son negativos o cero. */
+    salesResult: { salesAmount: number; productVoidsAmount: number; courtesiesAmount: number; refundsAmount: number; netAmount: number };
+}
+
 /** `amount` siempre es positivo: el tipo define si suma o resta. */
 export interface CashMovement {
     entryType: CashMovementType;
@@ -39,6 +63,16 @@ export class CashApi {
 
     open(openingAmount: number): Observable<CashSession> {
         return this.api.post<CashSession>('/cash-sessions', { openingAmount });
+    }
+
+    /** Solo ADMIN. De la apertura más reciente a la más antigua. */
+    sessions(request: PageRequest): Observable<Page<CashSession>> {
+        return this.api.getPage<CashSession>('/cash-sessions', request);
+    }
+
+    /** Solo ADMIN. */
+    summary(sessionId: number): Observable<CashSessionSummary> {
+        return this.api.get<CashSessionSummary>(`/cash-sessions/${sessionId}/summary`);
     }
 
     /** Asientos de la sesión, del más reciente al más antiguo. */

@@ -51,7 +51,8 @@ Operar la caja del día y permitir a ADMIN revisar el arqueo.
 
 ### Etapa 4: historial y resumen
 
-- [ ] Historial, detalle y resumen para ADMIN.
+- [x] Historial, detalle y resumen para ADMIN.
+- [x] Verificación `FX-04-04`.
 
 **Hecho cuando (FX-04-04):** `reversas`. El resumen muestra cobros `CASH` 12500 y `DEBIT_CARD` 6700, movimientos netos 1500, efectivo esperado 24000 y resultado de ventas 19200; `cajero@` no accede al historial.
 
