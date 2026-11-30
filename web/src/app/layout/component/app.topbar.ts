@@ -3,7 +3,7 @@ import { Router, RouterModule } from '@angular/router';
 import { StyleClassModule } from '@openng/optimus-ui/styleclass';
 import { AppConfigurator } from './app.configurator';
 import { AuthService } from '@/app/core/auth/auth.service';
-import { Role } from '@/app/core/auth/session';
+import { ROLE_NAMES } from '@/app/core/auth/session';
 import { SessionStore } from '@/app/core/auth/session-store';
 import { LayoutService } from '@/app/layout/service/layout.service';
 
@@ -62,7 +62,7 @@ export class AppTopbar {
 
     protected readonly user = inject(SessionStore).user;
     protected readonly leaving = signal(false);
-    protected readonly roleNames: Record<Role, string> = { ADMIN: 'Administrador', CASHIER: 'Cajero' };
+    protected readonly roleNames = ROLE_NAMES;
 
     protected logout(): void {
         this.leaving.set(true);

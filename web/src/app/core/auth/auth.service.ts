@@ -2,7 +2,7 @@ import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Observable, catchError, filter, finalize, firstValueFrom, fromEvent, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, filter, finalize, firstValueFrom, from, fromEvent, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
 import { ApiError } from '@/app/core/api/api-error';
 import { SILENT_ERRORS } from '@/app/core/api/error.interceptor';
@@ -98,7 +98,12 @@ export class AuthService {
 
     /** La API cierra todas las sesiones: se borra también la local (RU-01-13). El fallo lo muestra el formulario. */
     changePassword(currentPassword: string, newPassword: string): Observable<void> {
-        return this.api.post('/auth/change-password', { currentPassword, newPassword }, silently()).pipe(switchMap(() => this.refresher.exclusive(async () => this.session.clear())));
+        return this.api.post('/auth/change-password', { currentPassword, newPassword }, silently()).pipe(switchMap(() => this.endSession()));
+    }
+
+    /** Borra solo la sesión local, cuando la API ya revocó la de la cuenta. */
+    endSession(): Observable<void> {
+        return from(this.refresher.exclusive(async () => this.session.clear()));
     }
 
     /** Refleja el inicio o cierre de sesión hecho en otra pestaña (RU-01-07). */

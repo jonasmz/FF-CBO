@@ -29,7 +29,8 @@ export class ApiError extends Error {
 
     /** Otra persona cambió el recurso: hay que recargarlo sin sobrescribir (RU-G-06). */
     get isModifiedConflict(): boolean {
-        return this.status === 409 && this.code.endsWith('.modified');
+        // `identity.user_modified` es el único código que no termina en `.modified`.
+        return this.status === 409 && /[._]modified$/.test(this.code);
     }
 
     /** Sin respuesta de la API o fallo del servidor: no se sabe si la operación se aplicó. */

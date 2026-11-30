@@ -30,6 +30,7 @@ El vínculo entre usuario y empleado va en F02.
 | RU-01-12 | La pantalla de restablecimiento lee `email` y `token` de la URL y los quita de la barra de direcciones |
 | RU-01-13 | Cambiar la contraseña cierra la sesión actual: se informa y se vuelve al inicio de sesión |
 | RU-01-14 | `/auth/me` se pide solo al iniciar sesión y al abrir la aplicación: `/auth` admite 20 solicitudes por minuto y por IP, compartidas por los equipos del local |
+| RU-01-15 | Cambiar el rol propio o desactivar la propia cuenta cierra la sesión local, porque la API ya la revocó. Cambiar el correo propio actualiza el que se muestra |
 
 El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él, la renovación es única solo dentro de cada pestaña.
 
@@ -65,8 +66,8 @@ El bloqueo entre pestañas exige contexto seguro (HTTPS o `localhost`). Sin él,
 
 ### Etapa 4: usuarios
 
-- [ ] Listado, alta con rol, edición, activación y desactivación.
-- [ ] Verificación `FX-01-04`.
+- [x] Listado, alta con rol, edición, activación y desactivación.
+- [x] Verificación `FX-01-04`.
 
 **Hecho cuando (FX-01-04):** `identidad`. ADMIN crea `nuevo@fixtures.local` como CASHIER, quien define su contraseña y entra; un correo repetido y desactivar al único ADMIN muestran su error. Verificación: `nuevo@` activo, con contraseña y rol CASHIER.
 

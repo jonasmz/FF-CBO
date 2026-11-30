@@ -1,5 +1,7 @@
 export type Role = 'ADMIN' | 'CASHIER';
 
+export const ROLE_NAMES: Record<Role, string> = { ADMIN: 'Administrador', CASHIER: 'Cajero' };
+
 /** Usuario de la sesión, como lo devuelve `/auth/me`. */
 export interface SessionUser {
     userId: number;
