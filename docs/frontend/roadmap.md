@@ -88,7 +88,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | [F07](specs/F07-inventario-compras.md) 1: ingredientes y movimientos | FX-07-01 | `inventario` | Auto |
 | ☑ | F07 2: recetas | FX-07-02 | `inventario` | Auto |
 | ☑ | F07 3: proveedores | FX-07-03 | `inventario` | Manual |
-| ☐ | F07 4: órdenes y recepción | FX-07-04 | `inventario` | Auto |
+| ☑ | F07 4: órdenes y recepción | FX-07-04 | `inventario` | Auto |
 | ☐ | **F07 integrada en `main`** (`spec/f07-inventario-compras`) | | | |
 | ☐ | [F08](specs/F08-auditoria-inicio.md) 1: auditoría | FX-08-01 | `reversas` | Manual |
 | ☐ | F08 2: panel de inicio | FX-08-02 | `reversas` | Manual |

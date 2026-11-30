@@ -1,4 +1,4 @@
-import { balanceAfter, changeDue, maxRefundUnit, unassignedAmount } from './money';
+import { balanceAfter, changeDue, maxRefundUnit, purchaseLineTotal, purchaseOrderTotal, unassignedAmount } from './money';
 
 describe('dinero', () => {
     it('calcula el vuelto sin errores de coma flotante', () => {
@@ -27,5 +27,26 @@ describe('dinero', () => {
         expect(unassignedAmount(0.3, [0.1, 0.2])).toBe(0);
         expect(unassignedAmount(2500, [2000])).toBe(500);
         expect(unassignedAmount(2500, [2000, 600])).toBe(-100);
+    });
+
+    it('calcula la vista previa de los totales de una orden de compra', () => {
+        expect(purchaseLineTotal(2000, 8.5)).toBe(17000);
+        expect(purchaseLineTotal(1.005, 1)).toBe(1.01);
+        expect(purchaseLineTotal(0.0001, 49.9999)).toBe(0);
+        expect(purchaseLineTotal(null, 230)).toBeNull();
+        expect(
+            purchaseOrderTotal([
+                { quantity: 500, unitPrice: 11 },
+                { quantity: 10, unitPrice: 230 }
+            ])
+        ).toBe(7800);
+        // Cada línea se redondea antes de sumar.
+        expect(
+            purchaseOrderTotal([
+                { quantity: 1, unitPrice: 0.005 },
+                { quantity: 1, unitPrice: 0.005 },
+                { quantity: 3, unitPrice: null }
+            ])
+        ).toBe(0.02);
     });
 });

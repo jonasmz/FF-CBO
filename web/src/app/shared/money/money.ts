@@ -34,3 +34,24 @@ export function maxRefundUnit(unitPrice: number, total: number, subtotal: number
 export function unassignedAmount(total: number, amounts: readonly (number | null)[]): number {
     return amounts.reduce<number>((cents, amount) => cents - toCents(amount ?? 0), toCents(total)) / 100;
 }
+
+/** Total de una línea de compra en centavos: cantidad y precio, de hasta cuatro decimales. */
+function lineCents(quantity: number, unitPrice: number): bigint {
+    // En `BigInt`, en diezmilésimas: el producto puede superar los enteros exactos de `number`.
+    const [units, price] = [quantity, unitPrice].map((value) => BigInt(Math.round(value * 10000)));
+
+    // Redondeo mitad hacia arriba, como la API.
+    return (units * price + 500000n) / 1000000n;
+}
+
+/** Vista previa del total de una línea de compra, o `null` si falta un dato (RU-07-06). */
+export function purchaseLineTotal(quantity: number | null, unitPrice: number | null): number | null {
+    return quantity === null || unitPrice === null ? null : Number(lineCents(quantity, unitPrice)) / 100;
+}
+
+/** Vista previa del total de una orden: la suma de las líneas completas, cada una ya redondeada. */
+export function purchaseOrderTotal(lines: readonly { quantity: number | null; unitPrice: number | null }[]): number {
+    const cents = lines.reduce((sum, { quantity, unitPrice }) => (quantity === null || unitPrice === null ? sum : sum + lineCents(quantity, unitPrice)), 0n);
+
+    return Number(cents) / 100;
+}

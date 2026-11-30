@@ -52,9 +52,9 @@ Controlar el stock, definir recetas y registrar compras. Solo ADMIN.
 
 ### Etapa 4: órdenes y recepción
 
-- [ ] Listado, editor, pedir, recibir y cancelar.
-- [ ] Prueba de la vista previa de totales.
-- [ ] Verificación `FX-07-04`.
+- [x] Listado, editor, pedir, recibir y cancelar.
+- [x] Prueba de la vista previa de totales.
+- [x] Verificación `FX-07-04`.
 
 **Hecho cuando (FX-07-04):** `inventario`. Se recibe `OC-0002`, que ya no ofrece recibirse; se agrega a `OC-0003` la línea Pan 10 × 230 y se pide. Verificación: Carne 7000 con costo 8,5; `OC-0003` `ORDERED` con total 7800.
 
