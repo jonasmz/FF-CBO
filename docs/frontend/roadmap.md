@@ -68,7 +68,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F05 2: líneas | FX-05-02 | `jornada` | Auto |
 | ☑ | F05 3: descuentos y cobros | FX-05-03 | Continúa FX-05-02 | Auto |
 | ☑ | F05 4: completar y cancelar | FX-05-04 | Continúa FX-05-03 | Auto |
-| ☐ | F05 5: listado | FX-05-05 | `ventas` | Manual |
+| ☑ | F05 5: listado | FX-05-05 | `ventas` | Manual |
 | ☐ | **F05 integrada en `main`** (`spec/f05-ventas`) | | | |
 
 ### W4. Reversas

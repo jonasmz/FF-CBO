@@ -33,6 +33,27 @@ export function localDateIn(timeZone: string, instant: Date): string {
     return `${parts['year']}-${parts['month']}-${parts['day']}`;
 }
 
+/**
+ * Instante ISO 8601 en que empieza, en la zona indicada, el día `yyyy-MM-dd` desplazado `days` días. Sirve para
+ * filtrar por fechas campos con hora.
+ */
+export function startOfDayIn(timeZone: string, date: string, days = 0): string {
+    const [year, month, day] = date.split('-').map(Number);
+    const midnight = Date.UTC(year, month - 1, day + days);
+    const offset = (instant: number) => wallClockIn(timeZone, instant) - instant;
+
+    // El desfase se toma dos veces: el del instante buscado puede no ser el de la medianoche en UTC.
+    return new Date(midnight - offset(midnight - offset(midnight))).toISOString();
+}
+
+/** La fecha y hora que muestra un reloj de la zona en ese instante, expresada como si fuera UTC. */
+function wallClockIn(timeZone: string, instant: number): number {
+    const format = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    const parts = Object.fromEntries(format.formatToParts(instant).map((part) => [part.type, Number(part.value)]));
+
+    return Date.UTC(parts['year'], parts['month'] - 1, parts['day'], parts['hour'], parts['minute'], parts['second']);
+}
+
 /** Fecha sin hora `yyyy-MM-dd` como `dd/MM/yyyy`. No pasa por `Date`, que la correría de día según la zona. */
 export function formatLocalDate(value: Optional<string>): string {
     if (!value) {

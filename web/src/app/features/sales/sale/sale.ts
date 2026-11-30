@@ -18,7 +18,8 @@ import { formatMoney } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
-import { Sale, SaleDiscount, SaleItem, SaleStatus } from '../sales-api';
+import { SALE_STATUSES } from '../sale-status';
+import { Sale, SaleDiscount, SaleItem } from '../sales-api';
 import { CancelDialog } from './cancel-dialog';
 import { DiscountDialog } from './discount-dialog';
 import { LineDialog } from './line-dialog';
@@ -27,12 +28,6 @@ import { ProductSelector } from './product-selector';
 import { SaleAccount } from './sale-account';
 import { SaleDetailsDialog } from './sale-details-dialog';
 import { SaleStore } from './sale-store';
-
-const STATUSES: Record<SaleStatus, { label: string; severity: 'info' | 'success' | 'secondary' }> = {
-    OPEN: { label: 'Abierta', severity: 'info' },
-    COMPLETED: { label: 'Completada', severity: 'success' },
-    CANCELLED: { label: 'Cancelada', severity: 'secondary' }
-};
 
 type Tab = 'products' | 'account';
 
@@ -172,7 +167,7 @@ export class SaleScreen {
 
     protected readonly store = inject(SaleStore);
 
-    protected readonly statuses = STATUSES;
+    protected readonly statuses = SALE_STATUSES;
 
     protected readonly tab = signal<Tab>('products');
 

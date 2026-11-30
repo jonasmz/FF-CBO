@@ -13,6 +13,7 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
         label: 'Operación',
         items: [
             { label: 'Salón', icon: 'pi pi-fw pi-th-large', routerLink: ['/floor'] },
+            { label: 'Ventas', icon: 'pi pi-fw pi-receipt', routerLink: ['/sales'] },
             { label: 'Caja actual', icon: 'pi pi-fw pi-wallet', routerLink: ['/cash'] },
             { label: 'Historial de cajas', icon: 'pi pi-fw pi-history', routerLink: ['/cash/sessions'], roles: ['ADMIN'] }
         ]

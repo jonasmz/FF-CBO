@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
+import { Page, PageRequest } from '@/app/core/api/page';
 
 export type SaleType = 'TABLE' | 'DIRECT';
 
@@ -93,6 +94,15 @@ export interface SaleDetailsData {
     version: string;
 }
 
+/** Filtros combinables del listado. `from` (incluido) y `to` (excluido) son instantes ISO 8601 sobre la apertura. */
+export interface SaleFilter {
+    status: SaleStatus | null;
+    tableId: number | null;
+    employeeId: number | null;
+    from: string | null;
+    to: string | null;
+}
+
 export type PaymentData = Pick<Payment, 'paymentMethodId' | 'amount' | 'reference'>;
 
 @Injectable({ providedIn: 'root' })
@@ -107,6 +117,11 @@ export class SalesApi {
     /** Todas las ventas abiertas, de mesa y directas. */
     openSales(): Observable<SaleSummary[]> {
         return this.api.getAll<SaleSummary>('/sales', { status: 'OPEN' });
+    }
+
+    /** De la abierta más recientemente a la más antigua. */
+    list(request: PageRequest, filter: SaleFilter): Observable<Page<SaleSummary>> {
+        return this.api.getPage<SaleSummary>('/sales', request, { ...filter });
     }
 
     get(id: number): Observable<Sale> {

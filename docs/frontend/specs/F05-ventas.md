@@ -55,6 +55,8 @@ Mientras hay operaciones en curso no se editan líneas ni datos de la venta, par
 
 Se ofrecen los descuentos activos que la venta no tiene, incluidos los fuera de vigencia, que muestran sus fechas: la API decide si se aplican (RU-G-01). Un rechazo del cobro por superar el saldo relee la venta. "Completar" no se ofrece en una venta sin líneas.
 
+En el listado, "Desde" y "Hasta" son días inclusive en la zona del restaurante; se envían como instantes, con `to` en el comienzo del día siguiente a "Hasta". Por debajo de 1024 px, quien atiende se muestra bajo el nombre de la venta.
+
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
 ## Etapas
@@ -89,7 +91,7 @@ El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sa
 
 ### Etapa 5: listado
 
-- [ ] Filtros en la URL, paginación y acceso al detalle.
+- [x] Filtros en la URL, paginación y acceso al detalle.
 
 **Hecho cuando (FX-05-05):** `ventas`. Por estado aparecen 1 abierta y 2 completadas; mesa 1 devuelve V1; el filtro de hoy, las tres; un rango de ayer, ninguna.
 
