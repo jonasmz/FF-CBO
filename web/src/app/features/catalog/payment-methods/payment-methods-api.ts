@@ -26,6 +26,11 @@ export class PaymentMethodsApi {
         return this.api.getPage<PaymentMethod>('/payment-methods', request);
     }
 
+    /** Todos, incluidos los inactivos. */
+    all(): Observable<PaymentMethod[]> {
+        return this.api.getAll<PaymentMethod>('/payment-methods');
+    }
+
     create(data: PaymentMethodData): Observable<PaymentMethod> {
         return this.api.post<PaymentMethod>('/payment-methods', data);
     }

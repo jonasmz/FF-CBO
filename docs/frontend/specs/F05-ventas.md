@@ -47,7 +47,15 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 | Área | Elementos |
 |---|---|
 | `features/sales` | `SalesApi`, `SaleStore` (venta actual y cola de operaciones), salón, venta, selector de productos, diálogos de línea, descuento, cobro y cancelación, listado |
-| `shared` | Entrada de importe y de cantidad, aptas para tacto |
+| `shared` | Entrada de importe y de cantidad, aptas para tacto; cálculo de vuelto y saldo en centavos |
+
+El empleado opcional se elige en el salón ("Atiende") y se envía al abrir la venta. El total y el saldo de una mesa salen de las ventas abiertas (`GET /sales?status=OPEN`).
+
+Mientras hay operaciones en curso no se editan líneas ni datos de la venta, para enviar la versión vigente. Si se pierde una respuesta, las que esperaban en la cola no se envían y se avisa (RU-05-09).
+
+Se ofrecen los descuentos activos que la venta no tiene, incluidos los fuera de vigencia, que muestran sus fechas: la API decide si se aplican (RU-G-01). Un rechazo del cobro por superar el saldo relee la venta. "Completar" no se ofrece en una venta sin líneas.
+
+En el listado, "Desde" y "Hasta" son días inclusive en la zona del restaurante; se envían como instantes, con `to` en el comienzo del día siguiente a "Hasta". Por debajo de 1024 px, quien atiende se muestra bajo el nombre de la venta.
 
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
@@ -55,35 +63,35 @@ El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sa
 
 ### Etapa 1: salón y apertura
 
-- [ ] Salón, apertura de venta de mesa y directa, empleado opcional.
+- [x] Salón, apertura de venta de mesa y directa, empleado opcional.
 
 **Hecho cuando (FX-05-01):** `jornada`. Se ven las mesas 1 a 4 y no la 9; abrir la mesa 1 la marca ocupada; una segunda pestaña que intenta abrirla termina en la misma venta; se abre una venta directa.
 
 ### Etapa 2: líneas
 
-- [ ] Selector de productos, alta, edición y baja de líneas, datos de la venta.
-- [ ] Verificación `FX-05-02`.
+- [x] Selector de productos, alta, edición y baja de líneas, datos de la venta.
+- [x] Verificación `FX-05-02`.
 
 **Hecho cuando (FX-05-02):** `jornada`. En la mesa 1 se cargan 2 Hamburguesa y 2 Gaseosa, probando editar cantidad y quitar y volver a agregar una línea; Papas fritas y Pan dulce no se pueden elegir. Verificación: total 13000.
 
 ### Etapa 3: descuentos y cobros
 
-- [ ] Aplicar y quitar descuentos; cobrar con vuelto.
-- [ ] Prueba del cálculo de vuelto y saldo.
-- [ ] Verificación `FX-05-03`.
+- [x] Aplicar y quitar descuentos; cobrar con vuelto.
+- [x] Prueba del cálculo de vuelto y saldo.
+- [x] Verificación `FX-05-03`.
 
 **Hecho cuando (FX-05-03):** continúa FX-05-02. `Promo 10 %` deja 11700; `Vencido 20 %` se rechaza; se cobran 5000 en efectivo pagando con 6000 (vuelto 1000) y 6700 con débito; cobrar de más se rechaza. Verificación: saldo 0, dos cobros y efectivo esperado 15000.
 
 ### Etapa 4: completar y cancelar
 
-- [ ] Ambas acciones, con confirmación.
-- [ ] Verificación `FX-05-04`.
+- [x] Ambas acciones, con confirmación.
+- [x] Verificación `FX-05-04`.
 
 **Hecho cuando (FX-05-04):** continúa FX-05-03. Se completa la mesa 1 y queda libre; se abre la mesa 2, se carga un Flan y se cancela con motivo. Verificación: stock Pan 68, Carne 4700, Queso 940 y Gaseosa lata 22; una venta `COMPLETED` y una `CANCELLED`.
 
 ### Etapa 5: listado
 
-- [ ] Filtros en la URL, paginación y acceso al detalle.
+- [x] Filtros en la URL, paginación y acceso al detalle.
 
 **Hecho cuando (FX-05-05):** `ventas`. Por estado aparecen 1 abierta y 2 completadas; mesa 1 devuelve V1; el filtro de hoy, las tres; un rango de ayer, ninguna.
 

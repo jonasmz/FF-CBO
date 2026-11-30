@@ -35,6 +35,11 @@ export class MenuItemsApi {
         return this.api.getPage<MenuItem>('/menu-items', request, { ...filter });
     }
 
+    /** Todos los productos ofrecidos, para venderlos. */
+    offered(): Observable<MenuItem[]> {
+        return this.api.getAll<MenuItem>('/menu-items', { isOffered: true });
+    }
+
     create(data: MenuItemData): Observable<MenuItem> {
         return this.api.post<MenuItem>('/menu-items', data);
     }
