@@ -29,8 +29,8 @@ Editar los datos del restaurante, administrar el personal y vincularlo con usuar
 
 ### Etapa 1: configuración
 
-- [ ] **API-01:** `timeZone` (identificador IANA de `Restaurant:TimeZone`) en `GET /settings`; actualizar la spec 03.
-- [ ] `AppSettings` y pantalla de configuración.
+- [x] **API-01:** `timeZone` (identificador IANA de `Restaurant:TimeZone`) en `GET /settings`; actualizar la spec 03.
+- [x] `AppSettings` y pantalla de configuración.
 
 **Hecho cuando (FX-02-01):** `maestros`. ADMIN cambia dirección y teléfono; guardar desde una segunda pestaña desactualizada avisa, recarga y no sobrescribe.
 

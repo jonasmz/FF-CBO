@@ -23,23 +23,28 @@ public sealed record UpdateSettingsRequest(
     [MaxLength(64, ErrorMessage = "La versión no es válida.")]
     string Version);
 
-/// <summary>Configuración del restaurante; <c>version</c> se envía al editarla.</summary>
+/// <summary>
+/// Configuración del restaurante; <c>version</c> se envía al editarla. <c>timeZone</c> es el identificador
+/// IANA de <c>Restaurant:TimeZone</c> y no se edita por la API.
+/// </summary>
 public sealed record SettingsResponse(
     string Name,
     string? Address,
     string? Phone,
     string? Email,
     string CurrencyCode,
+    string TimeZone,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string Version)
 {
-    internal static SettingsResponse From(RestaurantSettings settings) => new(
+    internal static SettingsResponse From(RestaurantSettings settings, string timeZone) => new(
         settings.Name,
         settings.Address,
         settings.Phone,
         settings.Email,
         settings.CurrencyCode,
+        timeZone,
         settings.CreatedAt,
         settings.UpdatedAt,
         settings.Version.ToString(CultureInfo.InvariantCulture));

@@ -6,6 +6,7 @@ import { Observable, catchError, filter, finalize, firstValueFrom, from, fromEve
 import { ApiClient } from '@/app/core/api/api-client';
 import { ApiError } from '@/app/core/api/api-error';
 import { SILENT_ERRORS } from '@/app/core/api/error.interceptor';
+import { AppSettings } from '@/app/core/settings/app-settings';
 import { SKIP_REFRESH } from './auth.interceptor';
 import { loginTree, safeReturnUrl } from './return-url';
 import { SessionTokens, SessionUser } from './session';
@@ -18,6 +19,7 @@ export class AuthService {
     private readonly session = inject(SessionStore);
     private readonly refresher = inject(TokenRefresher);
     private readonly router = inject(Router);
+    private readonly settings = inject(AppSettings);
 
     private restoring: Observable<void> | null = null;
 
@@ -129,8 +131,12 @@ export class AuthService {
         });
     }
 
+    /** La sesión se da por iniciada con los ajustes ya leídos, porque las pantallas los necesitan (RU-02-01). */
     private loadUser(context?: HttpContext): Observable<SessionUser> {
-        return this.api.get<SessionUser>('/auth/me', {}, context).pipe(tap((user) => this.session.setUser(user)));
+        return this.api.get<SessionUser>('/auth/me', {}, context).pipe(
+            switchMap((user) => this.settings.load(context).pipe(map(() => user))),
+            tap((user) => this.session.setUser(user))
+        );
     }
 }
 

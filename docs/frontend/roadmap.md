@@ -46,7 +46,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 
 | Hecha | Etapa | Fixture | Datos | Verificación |
 |---|---|---|---|---|
-| ☐ | [F02](specs/F02-administracion.md) 1: configuración (API-01) | FX-02-01 | `maestros` | Manual |
+| ☑ | [F02](specs/F02-administracion.md) 1: configuración (API-01) | FX-02-01 | `maestros` | Manual |
 | ☐ | F02 2: empleados | FX-02-02 | `volumen` | Manual |
 | ☐ | F02 3: vínculo con usuarios | FX-02-03 | `maestros` | Auto |
 | ☐ | **F02 integrada en `main`** (`spec/f02-administracion`) | | | |

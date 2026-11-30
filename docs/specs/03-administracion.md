@@ -27,6 +27,8 @@ Desactivar un empleado no desactiva su usuario; se hace por separado.
 
 La configuración se carga al arrancar con el nombre `Buena Onda` y la moneda `ARS`; el arranque no modifica una existente. La moneda se guarda en mayúsculas. La actualización reemplaza todos los datos y exige la versión leída (409 `settings.modified`); si no cambia nada, no se registra auditoría.
 
+La lectura y la actualización devuelven además `timeZone`, el identificador IANA de `Restaurant:TimeZone`; es de solo lectura (cambio API-01 del [frontend](../frontend/specs/F02-administracion.md)).
+
 La edición de un empleado sigue el mismo criterio (409 `employees.modified`); un código repetido responde 409 `employees.code_taken` y distingue mayúsculas, como la referencia. El listado se pagina y se ordena por apellido y nombre. CASHIER recibe `phone` sin valor, y un empleado inactivo le responde 404. La reactivación se audita como `employees.updated`.
 
 El vínculo se envía como `{ "employeeId": 5 }`: el campo es obligatorio y `null` desvincula. Un empleado nuevo reemplaza al vinculado antes, y repetir el vínculo no produce cambios. Un empleado vinculado con otro usuario responde 409 `employees.already_linked`; uno inactivo, 422 `employees.inactive` (RN-03-07). Desactivar un empleado conserva su vínculo. La respuesta de usuarios incluye `employeeId`, y vincular cambia su `version`.

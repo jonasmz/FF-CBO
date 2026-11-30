@@ -5,6 +5,7 @@ import { AppConfigurator } from './app.configurator';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { ROLE_NAMES } from '@/app/core/auth/session';
 import { SessionStore } from '@/app/core/auth/session-store';
+import { AppSettings } from '@/app/core/settings/app-settings';
 import { LayoutService } from '@/app/layout/service/layout.service';
 
 @Component({
@@ -17,7 +18,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
             <button type="button" class="layout-menu-button layout-topbar-action" aria-label="Menú" (click)="layoutService.onMenuToggle()">
                 <i class="pi pi-bars"></i>
             </button>
-            <a class="layout-topbar-logo" routerLink="/">Buena Onda</a>
+            <a class="layout-topbar-logo" routerLink="/">{{ restaurantName() }}</a>
         </div>
 
         <div class="layout-topbar-actions">
@@ -61,6 +62,7 @@ export class AppTopbar {
     private readonly router = inject(Router);
 
     protected readonly user = inject(SessionStore).user;
+    protected readonly restaurantName = inject(AppSettings).name;
     protected readonly leaving = signal(false);
     protected readonly roleNames = ROLE_NAMES;
 
