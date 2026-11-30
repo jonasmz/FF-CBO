@@ -12,7 +12,7 @@ import { ButtonModule } from '@openng/optimus-ui/button';
             <i [class]="'pi ' + icon() + ' text-5xl! text-primary'" aria-hidden="true"></i>
             <h1 class="text-3xl! m-0!">{{ heading() }}</h1>
             <p class="text-muted-color">{{ message() }}</p>
-            <p-button label="Volver al inicio" routerLink="/" />
+            <p-button [attr.tabindex]="-1" label="Volver al inicio" routerLink="/" />
         </div>
     </main>`
 })

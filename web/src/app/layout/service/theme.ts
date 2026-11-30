@@ -255,14 +255,14 @@ function primaryExtension({ preset, primary }: ThemeColors) {
                     colorScheme: {
                         light: {
                             primary: {
-                                color: '{primary.600}',
+                                color: '{primary.700}',
                                 contrastColor: '#ffffff',
-                                hoverColor: '{primary.700}',
-                                activeColor: '{primary.800}'
+                                hoverColor: '{primary.800}',
+                                activeColor: '{primary.900}'
                             },
                             highlight: {
-                                background: '{primary.600}',
-                                focusBackground: '{primary.700}',
+                                background: '{primary.700}',
+                                focusBackground: '{primary.800}',
                                 color: '#ffffff',
                                 focusColor: '#ffffff'
                             }
@@ -291,10 +291,10 @@ function primaryExtension({ preset, primary }: ThemeColors) {
                     colorScheme: {
                         light: {
                             primary: {
-                                color: '{primary.500}',
+                                color: '{primary.700}',
                                 contrastColor: '#ffffff',
-                                hoverColor: '{primary.600}',
-                                activeColor: '{primary.700}'
+                                hoverColor: '{primary.800}',
+                                activeColor: '{primary.900}'
                             },
                             highlight: {
                                 background: '{primary.50}',
@@ -324,10 +324,43 @@ function primaryExtension({ preset, primary }: ThemeColors) {
     }
 }
 
+/**
+ * Ajustes sobre los estilos: contraste de al menos 4,5:1 en modo claro y paginador táctil (RU-G-16).
+ */
+function accessibilityExtension(preset: PresetName) {
+    const solid = (color: string) => ({ background: `{${color}.700}`, color: '#ffffff' });
+    const tinted = (color: string) => ({ color: `{${color}.800}` });
+    const notice = (color: string) => ({ color: `{${color}.800}`, outlined: { color: `{${color}.800}` }, simple: { color: `{${color}.800}` } });
+    // Nora pinta los avisos con fondo sólido; solo el amarillo queda claro.
+    const messages = preset === 'Nora' ? { warn: { background: '{yellow.800}' } } : { info: notice('blue'), success: notice('green'), warn: notice('yellow'), error: notice('red') };
+    const toasts = preset === 'Nora' ? { warn: { background: '{yellow.800}' } } : { info: tinted('blue'), success: tinted('green'), warn: tinted('yellow'), error: tinted('red') };
+    const tags = preset === 'Aura' ? { warn: tinted('orange') } : { success: solid('green'), info: solid('sky'), warn: solid('orange'), danger: solid('red') };
+
+    return {
+        components: {
+            button: {
+                colorScheme: {
+                    light: {
+                        root: { danger: { ...solid('red'), borderColor: '{red.700}', hoverBackground: '{red.800}', hoverBorderColor: '{red.800}', activeBackground: '{red.900}', activeBorderColor: '{red.900}' } },
+                        outlined: { danger: { color: '{red.700}' } },
+                        text: { danger: { color: '{red.700}' } }
+                    }
+                }
+            },
+            message: { colorScheme: { light: messages } },
+            toast: { colorScheme: { light: toasts } },
+            tag: { colorScheme: { light: tags } },
+            togglebutton: { colorScheme: { light: { root: { color: '{surface.600}' } } } },
+            paginator: { navButton: { width: '44px', height: '44px' } }
+        }
+    };
+}
+
 export function applyThemeColors(colors: ThemeColors): void {
     $t()
         .preset(presets[colors.preset])
         .preset(primaryExtension(colors))
+        .preset(accessibilityExtension(colors.preset))
         .surfacePalette(surfaces.find((s) => s.name === colors.surface)?.palette)
         .use({ useDefaultOptions: true });
 }

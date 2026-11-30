@@ -36,10 +36,10 @@ function normalize(text: string): string {
                 <li>
                     <button
                         type="button"
-                        class="w-full h-full min-h-[5.5rem] flex flex-col items-start justify-between gap-2 p-3 text-left rounded-xl border-2 border-surface bg-transparent text-color cursor-pointer hover:bg-emphasis disabled:cursor-wait disabled:opacity-60"
-                        [disabled]="pending"
+                        class="w-full h-full min-h-[5.5rem] flex flex-col items-start justify-between gap-2 p-3 text-left rounded-xl border-2 border-surface bg-transparent text-color cursor-pointer hover:bg-emphasis aria-disabled:cursor-wait aria-disabled:opacity-60"
+                        [attr.aria-disabled]="pending"
                         [attr.aria-busy]="pending"
-                        (click)="picked.emit(product)"
+                        (click)="pick(product)"
                     >
                         <span class="font-medium break-words">{{ product.name }}</span>
                         <span class="flex w-full items-center justify-between gap-2">
@@ -80,4 +80,11 @@ export class ProductSelector {
 
         return this.products().filter((product) => (categoryId === null || product.categoryId === categoryId) && normalize(`${product.name} ${product.sku ?? ''}`).includes(term));
     });
+
+    /** El botón en curso no se deshabilita, para no perder el foco del teclado; se ignora el toque repetido. */
+    protected pick(product: MenuItem): void {
+        if (!this.store.isPending('add:' + product.id)) {
+            this.picked.emit(product);
+        }
+    }
 }

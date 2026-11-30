@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
@@ -12,6 +11,7 @@ import { formatLocalDate, formatMoney, formatQuantity } from '@/app/shared/forma
 import { StateView } from '@/app/shared/state-view/state-view';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /**
  * Descuentos activos que la venta todavía no tiene; tocar uno lo aplica. La vigencia la decide la API (RU-G-01).
@@ -19,7 +19,7 @@ import { SaleStore } from './sale-store';
  */
 @Component({
     selector: 'app-discount-dialog',
-    imports: [ButtonModule, DialogModule, MessageModule, StateView],
+    imports: [ButtonModule, ...APP_DIALOG, MessageModule, StateView],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Agregar descuento" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="applying() === null" [closeOnEscape]="applying() === null" [style]="{ width: 'min(28rem, 95vw)' }">
         <div class="flex flex-col gap-4">

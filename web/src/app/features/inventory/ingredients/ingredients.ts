@@ -42,7 +42,7 @@ import { Ingredient, IngredientsApi } from './ingredients-api';
                     <ng-template #body let-item>
                         <tr>
                             <td [class.text-muted-color]="!item.isActive">{{ item.name }}</td>
-                            <td class="text-right! whitespace-nowrap font-medium" [class.text-red-500]="item.stockQuantity < 0">
+                            <td class="text-right! whitespace-nowrap font-medium" [class.text-red-700]="item.stockQuantity < 0" [class.dark:text-red-400]="item.stockQuantity < 0">
                                 @if (item.stockQuantity < 0) {
                                     <i class="pi pi-exclamation-triangle mr-2" role="img" aria-label="Stock negativo" title="Stock negativo"></i>
                                 }
@@ -55,7 +55,7 @@ import { Ingredient, IngredientsApi } from './ingredients-api';
                             </td>
                             <td>
                                 <div class="flex justify-end gap-1">
-                                    <p-button icon="pi pi-history" [text]="true" [rounded]="true" [ariaLabel]="'Movimientos de ' + item.name" title="Movimientos, merma y ajuste" [routerLink]="[item.id]" />
+                                    <p-button [attr.tabindex]="-1" icon="pi pi-history" [text]="true" [rounded]="true" [ariaLabel]="'Movimientos de ' + item.name" title="Movimientos, merma y ajuste" [routerLink]="[item.id]" />
                                     <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [ariaLabel]="'Editar ' + item.name" title="Editar" [disabled]="state.changing()" (onClick)="open(item)" />
                                     @if (item.isActive) {
                                         <p-button icon="pi pi-ban" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="'Desactivar ' + item.name" title="Desactivar" [disabled]="state.changing()" (onClick)="deactivate(item)" />

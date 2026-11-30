@@ -64,7 +64,7 @@ const EMPLOYEE_CODES = ['employees.inactive', 'employees.not_found'];
                         <button
                             type="button"
                             class="w-full h-full min-h-[10rem] flex flex-col items-start gap-2 p-4 text-left rounded-xl border-2 cursor-pointer text-color disabled:cursor-wait disabled:opacity-60"
-                            [class]="table.isOccupied ? 'border-primary bg-highlight' : 'border-surface bg-transparent hover:bg-emphasis'"
+                            [class]="table.isOccupied ? 'border-primary bg-primary-50 dark:bg-primary-950' : 'border-surface bg-transparent hover:bg-emphasis'"
                             [disabled]="opening() !== null"
                             [attr.aria-busy]="opening() === table.tableId"
                             (click)="select(table)"

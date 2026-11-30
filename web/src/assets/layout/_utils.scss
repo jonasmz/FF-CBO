@@ -23,3 +23,42 @@
         top: 100px;
     }
 }
+
+/* Controles táctiles que la librería dibuja más chicos (RU-G-16). */
+.p-toast .p-toast-close-button,
+.p-dialog .p-dialog-close-button {
+    width: 44px;
+    height: 44px;
+}
+
+.p-dialog {
+    .p-button,
+    .p-inputtext,
+    .p-select {
+        min-height: 44px;
+    }
+
+    .p-button-icon-only,
+    .p-inputnumber-button {
+        min-width: 44px;
+    }
+
+    .p-select {
+        align-items: center;
+    }
+}
+
+.p-paginator .p-select {
+    min-height: 44px;
+    align-items: center;
+}
+
+/* En tablet, celdas más angostas para que las acciones de las tablas queden a la vista. */
+@media (max-width: 1199px) {
+    .p-datatable .p-datatable-table-container {
+        .p-datatable-thead > tr > th,
+        .p-datatable-tbody > tr > td {
+            padding-inline: 0.5rem;
+        }
+    }
+}

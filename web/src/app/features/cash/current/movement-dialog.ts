@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
@@ -13,6 +12,7 @@ import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { formatMoney } from '@/app/shared/format/format';
 import { CashApi, CashEntry, CashMovementType, SESSION_GONE_CODES } from '../cash-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Rechazos que dependen del importe, y se muestran junto a él. */
 const AMOUNT_CODES = ['cash.insufficient_cash', 'cash.expected_cash_out_of_range'];
@@ -25,7 +25,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 /** Registro de un ingreso o un egreso (RU-04-03). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-movement-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectButtonModule, TextareaModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputNumberModule, MessageModule, SelectButtonModule, TextareaModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Nuevo movimiento" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { ApiError } from '@/app/core/api/api-error';
@@ -16,6 +15,7 @@ import { MoneyInput } from '@/app/shared/money-input/money-input';
 import { unassignedAmount } from '@/app/shared/money/money';
 import { Refund, RefundPaymentData, RefundsApi } from '../refunds-api';
 import { InboxSupport } from './inbox-support';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Rechazos tras los que hay que volver a partir de la bandeja. */
 const OUTDATED_CODES = ['refunds.not_pending', 'refunds.not_found', 'payment_methods.inactive', 'payment_methods.not_found'];
@@ -34,7 +34,7 @@ function paymentForm() {
  */
 @Component({
     selector: 'app-refund-confirm-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, FieldError, MoneyInput, MoneyPipe],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputTextModule, MessageModule, FieldError, MoneyInput, MoneyPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Confirmar reintegro" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!busy()" [closeOnEscape]="!busy()" [style]="{ width: 'min(32rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

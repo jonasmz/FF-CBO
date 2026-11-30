@@ -21,7 +21,9 @@ import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
             </div>
             <div>
                 <dt class="text-muted-color">Diferencia</dt>
-                <dd class="m-0 text-xl font-medium" [class.text-red-500]="(session().differenceAmount ?? 0) < 0">{{ (session().differenceAmount ?? 0) > 0 ? '+' : '' }}{{ session().differenceAmount | money }}</dd>
+                <dd class="m-0 text-xl font-medium" [class.text-red-700]="(session().differenceAmount ?? 0) < 0" [class.dark:text-red-400]="(session().differenceAmount ?? 0) < 0">
+                    {{ (session().differenceAmount ?? 0) > 0 ? '+' : '' }}{{ session().differenceAmount | money }}
+                </dd>
             </div>
         </dl>
     </section>`

@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { ApiError } from '@/app/core/api/api-error';
 import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { Employee, EmployeesApi } from './employees-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Alta y edición de un empleado. Se crea cada vez que se abre. */
 @Component({
     selector: 'app-employee-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputTextModule, MessageModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog
         [header]="employee() ? 'Editar empleado' : 'Nuevo empleado'"

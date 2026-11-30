@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { ApiError } from '@/app/core/api/api-error';
@@ -11,11 +10,12 @@ import { QuantityInput } from '@/app/shared/quantity-input/quantity-input';
 import { SaleItem } from '../sales-api';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Cantidad y observaciones de una línea, con la versión leída de la venta (RU-05-15). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-line-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, TextareaModule, FieldError, QuantityInput],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, MessageModule, TextareaModule, FieldError, QuantityInput],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog [header]="item().itemName" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

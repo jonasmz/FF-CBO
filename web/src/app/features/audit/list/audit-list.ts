@@ -103,7 +103,7 @@ function options(labels: Record<string, string>, selected: string | null) {
                         <td class="hidden! lg:table-cell! break-all">{{ actor(event) }}</td>
                         <td>
                             <div class="flex justify-end">
-                                <p-button icon="pi pi-eye" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Ver el evento ' + event.id" title="Ver detalle" [routerLink]="['/audit', event.id]" />
+                                <p-button [attr.tabindex]="-1" icon="pi pi-eye" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Ver el evento ' + event.id" title="Ver detalle" [routerLink]="['/audit', event.id]" />
                             </div>
                         </td>
                     </tr>

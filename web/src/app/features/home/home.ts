@@ -59,7 +59,7 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
                     }
                 </app-state-view>
                 <div>
-                    <p-button label="Ir a la caja" icon="pi pi-wallet" [outlined]="true" styleClass="min-h-[44px]" routerLink="/cash" />
+                    <p-button [attr.tabindex]="-1" label="Ir a la caja" icon="pi pi-wallet" [outlined]="true" styleClass="min-h-[44px]" routerLink="/cash" />
                 </div>
             </section>
 
@@ -80,8 +80,8 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
                     }
                 </app-state-view>
                 <div class="flex flex-wrap gap-2">
-                    <p-button label="Ver las abiertas" icon="pi pi-receipt" [outlined]="true" styleClass="min-h-[44px]" routerLink="/sales" [queryParams]="{ status: 'OPEN' }" />
-                    <p-button label="Ir al salón" icon="pi pi-th-large" styleClass="min-h-[44px]" routerLink="/floor" />
+                    <p-button [attr.tabindex]="-1" label="Ver las abiertas" icon="pi pi-receipt" [outlined]="true" styleClass="min-h-[44px]" routerLink="/sales" [queryParams]="{ status: 'OPEN' }" />
+                    <p-button [attr.tabindex]="-1" label="Ir al salón" icon="pi pi-th-large" styleClass="min-h-[44px]" routerLink="/floor" />
                 </div>
             </section>
 
@@ -110,7 +110,7 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
                     }
                     @if (sessionId(); as id) {
                         <div>
-                            <p-button label="Ver el arqueo" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', id]" />
+                            <p-button [attr.tabindex]="-1" label="Ver el arqueo" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', id]" />
                         </div>
                     }
                 </section>
@@ -123,7 +123,7 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
                         }
                     </app-state-view>
                     <div>
-                        <p-button label="Ver los ajustes" icon="pi pi-undo" [outlined]="true" styleClass="min-h-[44px]" routerLink="/reversals" [queryParams]="{ tab: 'adjustments', status: 'PENDING' }" />
+                        <p-button [attr.tabindex]="-1" label="Ver los ajustes" icon="pi pi-undo" [outlined]="true" styleClass="min-h-[44px]" routerLink="/reversals" [queryParams]="{ tab: 'adjustments', status: 'PENDING' }" />
                     </div>
                 </section>
 
@@ -135,7 +135,7 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
                         }
                     </app-state-view>
                     <div>
-                        <p-button label="Ver los reintegros" icon="pi pi-undo" [outlined]="true" styleClass="min-h-[44px]" routerLink="/reversals" [queryParams]="{ tab: 'refunds', status: 'PENDING' }" />
+                        <p-button [attr.tabindex]="-1" label="Ver los reintegros" icon="pi pi-undo" [outlined]="true" styleClass="min-h-[44px]" routerLink="/reversals" [queryParams]="{ tab: 'refunds', status: 'PENDING' }" />
                     </div>
                 </section>
             }

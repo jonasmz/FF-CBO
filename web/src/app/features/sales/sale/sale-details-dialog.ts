@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
@@ -13,13 +12,14 @@ import { employeeName } from '../employee-name';
 import { Sale } from '../sales-api';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 const EMPLOYEE_CODES = ['employees.inactive', 'employees.not_found'];
 
 /** Empleado y observaciones de la venta, con la versión leída (RU-05-15). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-sale-details-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, TextareaModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, MessageModule, SelectModule, TextareaModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Datos de la venta" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

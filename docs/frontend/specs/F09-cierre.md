@@ -22,11 +22,22 @@ Los fixtures no se cargan en producción.
 
 ### Etapa 1: tablet y accesibilidad
 
-- [ ] Revisar todas las pantallas a 768, 1024 y 1280 px.
-- [ ] Salón, venta y caja: tacto, foco visible, orden de tabulación, etiquetas y contraste en ambos modos.
-- [ ] Revisar el presupuesto de tamaño inicial de la compilación.
+- [x] Revisar todas las pantallas a 768, 1024 y 1280 px.
+- [x] Salón, venta y caja: tacto, foco visible, orden de tabulación, etiquetas y contraste en ambos modos.
+- [x] Revisar el presupuesto de tamaño inicial de la compilación.
 
 **Hecho cuando (FX-09-01):** `ventas`. A 1024×768 y 768×1024 se cobra y completa V3 sin desplazamiento horizontal ni controles tapados; la venta también se opera con teclado en PC.
+
+Resultado de la etapa:
+
+- Contraste: en modo claro, el color principal usa el tono 700 y se oscurecen peligro, etiquetas y avisos (`layout/service/theme.ts`). La mesa ocupada usa un fondo tenue en los tres estilos.
+- Tacto: 44 px en la barra superior, el paginador, los diálogos y los avisos.
+- Teclado: el menú fuera de la pantalla no recibe foco; los botones con enlace son una sola parada; al cerrar un diálogo el foco vuelve a quien lo abrió; agregar un producto conserva el foco.
+- Optimus UI 2.0.0: se corrige que Enter sobre un número seleccionado lo reemplazara por 0 (`core/library/number-input-enter.ts`).
+- Presupuesto inicial: la compilación pesa 476 kB; aviso en 600 kB y error en 1 MB.
+- Tablas: celdas más angostas por debajo de 1200 px, para que las acciones queden a la vista.
+
+La revisión se hizo en Chrome de escritorio, con un marco del tamaño exacto de cada ancho. No se probó en un dispositivo táctil ni en Safari (SF-07).
 
 ### Etapa 2: despliegue
 

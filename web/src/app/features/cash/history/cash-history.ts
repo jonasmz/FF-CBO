@@ -34,12 +34,13 @@ import { CashApi } from '../cash-api';
                         <p-tag [value]="session.status === 'OPEN' ? 'Abierta' : 'Cerrada'" [severity]="session.status === 'OPEN' ? 'success' : 'secondary'" />
                     </td>
                     <td class="text-right! whitespace-nowrap">{{ session.openingAmount | money }}</td>
-                    <td class="text-right! whitespace-nowrap font-medium" [class.text-red-500]="session.differenceAmount < 0">
+                    <td class="text-right! whitespace-nowrap font-medium" [class.text-red-700]="session.differenceAmount < 0" [class.dark:text-red-400]="session.differenceAmount < 0">
                         {{ session.differenceAmount === null ? '—' : (session.differenceAmount > 0 ? '+' : '') + (session.differenceAmount | money) }}
                     </td>
                     <td>
                         <div class="flex justify-end">
                             <p-button
+                                [attr.tabindex]="-1"
                                 icon="pi pi-eye"
                                 [text]="true"
                                 [rounded]="true"
