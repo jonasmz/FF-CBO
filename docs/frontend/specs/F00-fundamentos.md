@@ -61,10 +61,10 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 
 ### Etapa 4: fixtures
 
-- [ ] `reset-db.sh`, `load.mjs` y `verify.mjs` según [fixtures](../fixtures.md), con sus protecciones.
-- [ ] Datasets `base`, `identidad`, `maestros`, `volumen`, `inventario`, `jornada`, `ventas` y `reversas`. La API ya los admite todos.
-- [ ] Verificación `FX-00-04`.
-- [ ] Documentar el ciclo en `web/README.md`.
+- [x] `reset-db.sh`, `load.mjs` y `verify.mjs` según [fixtures](../fixtures.md), con sus protecciones.
+- [x] Datasets `base`, `identidad`, `maestros`, `volumen`, `inventario`, `jornada`, `ventas` y `reversas`. La API ya los admite todos.
+- [x] Verificación `FX-00-04`.
+- [x] Documentar el ciclo en `web/README.md`.
 
 **Hecho cuando (FX-00-04):** `reversas`. La carga termina desde una base recién migrada y la verificación confirma: efectivo esperado 24000; stock Pan 67, Carne 4550, Queso 910 y Gaseosa lata 22; V1 y V2 `COMPLETED`; V3 `OPEN` con saldo 5500; una anulación pendiente de 1500 y un reintegro pendiente de 2500. Una segunda carga sin recrear la base se rechaza.
 

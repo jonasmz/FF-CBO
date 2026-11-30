@@ -34,7 +34,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | [F00](specs/F00-fundamentos.md) 1: importar la plantilla | FX-00-01 | — | Manual |
 | ☑ | F00 2: limpieza y marca | FX-00-02 | — | Manual |
 | ☑ | F00 3: comunicación y componentes | FX-00-03 | `base` | Manual |
-| ☐ | F00 4: fixtures | FX-00-04 | `reversas` | Auto |
+| ☑ | F00 4: fixtures | FX-00-04 | `reversas` | Auto |
 | ☐ | **F00 integrada en `main`** (`spec/f00-fundamentos-web`) | | | |
 | ☐ | [F01](specs/F01-identidad-acceso.md) 1: inicio y cierre de sesión | FX-01-01 | `identidad` | Manual |
 | ☐ | F01 2: renovación, guardas y menú | FX-01-02 | `identidad` | Manual |
