@@ -1,6 +1,17 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MenuItem } from '@openng/optimus-ui/api';
 import { AppMenuitem } from './app.menuitem';
+import { Role } from '@/app/core/auth/session';
+import { SessionStore } from '@/app/core/auth/session-store';
+
+/** Sin `roles`, la entrada es para todos. */
+type MenuEntry = MenuItem & { roles?: Role[] };
+
+const MENU: (MenuItem & { items: MenuEntry[] })[] = [
+    { label: 'General', items: [{ label: 'Inicio', icon: 'pi pi-fw pi-home', routerLink: ['/'] }] },
+    { label: 'Administración', items: [{ label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] }] },
+    { label: 'Mi cuenta', items: [{ label: 'Mi contraseña', icon: 'pi pi-fw pi-key', routerLink: ['/account/password'] }] }
+];
 
 @Component({
     selector: 'app-menu',
@@ -8,7 +19,7 @@ import { AppMenuitem } from './app.menuitem';
     imports: [AppMenuitem],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<ul class="layout-menu">
-        @for (item of model; track item.label) {
+        @for (item of model(); track item.label) {
             @if (!item.separator) {
                 <li app-menuitem [item]="item" [root]="true"></li>
             } @else {
@@ -18,5 +29,13 @@ import { AppMenuitem } from './app.menuitem';
     </ul>`
 })
 export class AppMenu {
-    readonly model: MenuItem[] = [{ label: 'General', items: [{ label: 'Inicio', icon: 'pi pi-fw pi-home', routerLink: ['/'] }] }];
+    private readonly user = inject(SessionStore).user;
+
+    /** Solo las secciones del rol de la sesión (RU-01-09). */
+    readonly model = computed<MenuItem[]>(() => {
+        const role = this.user()?.role;
+        const allowed = (entry: MenuEntry) => !entry.roles || (!!role && entry.roles.includes(role));
+
+        return MENU.map((section) => ({ ...section, items: section.items.filter(allowed) })).filter((section) => section.items.length > 0);
+    });
 }

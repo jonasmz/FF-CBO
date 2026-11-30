@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, reduce } from 'rxjs';
 import { MAX_PAGE_SIZE, Page, PageRequest } from './page';
@@ -13,12 +13,12 @@ const BASE_URL = '/api/v1';
 export class ApiClient {
     private readonly http = inject(HttpClient);
 
-    get<T>(path: string, query: Query = {}): Observable<T> {
-        return this.http.get<T>(BASE_URL + path, { params: toParams(query) });
+    get<T>(path: string, query: Query = {}, context?: HttpContext): Observable<T> {
+        return this.http.get<T>(BASE_URL + path, { params: toParams(query), context });
     }
 
-    post<T>(path: string, body: unknown = null): Observable<T> {
-        return this.http.post<T>(BASE_URL + path, body);
+    post<T>(path: string, body: unknown = null, context?: HttpContext): Observable<T> {
+        return this.http.post<T>(BASE_URL + path, body, { context });
     }
 
     put<T>(path: string, body: unknown): Observable<T> {

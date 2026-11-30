@@ -32,7 +32,9 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 };
 
 function notify(notifier: Notifier, error: ApiError, method: string): void {
-    if (error.status === 429) {
+    if (error.status === 403) {
+        notifier.warn('Sin permiso', 'Su usuario no tiene permiso para esta operación.');
+    } else if (error.status === 429) {
         notifier.warn('Demasiadas solicitudes', error.message);
     } else if (error.isModifiedConflict) {
         notifier.warn('Los datos cambiaron', error.message);

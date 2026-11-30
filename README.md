@@ -71,7 +71,7 @@ La contraseña necesita al menos 10 caracteres, con mayúscula, minúscula y nú
 
 ### 6. Correo
 
-En desarrollo no hace falta configurar nada: `appsettings.Development.json` apunta a Mailpit en el puerto 1025 y arma los enlaces con `http://localhost:3000/reset-password`. Si cambió `MAILPIT_SMTP_PORT`:
+En desarrollo no hace falta configurar nada: `appsettings.Development.json` apunta a Mailpit en el puerto 1025 y arma los enlaces con `http://localhost:4200/auth/reset-password`, la pantalla del [cliente web](web/README.md). Si cambió `MAILPIT_SMTP_PORT`:
 
 ```sh
 dotnet user-secrets set "Email:Port" "PUERTO" --project src/BuenaOnda.Api
@@ -95,9 +95,9 @@ dotnet run --project src/BuenaOnda.Api
 
 Para probar desde Scalar: ejecutar `POST /api/v1/auth/login` con el administrador, copiar `accessToken` en la autenticación Bearer y llamar a `GET /api/v1/auth/me`. `POST /api/v1/auth/refresh` cambia el `refreshToken` por credenciales nuevas; cada uno sirve una sola vez.
 
-Para probar la recuperación: ejecutar `POST /api/v1/auth/forgot-password`, abrir el correo en Mailpit (<http://localhost:8025>) y enviar el `email` y el `token` del enlace a `POST /api/v1/auth/reset-password`. No hay cliente web en la dirección del enlace.
+Para probar la recuperación: ejecutar `POST /api/v1/auth/forgot-password`, abrir el correo en Mailpit (<http://localhost:8025>) y seguir el enlace con el cliente web en marcha, o enviar su `email` y `token` a `POST /api/v1/auth/reset-password`.
 
-Para dar de alta un usuario: con la sesión del administrador, ejecutar `POST /api/v1/users` con `email` y `role` (`ADMIN` o `CASHIER`). El usuario recibe en Mailpit el enlace para definir su contraseña, que se envía a `reset-password` como en la recuperación.
+Para dar de alta un usuario: con la sesión del administrador, ejecutar `POST /api/v1/users` con `email` y `role` (`ADMIN` o `CASHIER`). El usuario recibe en Mailpit el enlace para definir su contraseña, que se define como en la recuperación.
 
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 
