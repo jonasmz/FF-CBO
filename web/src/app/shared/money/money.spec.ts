@@ -1,6 +1,11 @@
-import { balanceAfter, changeDue, maxRefundUnit, purchaseLineTotal, purchaseOrderTotal, unassignedAmount } from './money';
+import { balanceAfter, changeDue, maxRefundUnit, purchaseLineTotal, purchaseOrderTotal, sumAmounts, unassignedAmount } from './money';
 
 describe('dinero', () => {
+    it('suma importes sin errores de coma flotante', () => {
+        expect(sumAmounts([0.1, 0.2])).toBe(0.3);
+        expect(sumAmounts([])).toBe(0);
+    });
+
     it('calcula el vuelto sin errores de coma flotante', () => {
         expect(changeDue(6000, 5000)).toBe(1000);
         expect(changeDue(0.3, 0.1)).toBe(0.2);
