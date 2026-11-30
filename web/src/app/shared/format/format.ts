@@ -25,6 +25,14 @@ export function formatDateTime(value: Optional<string>, timeZone: string): strin
     return `${parts['day']}/${parts['month']}/${parts['year']} ${parts['hour']}:${parts['minute']}`;
 }
 
+/** Fecha sin hora `yyyy-MM-dd` de ese instante en la zona indicada. Se compara como texto. */
+export function localDateIn(timeZone: string, instant: Date): string {
+    const format = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const parts = Object.fromEntries(format.formatToParts(instant).map((part) => [part.type, part.value]));
+
+    return `${parts['year']}-${parts['month']}-${parts['day']}`;
+}
+
 /** Fecha sin hora `yyyy-MM-dd` como `dd/MM/yyyy`. No pasa por `Date`, que la correría de día según la zona. */
 export function formatLocalDate(value: Optional<string>): string {
     if (!value) {

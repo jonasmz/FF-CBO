@@ -9,6 +9,7 @@ export const appRoutes: Routes = [
         children: [
             { path: '', title: 'Inicio · Buena Onda', loadComponent: () => import('./app/features/home/home').then((m) => m.Home) },
             { path: 'account/password', title: 'Mi contraseña · Buena Onda', loadComponent: () => import('./app/features/identity/change-password/change-password').then((m) => m.ChangePassword) },
+            { path: 'catalog', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/catalog/catalog.routes').then((m) => m.catalogRoutes) },
             { path: 'admin/users', title: 'Usuarios · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/identity/users/users').then((m) => m.Users) },
             { path: 'admin', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/administration/administration.routes').then((m) => m.administrationRoutes) }
         ]
