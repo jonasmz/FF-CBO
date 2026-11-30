@@ -25,6 +25,11 @@ export class TablesApi {
         return this.api.getPage<DiningTable>('/tables', request);
     }
 
+    /** Catálogo completo, incluidas las inactivas. */
+    all(): Observable<DiningTable[]> {
+        return this.api.getAll<DiningTable>('/tables');
+    }
+
     create(data: DiningTableData): Observable<DiningTable> {
         return this.api.post<DiningTable>('/tables', data);
     }

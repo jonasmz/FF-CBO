@@ -49,13 +49,15 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 | `features/sales` | `SalesApi`, `SaleStore` (venta actual y cola de operaciones), salón, venta, selector de productos, diálogos de línea, descuento, cobro y cancelación, listado |
 | `shared` | Entrada de importe y de cantidad, aptas para tacto |
 
+El empleado opcional se elige en el salón ("Atiende") y se envía al abrir la venta. El total y el saldo de una mesa salen de las ventas abiertas (`GET /sales?status=OPEN`).
+
 El catálogo se carga completo al entrar a una venta y se vuelve a leer ante `sales.product_not_offered`.
 
 ## Etapas
 
 ### Etapa 1: salón y apertura
 
-- [ ] Salón, apertura de venta de mesa y directa, empleado opcional.
+- [x] Salón, apertura de venta de mesa y directa, empleado opcional.
 
 **Hecho cuando (FX-05-01):** `jornada`. Se ven las mesas 1 a 4 y no la 9; abrir la mesa 1 la marca ocupada; una segunda pestaña que intenta abrirla termina en la misma venta; se abre una venta directa.
 
