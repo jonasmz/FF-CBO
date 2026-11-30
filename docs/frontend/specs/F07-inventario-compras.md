@@ -46,7 +46,7 @@ Controlar el stock, definir recetas y registrar compras. Solo ADMIN.
 
 ### Etapa 3: proveedores
 
-- [ ] Listado, alta, edición y estado.
+- [x] Listado, alta, edición y estado.
 
 **Hecho cuando (FX-07-03):** `inventario`. Se crea un proveedor solo con nombre, se edita, se desactiva y no se puede pedir una orden a su nombre.
 

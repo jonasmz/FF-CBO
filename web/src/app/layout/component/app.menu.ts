@@ -30,6 +30,7 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
         ]
     },
     { label: 'Inventario', items: [{ label: 'Ingredientes', icon: 'pi pi-fw pi-box', routerLink: ['/inventory/ingredients'], roles: ['ADMIN'] }] },
+    { label: 'Compras', items: [{ label: 'Proveedores', icon: 'pi pi-fw pi-truck', routerLink: ['/purchasing/suppliers'], roles: ['ADMIN'] }] },
     {
         label: 'Administración',
         items: [
