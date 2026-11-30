@@ -27,6 +27,11 @@ export class EmployeesApi {
         return this.api.getPage<Employee>('/employees', request);
     }
 
+    /** Catálogo completo, incluidos los inactivos, para los selectores. */
+    all(): Observable<Employee[]> {
+        return this.api.getAll<Employee>('/employees');
+    }
+
     create(data: EmployeeData): Observable<Employee> {
         return this.api.post<Employee>('/employees', data);
     }

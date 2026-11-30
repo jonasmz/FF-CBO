@@ -42,8 +42,8 @@ Editar los datos del restaurante, administrar el personal y vincularlo con usuar
 
 ### Etapa 3: vínculo con usuarios
 
-- [ ] Vincular y desvincular desde usuarios.
-- [ ] Verificación `FX-02-03`.
+- [x] Vincular y desvincular desde usuarios.
+- [x] Verificación `FX-02-03`.
 
 **Hecho cuando (FX-02-03):** `maestros`. Vincular `E01` con el administrador informa que ya está vinculado; `E03` no se ofrece; se vincula `E02`. Verificación: el administrador tiene `E02` y `cajero@` conserva `E01`.
 

@@ -13,11 +13,12 @@ import { Confirm } from '@/app/shared/confirm/confirm';
 import { DateTimePipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
 import { UserDialog } from './user-dialog';
+import { UserEmployeeDialog } from './user-employee-dialog';
 import { UserAccount, UsersApi } from './users-api';
 
 @Component({
     selector: 'app-users',
-    imports: [ButtonModule, TagModule, PagedTable, UserDialog, DateTimePipe],
+    imports: [ButtonModule, TagModule, PagedTable, UserDialog, UserEmployeeDialog, DateTimePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -51,6 +52,7 @@ import { UserAccount, UsersApi } from './users-api';
                         <td>
                             <div class="flex justify-end gap-1">
                                 <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [ariaLabel]="'Editar ' + user.email" title="Editar" [disabled]="changing()" (onClick)="open(user)" />
+                                <p-button icon="pi pi-id-card" [text]="true" [rounded]="true" [ariaLabel]="'Vincular empleado a ' + user.email" title="Empleado vinculado" [disabled]="changing()" (onClick)="linking.set(user)" />
                                 @if (user.isActive) {
                                     <p-button icon="pi pi-ban" severity="danger" [text]="true" [rounded]="true" [ariaLabel]="'Desactivar ' + user.email" title="Desactivar" [disabled]="changing()" (onClick)="deactivate(user)" />
                                 } @else {
@@ -65,6 +67,10 @@ import { UserAccount, UsersApi } from './users-api';
 
         @if (editing(); as dialog) {
             <app-user-dialog [user]="dialog.user" (saved)="onSaved(dialog.user, $event)" (outdated)="close(true)" (closed)="close(false)" />
+        }
+
+        @if (linking(); as user) {
+            <app-user-employee-dialog [user]="user" (saved)="onLinked($event)" (outdated)="close(true)" (closed)="close(false)" />
         }`
 })
 export class Users {
@@ -82,6 +88,9 @@ export class Users {
     /** `null` con el diálogo cerrado; `user: null` para un alta. */
     protected readonly editing = signal<{ user: UserAccount | null } | null>(null);
 
+    /** Usuario cuyo empleado se está editando. */
+    protected readonly linking = signal<UserAccount | null>(null);
+
     protected readonly changing = signal(false);
 
     protected roleName(user: UserAccount): string {
@@ -94,6 +103,7 @@ export class Users {
 
     protected close(reload: boolean): void {
         this.editing.set(null);
+        this.linking.set(null);
 
         if (reload) {
             this.table().reload();
@@ -119,6 +129,11 @@ export class Users {
             this.notifier.success('Usuario creado', `Se envió a ${user.email} el enlace para definir su contraseña.`);
         }
 
+        this.close(true);
+    }
+
+    protected onLinked(user: UserAccount): void {
+        this.notifier.success(user.employeeId === null ? 'Usuario sin empleado' : 'Empleado vinculado', user.email);
         this.close(true);
     }
 
