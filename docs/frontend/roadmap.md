@@ -40,7 +40,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F01 2: renovación, guardas y menú | FX-01-02 | `identidad` | Manual |
 | ☑ | F01 3: contraseñas | FX-01-03 | `identidad` | Manual |
 | ☑ | F01 4: usuarios | FX-01-04 | `identidad` | Auto |
-| ☐ | **F01 integrada en `main`** (`spec/f01-identidad-acceso`) | | | |
+| ☑ | **F01 integrada en `main`** (`spec/f01-identidad-acceso`) | | | |
 
 ### W2. Datos maestros
 
