@@ -37,8 +37,8 @@ Operar la caja del día y permitir a ADMIN revisar el arqueo.
 
 ### Etapa 2: movimientos y asientos
 
-- [ ] Registro de movimientos y listado paginado.
-- [ ] Verificación `FX-04-02`.
+- [x] Registro de movimientos y listado paginado.
+- [x] Verificación `FX-04-02`.
 
 **Hecho cuando (FX-04-02):** continúa FX-04-01. Ingreso 2000 y egreso 500; un egreso de 999999 y un motivo vacío se rechazan. Verificación: dos asientos y esperado 11500.
 
