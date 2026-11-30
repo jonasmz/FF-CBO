@@ -13,6 +13,7 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
         label: 'Catálogo',
         items: [
             { label: 'Categorías', icon: 'pi pi-fw pi-tags', routerLink: ['/catalog/categories'], roles: ['ADMIN'] },
+            { label: 'Productos', icon: 'pi pi-fw pi-shopping-bag', routerLink: ['/catalog/menu-items'], roles: ['ADMIN'] },
             { label: 'Mesas', icon: 'pi pi-fw pi-table', routerLink: ['/catalog/tables'], roles: ['ADMIN'] }
         ]
     },

@@ -36,8 +36,8 @@ Categorías, mesas, descuentos y medios de pago no tienen consulta por identific
 
 ### Etapa 2: productos
 
-- [ ] Listado con filtros, formulario y disponibilidad.
-- [ ] Verificación `FX-03-02`.
+- [x] Listado con filtros, formulario y disponibilidad.
+- [x] Verificación `FX-03-02`.
 
 **Hecho cuando (FX-03-02):** `maestros`. Filtrar por `Comidas` y buscar `HAM` devuelve lo esperado; Papas fritas y Pan dulce figuran no ofrecidos, cada uno con su motivo; se cambia el precio del Flan a 2800 y Papas fritas pasa a disponible. Verificación: ambos cambios.
 

@@ -4,5 +4,6 @@ import { Routes } from '@angular/router';
 export const catalogRoutes: Routes = [
     { path: '', pathMatch: 'full', redirectTo: 'categories' },
     { path: 'categories', title: 'Categorías · Buena Onda', loadComponent: () => import('./categories/categories').then((m) => m.Categories) },
+    { path: 'menu-items', title: 'Productos · Buena Onda', loadComponent: () => import('./menu-items/menu-items').then((m) => m.MenuItems) },
     { path: 'tables', title: 'Mesas · Buena Onda', loadComponent: () => import('./tables/tables').then((m) => m.Tables) }
 ];

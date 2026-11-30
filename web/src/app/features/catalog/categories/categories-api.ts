@@ -24,6 +24,11 @@ export class CategoriesApi {
         return this.api.getPage<Category>('/categories', request);
     }
 
+    /** Catálogo completo, incluidas las inactivas, para los selectores. */
+    all(): Observable<Category[]> {
+        return this.api.getAll<Category>('/categories');
+    }
+
     create(data: CategoryData): Observable<Category> {
         return this.api.post<Category>('/categories', data);
     }
