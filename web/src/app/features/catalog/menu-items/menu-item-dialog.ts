@@ -18,7 +18,7 @@ import { MenuItem, MenuItemsApi } from './menu-items-api';
         [submitLabel]="item() ? 'Guardar' : 'Crear producto'"
         [form]="form"
         [save]="save"
-        [uniqueFields]="{ 'menu_items.sku_taken': 'sku' }"
+        [codeFields]="{ 'menu_items.sku_taken': 'sku' }"
         (saved)="saved.emit($event)"
         (outdated)="outdated.emit()"
         (closed)="closed.emit()"

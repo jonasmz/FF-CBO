@@ -43,8 +43,8 @@ export class EntityDialog<T> {
     /** Se llama solo con el formulario válido. */
     readonly save = input.required<() => Observable<T>>();
 
-    /** Campo del formulario al que corresponde cada código de unicidad. */
-    readonly uniqueFields = input<Record<string, string>>({});
+    /** Campo del formulario en el que se muestra cada código de error, como los de unicidad. */
+    readonly codeFields = input<Record<string, string>>({});
 
     readonly saved = output<T>();
 
@@ -79,7 +79,7 @@ export class EntityDialog<T> {
     }
 
     private showFailure(error: ApiError): void {
-        const field = this.uniqueFields()[error.code];
+        const field = this.codeFields()[error.code];
         const control = field ? this.form().get(field) : null;
 
         // El aviso de estos dos casos ya lo mostró el interceptor.

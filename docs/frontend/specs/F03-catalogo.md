@@ -43,7 +43,7 @@ Categorías, mesas, descuentos y medios de pago no tienen consulta por identific
 
 ### Etapa 3: descuentos y medios de pago
 
-- [ ] Pantallas de ambos.
+- [x] Pantallas de ambos.
 
 **Hecho cuando (FX-03-03):** `ventas`. `Vencido 20 %` figura no vigente; se crea `Promo 15 %`; cambiar si `CASH` afecta el efectivo muestra que está bloqueado; se desactiva y reactiva `BANK_TRANSFER`.
 

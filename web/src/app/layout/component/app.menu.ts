@@ -14,7 +14,9 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
         items: [
             { label: 'Categorías', icon: 'pi pi-fw pi-tags', routerLink: ['/catalog/categories'], roles: ['ADMIN'] },
             { label: 'Productos', icon: 'pi pi-fw pi-shopping-bag', routerLink: ['/catalog/menu-items'], roles: ['ADMIN'] },
-            { label: 'Mesas', icon: 'pi pi-fw pi-table', routerLink: ['/catalog/tables'], roles: ['ADMIN'] }
+            { label: 'Mesas', icon: 'pi pi-fw pi-table', routerLink: ['/catalog/tables'], roles: ['ADMIN'] },
+            { label: 'Descuentos', icon: 'pi pi-fw pi-percentage', routerLink: ['/catalog/discounts'], roles: ['ADMIN'] },
+            { label: 'Medios de pago', icon: 'pi pi-fw pi-credit-card', routerLink: ['/catalog/payment-methods'], roles: ['ADMIN'] }
         ]
     },
     {

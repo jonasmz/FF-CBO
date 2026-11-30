@@ -15,7 +15,7 @@ import { CategoriesApi, Category } from './categories-api';
         [submitLabel]="category() ? 'Guardar' : 'Crear categoría'"
         [form]="form"
         [save]="save"
-        [uniqueFields]="{ 'categories.name_taken': 'name' }"
+        [codeFields]="{ 'categories.name_taken': 'name' }"
         (saved)="saved.emit($event)"
         (outdated)="outdated.emit()"
         (closed)="closed.emit()"

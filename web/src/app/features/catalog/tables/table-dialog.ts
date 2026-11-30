@@ -16,7 +16,7 @@ import { DiningTable, TablesApi } from './tables-api';
         [submitLabel]="table() ? 'Guardar' : 'Crear mesa'"
         [form]="form"
         [save]="save"
-        [uniqueFields]="{ 'tables.number_taken': 'tableNumber' }"
+        [codeFields]="{ 'tables.number_taken': 'tableNumber' }"
         (saved)="saved.emit($event)"
         (outdated)="outdated.emit()"
         (closed)="closed.emit()"
