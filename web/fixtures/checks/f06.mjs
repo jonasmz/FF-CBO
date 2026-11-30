@@ -10,5 +10,21 @@ export default {
         expect('Reintegros de V2', await count(`/refunds?saleId=${v2.id}`), 1);
         expect('Reintegros pendientes', await count('/refunds?status=PENDING'), 1);
         expect('Reintegros confirmados', await count('/refunds?status=CONFIRMED'), 0);
+    },
+
+    'FX-06-02': async ({ api, expect }) => {
+        const { v3 } = await findSales(api);
+        const adjustments = await api.list(`/adjustments?saleId=${v3.id}`);
+        const withStatus = (status) => adjustments.filter((adjustment) => adjustment.status === status).map((adjustment) => `${adjustment.adjustmentType} ${adjustment.amount}`);
+
+        expect('Ajustes de V3', adjustments.length, 2);
+        expect('Pendientes', withStatus('PENDING').join(), 'PRODUCT_VOID 1500');
+        expect(
+            'Cancelados',
+            withStatus('CANCELLED')
+                .map((text) => text.split(' ')[0])
+                .join(),
+            'COURTESY'
+        );
     }
 };

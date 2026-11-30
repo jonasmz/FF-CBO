@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-methods-api';
+import { formatQuantity } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
 import { Sale, SaleDiscount, SaleItem } from '../sales-api';
 import { SaleStore } from './sale-store';
@@ -21,6 +22,9 @@ import { SaleStore } from './sale-store';
                         <div class="min-w-0 flex-1 basis-20">
                             <div class="font-medium break-words">{{ item.itemName }}</div>
                             <div class="text-muted-color">{{ item.quantity | quantity }} × {{ item.unitPrice | money }}</div>
+                            @if (adjusted().notes.get(item.id); as note) {
+                                <div class="font-medium">{{ note }}</div>
+                            }
                             @if (item.notes) {
                                 <div class="italic break-words whitespace-pre-line">{{ item.notes }}</div>
                             }
@@ -29,17 +33,22 @@ import { SaleStore } from './sale-store';
                             <span class="font-medium whitespace-nowrap mr-2">{{ item.lineTotalAmount | money }}</span>
                             @if (editable()) {
                                 <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Editar ' + item.itemName" [disabled]="store.busy()" (onClick)="edit.emit(item)" />
-                                <p-button
-                                    icon="pi pi-trash"
-                                    severity="danger"
-                                    [text]="true"
-                                    [rounded]="true"
-                                    styleClass="min-h-[44px] min-w-[44px]"
-                                    [ariaLabel]="'Quitar ' + item.itemName"
-                                    [loading]="store.isPending('item:' + item.id)"
-                                    [disabled]="store.isPending('item:' + item.id)"
-                                    (onClick)="remove.emit(item)"
-                                />
+                                @if (!adjusted().lines.has(item.id)) {
+                                    <p-button
+                                        icon="pi pi-trash"
+                                        severity="danger"
+                                        [text]="true"
+                                        [rounded]="true"
+                                        styleClass="min-h-[44px] min-w-[44px]"
+                                        [ariaLabel]="'Quitar ' + item.itemName"
+                                        [loading]="store.isPending('item:' + item.id)"
+                                        [disabled]="store.isPending('item:' + item.id)"
+                                        (onClick)="remove.emit(item)"
+                                    />
+                                } @else {
+                                    <!-- Conserva la alineación de los importes. -->
+                                    <span class="min-w-[44px]" aria-hidden="true"></span>
+                                }
                             }
                         </div>
                     </li>
@@ -116,6 +125,35 @@ export class SaleAccount {
     readonly addDiscount = output<void>();
 
     readonly removeDiscount = output<SaleDiscount>();
+
+    /**
+     * `lines`: las que tienen ajustes, en cualquier estado, y no se quitan (RU-06-10). `notes`: lo ya anulado y
+     * bonificado de cada una, según los ajustes confirmados (RU-06-05).
+     */
+    protected readonly adjusted = computed(() => {
+        const lines = new Set<number>();
+        // En milésimas, para sumar sin error de coma flotante.
+        const totals = new Map<number, { voided: number; courtesy: number }>();
+
+        for (const { saleItemId, status, adjustmentType, quantity } of this.store.adjustments()) {
+            if (saleItemId === null) {
+                continue;
+            }
+
+            lines.add(saleItemId);
+
+            if (status === 'CONFIRMED') {
+                const total = totals.get(saleItemId) ?? { voided: 0, courtesy: 0 };
+
+                total[adjustmentType === 'PRODUCT_VOID' ? 'voided' : 'courtesy'] += Math.round(quantity! * 1000);
+                totals.set(saleItemId, total);
+            }
+        }
+
+        const notes = new Map([...totals].map(([id, { voided, courtesy }]) => [id, [voided && `Anulado: ${formatQuantity(voided / 1000)}`, courtesy && `Bonificado: ${formatQuantity(courtesy / 1000)}`].filter(Boolean).join(' · ')]));
+
+        return { lines, notes };
+    });
 
     protected methodName(id: number): string {
         return this.paymentMethods().find((method) => method.id === id)?.name ?? `Medio #${id}`;

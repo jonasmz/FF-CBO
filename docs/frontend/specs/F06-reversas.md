@@ -34,8 +34,8 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 
 | Área | Elementos |
 |---|---|
-| `features/reversals` | Servicios de ajustes y reintegros, diálogos de solicitud y confirmación, bandeja |
-| `features/sales` | Sección de correcciones en la venta |
+| `features/reversals` | Servicios de ajustes y reintegros, diálogos de confirmación, bandeja |
+| `features/sales` | Sección de correcciones en la venta y diálogos de solicitud |
 
 ## Etapas
 
@@ -48,8 +48,8 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 
 ### Etapa 2: solicitar ajustes
 
-- [ ] Sección en la venta, solicitud y cancelación.
-- [ ] Verificación `FX-06-02`.
+- [x] Sección en la venta, solicitud y cancelación. Lo reintegrado por línea (RU-06-05) y la lista de reintegros se agregan en la etapa 4.
+- [x] Verificación `FX-06-02`.
 
 **Hecho cuando (FX-06-02):** `ventas`. `cajero@` solicita anular 1 Gaseosa de V3 con reposición y ve 1500 pendiente, sin opción de confirmar ni de quitar la línea; pedir 3 unidades se rechaza; una cortesía solicitada y cancelada queda cancelada. Verificación: una anulación `PENDING` de 1500 y una cortesía `CANCELLED`.
 
