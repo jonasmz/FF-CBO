@@ -113,6 +113,14 @@ Los [supuestos](guia.md#8-supuestos-a-validar) SF-01 a SF-12 están confirmados.
 |---|---|
 | Impresión de tickets y comandas (SF-04) | Spec propia, a definir; entonces se evalúa si requiere cambios en la API |
 
+## Defectos pendientes
+
+Se corrigen al terminar el MVP, cada uno en una rama `fix/descripcion`.
+
+| Defecto | Detalle |
+|---|---|
+| Error de consola al tocar dos veces una confirmación | `ObjectUnsubscribedError: object unsubscribed`. El `p-confirmdialog` de Optimus UI 2.0.0 da de baja `acceptEvent` al cerrarse, y el segundo toque, con el diálogo aún en pantalla, intenta emitirlo. Visto en la confirmación del cobro (F05); la operación no se duplica. Puede afectar a cualquier confirmación |
+
 ## Fuera de este plan
 
 Modo sin conexión, pantalla de cocina, reportes históricos, actualización en tiempo real, otros idiomas, diseño optimizado para teléfono y pruebas automatizadas de extremo a extremo.
