@@ -30,7 +30,7 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 | RU-05-02 | Una mesa inactiva solo aparece si conserva una venta abierta |
 | RU-05-03 | El salón se actualiza cada 15 segundos, al volver a la pestaña y tras cada operación (SF-05) |
 | RU-05-04 | Solo se pueden elegir productos ofrecidos; no se envían precios |
-| RU-05-05 | Tocar un producto agrega una línea de cantidad 1; la cantidad admite tres decimales |
+| RU-05-05 | Tocar un producto suma una unidad a su línea; si no la hay, agrega una de cantidad 1. También se agrega una nueva si la línea tiene observaciones, otro precio, o una anulación o cortesía pendiente o confirmada. La cantidad admite tres decimales |
 | RU-05-06 | Las operaciones sobre una venta se envían de a una; cada respuesta reemplaza la venta en pantalla |
 | RU-05-07 | El cobro propone el saldo, admite varios medios activos y una referencia |
 | RU-05-08 | En un medio que afecta el efectivo, "Paga con" calcula el vuelto; solo se envía lo aplicado (SF-06) |

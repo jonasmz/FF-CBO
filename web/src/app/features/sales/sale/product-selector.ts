@@ -15,7 +15,7 @@ function normalize(text: string): string {
         .toLowerCase();
 }
 
-/** Productos ofrecidos, por categoría y con buscador. Tocar uno pide una línea de cantidad 1 (RU-05-05). */
+/** Productos ofrecidos, por categoría y con buscador. Tocar uno pide una unidad más (RU-05-05). */
 @Component({
     selector: 'app-product-selector',
     imports: [FormsModule, ButtonModule, InputTextModule, MoneyPipe],

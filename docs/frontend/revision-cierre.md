@@ -44,7 +44,6 @@ Ninguno impide desplegar; conviene decidir sobre ellos. Los de la API están en 
 | Sin pruebas en dispositivos táctiles ni en Safari | Tablet y accesibilidad se revisaron en un navegador de escritorio (SF-07). Probar en los equipos del local antes de usarlos |
 | Despliegue probado solo en `localhost` | Faltan un dominio público, su certificado y el envío de correo real |
 | En una venta con anulaciones o cortesías, "Total" no las descuenta | El saldo sí. La pantalla y la confirmación de completar muestran el total anterior al ajuste (en el recorrido, 15750 con 11250 cobrados). Mostrar también el importe ajustado |
-| Cada toque en un producto agrega una línea (RU-05-05) | Varias unidades quedan en líneas iguales; anularlas o reintegrarlas se hace línea por línea. Se puede editar la cantidad de una línea en lugar de repetir el toque |
 | Dos solicitudes a `/auth` por cada carga de pantalla | Con `AUTH_RATE_LIMIT=20`, los equipos tras una misma IP admiten unas diez cargas por minuto en total |
 | Una pestaña abierta durante una actualización | Puede necesitar recargarse |
 | Defectos de la librería de componentes | Ver [defectos pendientes](roadmap.md#defectos-pendientes) |
