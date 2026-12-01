@@ -3,9 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
+import { MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
 import { Adjustment, AdjustmentData, AdjustmentsApi } from '@/app/features/reversals/adjustments-api';
 import { Refund, RefundData, RefundsApi } from '@/app/features/reversals/refunds-api';
 import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
+import { lineToIncrease } from './line-to-increase';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
 export const OUTDATED_CODES = [
@@ -50,6 +52,7 @@ export class SaleStore implements OnDestroy {
     private readonly api = inject(SalesApi);
     private readonly adjustmentsApi = inject(AdjustmentsApi);
     private readonly refundsApi = inject(RefundsApi);
+    private readonly menuItemsApi = inject(MenuItemsApi);
     private readonly notifier = inject(Notifier);
     private readonly queue = new Subject<Operation>();
     private readonly loads = new Subject<void>();
@@ -111,8 +114,9 @@ export class SaleStore implements OnDestroy {
         return this.keys().has(key);
     }
 
+    /** Suma una unidad del producto: a una línea que ya lo tenga o, si ninguna sirve, en una nueva (RU-05-05). */
     addItem(menuItemId: number): Observable<Sale> {
-        return this.run(`add:${menuItemId}`, (sale) => this.api.addItem(sale.id, { menuItemId, quantity: 1, notes: null }));
+        return this.run(`add:${menuItemId}`, (sale) => this.addUnit(sale, menuItemId));
     }
 
     updateItem(itemId: number, data: SaleItemData & { version: string }): Observable<Sale> {
@@ -167,6 +171,24 @@ export class SaleStore implements OnDestroy {
 
     cancelRefund(id: number): Observable<Sale> {
         return this.run(`refund:${id}`, (sale) => this.refundsApi.cancel(id).pipe(map(() => sale)), true);
+    }
+
+    private addUnit(sale: Sale, menuItemId: number): Observable<Sale> {
+        const addLine = () => this.api.addItem(sale.id, { menuItemId, quantity: 1, notes: null });
+
+        if (!sale.items.some((item) => item.menuItemId === menuItemId)) {
+            return addLine();
+        }
+
+        // El precio y la oferta se leen ahora: la API no los comprueba al editar una línea.
+        return this.menuItemsApi.get(menuItemId).pipe(
+            switchMap((product) => {
+                const line = product.isOffered ? lineToIncrease(sale.items, this.adjustments(), product) : undefined;
+
+                // El alta de un producto que dejó de ofrecerse la rechaza la API.
+                return line ? this.api.updateItem(sale.id, line.id, { quantity: Math.round(line.quantity * 1000 + 1000) / 1000, notes: null, version: sale.version }) : addLine();
+            })
+        );
     }
 
     private run(key: string, request: Operation['request'], reread = false): Observable<Sale> {
