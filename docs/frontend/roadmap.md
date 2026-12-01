@@ -99,7 +99,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | Hecha | Etapa | Fixture | Datos | Verificación |
 |---|---|---|---|---|
 | ☑ | [F09](specs/F09-cierre.md) 1: tablet y accesibilidad | FX-09-01 | `ventas` | Manual |
-| ☐ | F09 2: despliegue | FX-09-02 | — | Manual |
+| ☑ | F09 2: despliegue | FX-09-02 | — | Manual |
 | ☐ | F09 3: recorrido final | FX-09-03 | `maestros` | Manual |
 | ☐ | **F09 integrada en `main`** (`spec/f09-cierre-web`) | | | |
 

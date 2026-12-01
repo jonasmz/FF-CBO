@@ -41,11 +41,21 @@ La revisión se hizo en Chrome de escritorio, con un marco del tamaño exacto de
 
 ### Etapa 2: despliegue
 
-- [ ] Etapa de compilación del frontend e imagen de Caddy con los archivos estáticos.
-- [ ] `Caddyfile`, `deploy/compose.yaml` y `.env.example`.
-- [ ] Actualizar `docs/despliegue.md`.
+- [x] Etapa de compilación del frontend e imagen de Caddy con los archivos estáticos.
+- [x] `Caddyfile`, `deploy/compose.yaml` y `.env.example`.
+- [x] Actualizar `docs/despliegue.md`.
 
 **Hecho cuando (FX-09-02):** sin datos. En el despliegue local de `deploy/` se inicia sesión, recargar una ruta interna funciona, una ruta de API inexistente no devuelve la aplicación, la consola no registra violaciones de la política de contenido y Scalar sigue deshabilitado.
+
+Resultado de la etapa:
+
+- La imagen `buena-onda-web` compila `web/` en Docker y la sirve Caddy (etapa `web` del `Dockerfile`).
+- Un archivo que no existe responde 404 en lugar de la aplicación.
+- `PASSWORD_RESET_URL` vacía equivale a `https://DOMINIO/auth/reset-password`.
+- Caddy no publica `/scalar` ni `/openapi`, aunque se active `OPENAPI_ENABLED`.
+- Cada carga de pantalla hace dos solicitudes a `/auth`: con `AUTH_RATE_LIMIT=20`, los equipos de una misma IP admiten unas diez cargas por minuto en total.
+
+FX-09-02 se verificó con Docker en `localhost`, desde una copia limpia, con el certificado local de Caddy y Brave sin ventana. No se probó un dominio público, su certificado ni el envío de correo.
 
 ### Etapa 3: recorrido final
 

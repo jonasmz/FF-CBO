@@ -142,7 +142,7 @@ dotnet ef migrations script --idempotent --project src/BuenaOnda.Infrastructure 
 
 ## Producción
 
-La imagen, el compose de producción y las copias de seguridad están en `deploy/`; el procedimiento, en [despliegue](docs/despliegue.md).
+El compose de producción (API, base y aplicación web) y las copias de seguridad están en `deploy/`; el procedimiento, en [despliegue](docs/despliegue.md).
 
 ## Detener el entorno
 
