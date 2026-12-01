@@ -16,7 +16,9 @@ export class Confirm {
 
     /** `true` si se acepta; `false` si se rechaza o se cierra el diálogo. */
     ask(request: ConfirmRequest): Promise<boolean> {
-        return new Promise((resolve) => {
+        const opener = document.activeElement as HTMLElement | null;
+
+        return new Promise<boolean>((resolve) => {
             this.confirmations.confirm({
                 header: request.header,
                 message: request.message,
@@ -26,6 +28,13 @@ export class Confirm {
                 accept: () => resolve(true),
                 reject: () => resolve(false)
             });
+        }).then((accepted) => {
+            // Al rechazar, el foco vuelve a la acción; se espera a que quede habilitada.
+            if (!accepted) {
+                setTimeout(() => opener?.isConnected && opener.focus(), 200);
+            }
+
+            return accepted;
         });
     }
 }

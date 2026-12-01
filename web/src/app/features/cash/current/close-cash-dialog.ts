@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { ApiError } from '@/app/core/api/api-error';
@@ -14,11 +13,12 @@ import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { formatMoney } from '@/app/shared/format/format';
 import { CashApi, SESSION_GONE_CODES } from '../cash-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Cierre de la caja: pide solo lo contado (RU-04-05). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-close-cash-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputNumberModule, MessageModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Cerrar caja" [visible]="true" (visibleChange)="dismissed.emit()" [modal]="true" [draggable]="false" [closable]="!busy()" [closeOnEscape]="!busy()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

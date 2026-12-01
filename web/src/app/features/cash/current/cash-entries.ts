@@ -41,7 +41,7 @@ const TYPE_LABELS: Record<CashEntryType, string> = {
                     <tr>
                         <td class="whitespace-nowrap">{{ entry.occurredAt | dateTime }}</td>
                         <td>{{ typeLabel(entry) }}</td>
-                        <td class="text-right! whitespace-nowrap font-medium" [class.text-red-500]="entry.amount < 0">{{ entry.amount > 0 ? '+' : '' }}{{ entry.amount | money }}</td>
+                        <td class="text-right! whitespace-nowrap font-medium" [class.text-red-700]="entry.amount < 0" [class.dark:text-red-400]="entry.amount < 0">{{ entry.amount > 0 ? '+' : '' }}{{ entry.amount | money }}</td>
                         <td class="wrap-anywhere">{{ entry.description ?? '—' }}</td>
                         <td class="whitespace-nowrap">{{ related(entry) }}</td>
                     </tr>

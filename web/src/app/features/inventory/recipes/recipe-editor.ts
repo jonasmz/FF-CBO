@@ -48,7 +48,7 @@ function newRow(item?: RecipeItem): Row {
                 <section class="card" aria-labelledby="recipeTitle">
                     <div class="flex flex-wrap items-center justify-between gap-4 mb-2">
                         <h1 id="recipeTitle" class="text-2xl! m-0!">Receta de {{ menuItem.value()?.name }}</h1>
-                        <p-button label="Productos" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/catalog/menu-items" />
+                        <p-button [attr.tabindex]="-1" label="Productos" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/catalog/menu-items" />
                     </div>
                     <p class="text-muted-color">Lo que consume una unidad vendida. Sin ingredientes, el producto no consume stock.</p>
 
@@ -73,9 +73,9 @@ function newRow(item?: RecipeItem): Row {
                                     />
                                     <app-field-error [control]="row.controls.ingredientId" />
                                     @if (isRepeated(index)) {
-                                        <small class="block mt-1 text-red-500" role="alert">El ingrediente ya está en la receta.</small>
+                                        <small class="block mt-1 text-red-700 dark:text-red-400" role="alert">El ingrediente ya está en la receta.</small>
                                     } @else if (isInactive(row.controls.ingredientId.value)) {
-                                        <small class="block mt-1 text-red-500" role="alert">El ingrediente está inactivo: quítelo para guardar.</small>
+                                        <small class="block mt-1 text-red-700 dark:text-red-400" role="alert">El ingrediente está inactivo: quítelo para guardar.</small>
                                     }
                                 </div>
 

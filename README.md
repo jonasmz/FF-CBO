@@ -1,8 +1,8 @@
-# Buena Onda API
+# Buena Onda
 
-API REST para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
+API REST y aplicación web para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
 
-El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md). La interfaz web (Angular) se planifica en [docs/frontend](docs/frontend/guia.md).
+El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md). La interfaz web (Angular) está en [`web/`](web/README.md); su diseño y avance, en [docs/frontend](docs/frontend/guia.md), y los límites conocidos, en su [revisión de cierre](docs/frontend/revision-cierre.md).
 
 ## Requisitos previos
 
@@ -101,6 +101,17 @@ Para dar de alta un usuario: con la sesión del administrador, ejecutar `POST /a
 
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
 
+### 8. Aplicación web
+
+Con la API en marcha, en `web/` (requisitos en su [README](web/README.md)):
+
+```sh
+pnpm install --frozen-lockfile
+pnpm start
+```
+
+Queda en <http://localhost:4200>.
+
 ## Probar
 
 ```sh
@@ -142,7 +153,7 @@ dotnet ef migrations script --idempotent --project src/BuenaOnda.Infrastructure 
 
 ## Producción
 
-La imagen, el compose de producción y las copias de seguridad están en `deploy/`; el procedimiento, en [despliegue](docs/despliegue.md).
+El compose de producción (API, base y aplicación web) y las copias de seguridad están en `deploy/`; el procedimiento, en [despliegue](docs/despliegue.md).
 
 ## Detener el entorno
 

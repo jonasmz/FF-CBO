@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { ApiError } from '@/app/core/api/api-error';
@@ -19,6 +18,7 @@ import { MoneyInput } from '@/app/shared/money-input/money-input';
 import { balanceAfter, changeDue } from '@/app/shared/money/money';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 const METHOD_CODES = ['payment_methods.inactive', 'payment_methods.not_found'];
 
@@ -28,7 +28,7 @@ const AMOUNT_CODES = ['sales.payment_exceeds_balance', 'cash.expected_cash_out_o
 /** Cobro de la venta, con el saldo propuesto (RU-05-07). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-payment-dialog',
-    imports: [ReactiveFormsModule, RouterLink, ButtonModule, DialogModule, InputTextModule, MessageModule, FieldError, MoneyInput, MoneyPipe],
+    imports: [ReactiveFormsModule, RouterLink, ButtonModule, ...APP_DIALOG, InputTextModule, MessageModule, FieldError, MoneyInput, MoneyPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Cobrar" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!busy()" [closeOnEscape]="!busy()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
@@ -38,7 +38,7 @@ const AMOUNT_CODES = ['sales.payment_exceeds_balance', 'cash.expected_cash_out_o
 
             @if (cashClosed()) {
                 <p-message severity="warn" role="alert">La caja está cerrada. Para cobrar, primero hay que abrirla.</p-message>
-                <p-button label="Abrir caja" icon="pi pi-lock-open" styleClass="w-full min-h-[44px]" routerLink="/cash" />
+                <p-button [attr.tabindex]="-1" label="Abrir caja" icon="pi pi-lock-open" styleClass="w-full min-h-[44px]" routerLink="/cash" />
             }
 
             @if (store.sale(); as sale) {
@@ -73,7 +73,7 @@ const AMOUNT_CODES = ['sales.payment_exceeds_balance', 'cash.expected_cash_out_o
                     <app-field-error [control]="form.controls.tendered" />
                     <div aria-live="polite">
                         @if (short()) {
-                            <small class="block mt-2 text-red-500">No alcanza para el importe a cobrar.</small>
+                            <small class="block mt-2 text-red-700 dark:text-red-400">No alcanza para el importe a cobrar.</small>
                         } @else if (change() !== null) {
                             <p class="flex justify-between gap-4 text-xl mt-3 mb-0">
                                 <span>Vuelto</span><span class="font-semibold whitespace-nowrap">{{ change() | money }}</span>

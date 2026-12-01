@@ -93,7 +93,7 @@ const DATE = /^2\d{3}-\d{2}-\d{2}$/;
                         <td class="text-right! whitespace-nowrap font-medium">{{ sale.balanceAmount | money }}</td>
                         <td>
                             <div class="flex justify-end">
-                                <p-button icon="pi pi-eye" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Ver la venta ' + sale.id" title="Ver detalle" [routerLink]="['/sales', sale.id]" />
+                                <p-button [attr.tabindex]="-1" icon="pi pi-eye" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Ver la venta ' + sale.id" title="Ver detalle" [routerLink]="['/sales', sale.id]" />
                             </div>
                         </td>
                     </tr>

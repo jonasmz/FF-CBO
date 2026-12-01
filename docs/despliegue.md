@@ -1,9 +1,10 @@
 # Despliegue en producción
 
-Un solo servidor con Docker Compose. Caddy atiende HTTPS con certificado automático; la API y PostgreSQL no publican puertos.
+Un solo servidor con Docker Compose y un solo dominio. Caddy atiende HTTPS con certificado automático, sirve la aplicación web y envía `/api` y `/health` a la API; la API y PostgreSQL no publican puertos.
 
 ```
-Internet ──▶ Caddy (80, 443) ──▶ API (8080) ──▶ PostgreSQL 17
+Internet ──▶ Caddy (80, 443) ──┬─ /api, /health ──▶ API (8080) ──▶ PostgreSQL 17
+                               └─ resto ──────────▶ aplicación web (archivos estáticos)
 ```
 
 Los archivos están en `deploy/`. Todos los comandos se ejecutan en esa carpeta, con `bash` o `sh`.
@@ -28,7 +29,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Completar `.env`. Las claves se generan así:
+Completar `.env`. `PASSWORD_RESET_URL` puede quedar vacía: se usa `https://DOMINIO/auth/reset-password`. Las claves se generan así:
 
 ```sh
 openssl rand -hex 24      # POSTGRES_PASSWORD, POSTGRES_APP_PASSWORD y DATA_PROTECTION_CERT_PASSWORD, una para cada una
@@ -65,6 +66,8 @@ docker compose run --rm migrate
 docker compose up -d --wait
 ```
 
+La primera orden compila también la aplicación web dentro de Docker: el servidor no necesita Node ni artefactos previos.
+
 `migrate` aplica el script idempotente generado desde las migraciones y después crea o actualiza el rol de la API (`app-role.sql`): se puede repetir sin efectos. La API no migra al arrancar.
 
 ### Usuarios de la base
@@ -81,13 +84,13 @@ curl https://DOMINIO/health/ready     # {"status":"Healthy"}
 docker compose ps                     # los tres servicios en marcha
 ```
 
-Iniciar sesión con el administrador, cambiar su contraseña (`POST /api/v1/auth/change-password`), vaciar `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en `.env` y recrear la API:
+Abrir `https://DOMINIO`, iniciar sesión con el administrador, cambiar su contraseña (menú "Mi cuenta", "Mi contraseña"), vaciar `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en `.env` y recrear la API:
 
 ```sh
 docker compose up -d --wait api
 ```
 
-Probar la recuperación de contraseña para confirmar que el correo sale. Programar las [copias de seguridad](#copias-de-seguridad).
+Probar "recuperar contraseña" desde el inicio de sesión para confirmar que el correo sale y que el enlace abre la aplicación. Programar las [copias de seguridad](#copias-de-seguridad).
 
 ## Actualizar
 
@@ -151,15 +154,29 @@ Conviene usar la versión con la que se hizo la copia. Con una más nueva, la AP
 | Tarea | Comando o cambio |
 |---|---|
 | Ver registros | `docker compose logs -f api` (JSON, con identificador de correlación) |
-| Parches de PostgreSQL y Caddy | `docker compose pull postgres caddy` y `docker compose up -d --wait` |
-| Parches de la imagen de .NET | `docker compose --profile tools build --pull` y `docker compose up -d --wait` |
+| Parches de PostgreSQL | `docker compose pull postgres` y `docker compose up -d --wait` |
+| Parches de Caddy, .NET y Node | `docker compose --profile tools build --pull` y `docker compose up -d --wait` |
+| Cambiar el `Caddyfile` | `docker compose up -d --wait --force-recreate caddy` |
 | Cambiar la clave de firma | Editar `JWT_SIGNING_KEY` y `docker compose up -d api`; los access tokens vigentes dejan de servir |
 | Cambiar la clave de la API en la base | Editar `POSTGRES_APP_PASSWORD`, `docker compose up -d --wait postgres`, `docker compose run --rm migrate` y `docker compose up -d --wait` |
 | Cambiar la clave del dueño de la base | `ALTER ROLE` en PostgreSQL, luego `.env` y `docker compose up -d --wait` |
-| Documentación interactiva | `OPENAPI_ENABLED=true` solo mientras se necesite: es pública |
+| Documentación interactiva | No se publica: Caddy no envía `/scalar` ni `/openapi` a la API. Consultarla en un entorno de desarrollo |
 | Muchos equipos tras una misma IP | Subir `AUTH_RATE_LIMIT` si aparecen respuestas 429 |
 
 No ejecutar `docker compose down -v`: elimina la base y los certificados.
+
+## Aplicación web
+
+La imagen `buena-onda-web` es Caddy con la compilación de `web/` en `/srv`; las rutas están en `deploy/Caddyfile`.
+
+| Solicitud | Respuesta |
+|---|---|
+| `/api/*`, `/health/*` | La API; una ruta inexistente devuelve su error (404, o 401 sin sesión) |
+| `/media/*` y archivos con hash | El archivo, guardado en caché por un año |
+| Un archivo que no existe | 404 |
+| Cualquier otra ruta | `index.html`, sin caché |
+
+Todas las respuestas llevan una política de contenido que solo admite recursos del propio origen y estilos en línea, sin scripts en línea. Tras actualizar, una pestaña abierta puede necesitar recargarse.
 
 ## Configuración propia de producción
 
@@ -172,6 +189,7 @@ No ejecutar `docker compose down -v`: elimina la base y los certificados.
 | `ReverseProxy__KnownProxies` | IP del proxy que atiende HTTPS; solo de él se aceptan `X-Forwarded-For` y `X-Forwarded-Proto` |
 | `DataProtection__CertificatePath`, `DataProtection__CertificatePassword` | Certificado PKCS#12 con clave privada |
 | `AllowedHosts` | Dominio público y los nombres que usen las comprobaciones de salud |
-| `Cors__AllowedOrigins` | Orígenes del cliente web, separados por comas |
+| `Auth__PasswordResetUrl` | `https://DOMINIO/auth/reset-password` |
+| `Cors__AllowedOrigins` | Vacío si la aplicación web se sirve desde el mismo origen |
 
-El proxy debe terminar TLS, redirigir HTTP, enviar HSTS y reemplazar las cabeceras `X-Forwarded-*` que mande el cliente.
+El proxy debe terminar TLS, redirigir HTTP, enviar HSTS, reemplazar las cabeceras `X-Forwarded-*` que mande el cliente y servir la aplicación web como indica la tabla anterior.

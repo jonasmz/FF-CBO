@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
@@ -12,6 +11,7 @@ import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { formatQuantity } from '@/app/shared/format/format';
 import { Ingredient, IngredientsApi, StockMovement } from './ingredients-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 export type ManualMovement = 'WASTE' | 'ADJUSTMENT';
 
@@ -28,7 +28,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
  */
 @Component({
     selector: 'app-stock-movement-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputNumberModule, MessageModule, SelectButtonModule, TextareaModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputNumberModule, MessageModule, SelectButtonModule, TextareaModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog
         [header]="(kind() === 'WASTE' ? 'Registrar merma de ' : 'Ajustar stock de ') + ingredient().name"

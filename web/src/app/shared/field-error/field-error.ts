@@ -8,7 +8,7 @@ import { map, startWith, switchMap } from 'rxjs';
     selector: 'app-field-error',
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `@if (message(); as text) {
-        <small class="block mt-1 text-red-500" role="alert">{{ text }}</small>
+        <small class="block mt-1 text-red-700 dark:text-red-400" role="alert">{{ text }}</small>
     }`
 })
 export class FieldError {

@@ -1,4 +1,5 @@
-# Imágenes de la API (etapa por defecto) y de las migraciones (--target migrations).
+# Imágenes de la API (etapa por defecto), de las migraciones (--target migrations) y de Caddy con la
+# aplicación web (--target web).
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
@@ -26,6 +27,18 @@ FROM docker.io/library/postgres:17 AS migrations
 COPY --from=migration-script /out/migrate.sql /migrate.sql
 USER postgres
 ENTRYPOINT ["psql", "--set", "ON_ERROR_STOP=1", "--file", "/migrate.sql"]
+
+FROM docker.io/library/node:24 AS web-build
+WORKDIR /web
+RUN npm install --global pnpm@10.28.0
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web/ ./
+RUN NG_CLI_ANALYTICS=false pnpm build
+
+# Caddy con los archivos estáticos; el Caddyfile se monta desde deploy/.
+FROM docker.io/library/caddy:2 AS web
+COPY --from=web-build /web/dist/buena-onda-web/browser /srv
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
 WORKDIR /app

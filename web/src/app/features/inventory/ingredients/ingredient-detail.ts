@@ -36,7 +36,7 @@ const TYPE_LABELS: Record<StockMovementType, string> = {
                         <p-tag [value]="item.isActive ? 'Activo' : 'Inactivo'" [severity]="item.isActive ? 'success' : 'secondary'" />
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <p-button label="Ingredientes" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/inventory/ingredients" />
+                        <p-button [attr.tabindex]="-1" label="Ingredientes" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/inventory/ingredients" />
                         <p-button label="Merma" icon="pi pi-trash" severity="danger" [outlined]="true" styleClass="min-h-[44px]" [disabled]="!item.isActive" (onClick)="recording.set('WASTE')" />
                         <p-button label="Ajuste" icon="pi pi-sliders-h" styleClass="min-h-[44px]" [disabled]="!item.isActive" (onClick)="recording.set('ADJUSTMENT')" />
                     </div>
@@ -45,7 +45,7 @@ const TYPE_LABELS: Record<StockMovementType, string> = {
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-6 m-0">
                     <div>
                         <dt class="text-muted-color">Stock</dt>
-                        <dd class="m-0 text-xl font-medium" [class.text-red-500]="item.stockQuantity < 0">
+                        <dd class="m-0 text-xl font-medium" [class.text-red-700]="item.stockQuantity < 0" [class.dark:text-red-400]="item.stockQuantity < 0">
                             {{ item.stockQuantity | quantity: 4 }} {{ item.baseUnit }}
                             @if (item.stockQuantity < 0) {
                                 <p-tag value="Negativo" severity="danger" styleClass="ml-2" />
@@ -79,7 +79,9 @@ const TYPE_LABELS: Record<StockMovementType, string> = {
                         <tr>
                             <td class="whitespace-nowrap">{{ movement.occurredAt | dateTime }}</td>
                             <td>{{ typeLabel(movement.movementType) }}</td>
-                            <td class="text-right! whitespace-nowrap font-medium" [class.text-red-500]="movement.quantityDelta < 0">{{ movement.quantityDelta > 0 ? '+' : '' }}{{ movement.quantityDelta | quantity: 4 }}</td>
+                            <td class="text-right! whitespace-nowrap font-medium" [class.text-red-700]="movement.quantityDelta < 0" [class.dark:text-red-400]="movement.quantityDelta < 0">
+                                {{ movement.quantityDelta > 0 ? '+' : '' }}{{ movement.quantityDelta | quantity: 4 }}
+                            </td>
                             <td class="text-right! whitespace-nowrap">{{ movement.unitCost === null ? '—' : (movement.unitCost | quantity: 4) }}</td>
                             <td class="wrap-anywhere">{{ movement.reason ?? '—' }}</td>
                         </tr>

@@ -22,7 +22,7 @@ import { CashApi } from '../cash-api';
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <h1 class="text-2xl! m-0!">Detalle de caja</h1>
                 <div class="flex flex-wrap gap-2">
-                    <p-button label="Historial" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/cash/sessions" />
+                    <p-button [attr.tabindex]="-1" label="Historial" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/cash/sessions" />
                     <p-button label="Actualizar" icon="pi pi-refresh" [outlined]="true" styleClass="min-h-[44px]" [disabled]="summary.isLoading()" (onClick)="summary.reload()" />
                 </div>
             </div>
@@ -83,7 +83,9 @@ import { CashApi } from '../cash-api';
                                 </div>
                                 <div class="flex justify-between gap-4 font-medium">
                                     <dt>Diferencia</dt>
-                                    <dd class="m-0 whitespace-nowrap" [class.text-red-500]="(session.differenceAmount ?? 0) < 0">{{ (session.differenceAmount ?? 0) > 0 ? '+' : '' }}{{ session.differenceAmount | money }}</dd>
+                                    <dd class="m-0 whitespace-nowrap" [class.text-red-700]="(session.differenceAmount ?? 0) < 0" [class.dark:text-red-400]="(session.differenceAmount ?? 0) < 0">
+                                        {{ (session.differenceAmount ?? 0) > 0 ? '+' : '' }}{{ session.differenceAmount | money }}
+                                    </dd>
                                 </div>
                             }
                         </dl>

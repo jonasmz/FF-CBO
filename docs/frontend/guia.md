@@ -8,6 +8,7 @@ Interfaz web del [Buffet MVP](../guia-desarrollo.md): salón y ventas, caja, rev
 |---|---|
 | [Roadmap](roadmap.md) | Hitos, orden, fixtures y avance |
 | [Fixtures](fixtures.md) | Datos reproducibles y cómo se verifica cada etapa |
+| [Revisión de cierre](revision-cierre.md) | Recorrido final y límites conocidos |
 | [Especificaciones](specs/) | Una por módulo, con sus etapas |
 
 | Spec | Módulo | Depende de |

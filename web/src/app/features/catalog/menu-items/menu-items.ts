@@ -67,7 +67,7 @@ import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
                             </td>
                             <td>
                                 <div class="flex justify-end gap-1">
-                                    <p-button icon="pi pi-list" [text]="true" [rounded]="true" [ariaLabel]="'Receta de ' + item.name" title="Receta" [routerLink]="['/inventory/recipes', item.id]" />
+                                    <p-button [attr.tabindex]="-1" icon="pi pi-list" [text]="true" [rounded]="true" [ariaLabel]="'Receta de ' + item.name" title="Receta" [routerLink]="['/inventory/recipes', item.id]" />
                                     <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" [ariaLabel]="'Editar ' + item.name" title="Editar" [disabled]="state.changing()" (onClick)="open(item)" />
                                     @if (item.isAvailable) {
                                         <p-button

@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { SelectButtonModule } from '@openng/optimus-ui/selectbutton';
@@ -19,6 +18,7 @@ import { QuantityInput } from '@/app/shared/quantity-input/quantity-input';
 import { Sale } from '../sales-api';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Opción del selector de línea para bonificar la venta completa. */
 const WHOLE_SALE = 0;
@@ -31,7 +31,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 /** Solicitud de una anulación o una cortesía (RU-06-01). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-adjustment-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, MessageModule, SelectModule, SelectButtonModule, TextareaModule, FieldError, QuantityInput],
+    imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, ...APP_DIALOG, MessageModule, SelectModule, SelectButtonModule, TextareaModule, FieldError, QuantityInput],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Solicitar ajuste" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
@@ -62,7 +62,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
             @if (isVoid()) {
                 <div class="flex items-center gap-2 min-h-[44px]">
                     <p-checkbox inputId="adjustmentRestock" formControlName="restock" [binary]="true" />
-                    <label for="adjustmentRestock">Reponer stock</label>
+                    <label for="adjustmentRestock" class="flex flex-1 self-stretch items-center cursor-pointer">Reponer stock</label>
                 </div>
             }
 

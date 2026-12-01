@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectModule } from '@openng/optimus-ui/select';
@@ -10,11 +9,12 @@ import { ROLE_NAMES, Role } from '@/app/core/auth/session';
 import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { UserAccount, UsersApi } from './users-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Alta y edición de un usuario. Se crea cada vez que se abre. */
 @Component({
     selector: 'app-user-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, MessageModule, SelectModule, FieldError],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, InputTextModule, MessageModule, SelectModule, FieldError],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog
         [header]="user() ? 'Editar usuario' : 'Nuevo usuario'"

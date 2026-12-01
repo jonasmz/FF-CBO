@@ -22,7 +22,7 @@ const INVALID_LINK = 'El enlace no es válido o venció. Pida uno nuevo.';
         @if (invalidLink(); as message) {
             <div class="flex flex-col gap-6">
                 <p-message severity="error" role="alert">{{ message }}</p-message>
-                <p-button label="Pedir un enlace nuevo" routerLink="/auth/forgot-password" styleClass="w-full" />
+                <p-button [attr.tabindex]="-1" label="Pedir un enlace nuevo" routerLink="/auth/forgot-password" styleClass="w-full" />
             </div>
         } @else {
             <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>

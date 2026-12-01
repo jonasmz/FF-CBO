@@ -55,7 +55,7 @@ type Tab = 'products' | 'account';
                                 <p-tag [value]="statuses[sale.status].label" [severity]="statuses[sale.status].severity" />
                             </div>
                             <div class="flex flex-wrap gap-2">
-                                <p-button label="Salón" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/floor" />
+                                <p-button [attr.tabindex]="-1" label="Salón" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/floor" />
                                 @if (editable) {
                                     <p-button label="Datos de la venta" icon="pi pi-pencil" [outlined]="true" styleClass="min-h-[44px]" [disabled]="store.busy()" (onClick)="editingDetails.set(sale)" />
                                 }

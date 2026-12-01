@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, ou
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { ApiError } from '@/app/core/api/api-error';
@@ -11,11 +10,12 @@ import { applyFieldErrors } from '@/app/shared/field-error/apply-field-errors';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { UserAccount, UsersApi } from './users-api';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Vínculo de un usuario con un empleado. Se crea cada vez que se abre. */
 @Component({
     selector: 'app-user-employee-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, DialogModule, MessageModule, SelectModule, FieldError, StateView],
+    imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, MessageModule, SelectModule, FieldError, StateView],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Empleado vinculado" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <p class="mt-0 break-all">{{ user().email }}</p>

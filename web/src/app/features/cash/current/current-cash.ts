@@ -26,7 +26,7 @@ import { OpenCashForm } from './open-cash-form';
                         <p-tag severity="success" value="Abierta" />
                         <div class="flex flex-wrap gap-2">
                             @if (isAdmin()) {
-                                <p-button label="Ver resumen" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', session.id]" />
+                                <p-button [attr.tabindex]="-1" label="Ver resumen" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', session.id]" />
                             }
                             <p-button label="Cerrar caja" icon="pi pi-lock" severity="danger" [outlined]="true" styleClass="min-h-[44px]" (onClick)="closing.set(session.id)" />
                         </div>

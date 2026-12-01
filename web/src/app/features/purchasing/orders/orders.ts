@@ -19,7 +19,7 @@ import { PurchaseOrderSummary, PurchaseOrdersApi } from './purchase-orders-api';
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <h1 class="text-2xl! m-0!">Órdenes de compra</h1>
-            <p-button label="Nueva orden" icon="pi pi-plus" styleClass="min-h-[44px]" routerLink="new" />
+            <p-button [attr.tabindex]="-1" label="Nueva orden" icon="pi pi-plus" styleClass="min-h-[44px]" routerLink="new" />
         </div>
 
         <app-state-view [loading]="!suppliers.hasValue()" [error]="suppliers.error()" (retry)="suppliers.reload()">
@@ -46,6 +46,7 @@ import { PurchaseOrderSummary, PurchaseOrdersApi } from './purchase-orders-api';
                         <td>
                             <div class="flex justify-end">
                                 <p-button
+                                    [attr.tabindex]="-1"
                                     [icon]="order.status === 'DRAFT' ? 'pi pi-pencil' : 'pi pi-eye'"
                                     [text]="true"
                                     [rounded]="true"

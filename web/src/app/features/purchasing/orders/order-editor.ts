@@ -68,7 +68,7 @@ function selectable(all: { id: number; name: string; isActive: boolean }[], sele
                                 <p-tag [value]="statuses[order.status].label" [severity]="statuses[order.status].severity" />
                             }
                         </div>
-                        <p-button label="Órdenes" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/purchasing/orders" />
+                        <p-button [attr.tabindex]="-1" label="Órdenes" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/purchasing/orders" />
                     </div>
 
                     @if (editable()) {
@@ -92,7 +92,7 @@ function selectable(all: { id: number; name: string; isActive: boolean }[], sele
                                     />
                                     <app-field-error [control]="form.controls.supplierId" />
                                     @if (isSupplierInactive()) {
-                                        <small class="block mt-1 text-red-500">El proveedor está inactivo: no se podrá pedir la orden.</small>
+                                        <small class="block mt-1 text-red-700 dark:text-red-400">El proveedor está inactivo: no se podrá pedir la orden.</small>
                                     }
                                 </div>
                                 <div>
@@ -131,7 +131,7 @@ function selectable(all: { id: number; name: string; isActive: boolean }[], sele
                                         />
                                         <app-field-error [control]="row.controls.ingredientId" />
                                         @if (isInactive(row.controls.ingredientId.value)) {
-                                            <small class="block mt-1 text-red-500" role="alert">El ingrediente está inactivo: quítelo para guardar.</small>
+                                            <small class="block mt-1 text-red-700 dark:text-red-400" role="alert">El ingrediente está inactivo: quítelo para guardar.</small>
                                         }
                                     </div>
                                     <div>

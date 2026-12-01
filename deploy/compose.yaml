@@ -78,7 +78,7 @@ services:
       Cors__AllowedOrigins: ${CORS_ALLOWED_ORIGINS:-}
       OpenApi__Enabled: ${OPENAPI_ENABLED:-false}
       Auth__RateLimit__PermitLimit: ${AUTH_RATE_LIMIT:-20}
-      Auth__PasswordResetUrl: ${PASSWORD_RESET_URL:?Definir PASSWORD_RESET_URL en deploy/.env}
+      Auth__PasswordResetUrl: ${PASSWORD_RESET_URL:-https://${DOMAIN}/auth/reset-password}
       Email__Host: ${EMAIL_HOST:?Definir EMAIL_HOST en deploy/.env}
       Email__Port: ${EMAIL_PORT:-587}
       Email__From: ${EMAIL_FROM:?Definir EMAIL_FROM en deploy/.env}
@@ -112,8 +112,12 @@ services:
     networks: [backend, edge]
     logging: *logging
 
+  # HTTPS, aplicación web y proxy hacia la API.
   caddy:
-    image: docker.io/library/caddy:2
+    build:
+      context: ..
+      target: web
+    image: buena-onda-web:${APP_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       api:

@@ -46,7 +46,7 @@ function asText(values: Record<string, unknown>, name: string): string {
                             <h1 id="eventTitle" class="text-2xl! m-0!">{{ view.title }}</h1>
                             <small class="block mt-1 text-muted-color break-all">{{ view.event.eventType }} · evento #{{ view.event.id }}</small>
                         </div>
-                        <p-button label="Auditoría" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/audit" />
+                        <p-button [attr.tabindex]="-1" label="Auditoría" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/audit" />
                     </div>
 
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 m-0">
@@ -78,10 +78,18 @@ function asText(values: Record<string, unknown>, name: string): string {
 
                     <div class="flex flex-wrap gap-3 mt-6">
                         @if (view.event.operationId; as operationId) {
-                            <p-button label="Eventos de esta operación" icon="pi pi-filter" [outlined]="true" styleClass="min-h-[44px]" routerLink="/audit" [queryParams]="{ operationId }" />
+                            <p-button [attr.tabindex]="-1" label="Eventos de esta operación" icon="pi pi-filter" [outlined]="true" styleClass="min-h-[44px]" routerLink="/audit" [queryParams]="{ operationId }" />
                         }
                         @if (view.event.entityId !== null) {
-                            <p-button label="Eventos de esta entidad" icon="pi pi-filter" [outlined]="true" styleClass="min-h-[44px]" routerLink="/audit" [queryParams]="{ entityType: view.event.entityType, entityId: view.event.entityId }" />
+                            <p-button
+                                [attr.tabindex]="-1"
+                                label="Eventos de esta entidad"
+                                icon="pi pi-filter"
+                                [outlined]="true"
+                                styleClass="min-h-[44px]"
+                                routerLink="/audit"
+                                [queryParams]="{ entityType: view.event.entityType, entityId: view.event.entityId }"
+                            />
                         }
                     </div>
                 </section>

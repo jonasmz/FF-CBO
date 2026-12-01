@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, sign
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CheckboxModule } from '@openng/optimus-ui/checkbox';
-import { DialogModule } from '@openng/optimus-ui/dialog';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
 import { ApiError } from '@/app/core/api/api-error';
@@ -17,6 +16,7 @@ import { QuantityInput } from '@/app/shared/quantity-input/quantity-input';
 import { Sale } from '../sales-api';
 import { handleSaveFailure } from './dialog-failure';
 import { SaleStore } from './sale-store';
+import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
 
 /** Un motivo en blanco cuenta como vacío. */
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {
@@ -35,7 +35,7 @@ function lineForm(maxUnit: number) {
 /** Solicitud de un reintegro, con el importe unitario máximo propuesto (RU-06-06). Se crea cada vez que se abre. */
 @Component({
     selector: 'app-refund-dialog',
-    imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, DialogModule, MessageModule, TextareaModule, FieldError, MoneyInput, QuantityInput],
+    imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, ...APP_DIALOG, MessageModule, TextareaModule, FieldError, MoneyInput, QuantityInput],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<p-dialog header="Solicitar reintegro" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(32rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
@@ -61,7 +61,7 @@ function lineForm(maxUnit: number) {
                     </div>
                     <div class="flex items-center gap-2 min-h-[44px]" [formGroup]="line.form">
                         <p-checkbox [inputId]="'refundRestock' + index" formControlName="restock" [binary]="true" />
-                        <label [for]="'refundRestock' + index">Reponer stock</label>
+                        <label [for]="'refundRestock' + index" class="flex flex-1 self-stretch items-center cursor-pointer">Reponer stock</label>
                     </div>
                 </fieldset>
             } @empty {
