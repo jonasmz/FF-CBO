@@ -59,11 +59,13 @@ FX-09-02 se verificó con Docker en `localhost`, desde una copia limpia, con el 
 
 ### Etapa 3: recorrido final
 
-- [ ] Recorrido completo desde la interfaz, con ambos roles.
-- [ ] `docs/frontend/revision-cierre.md` con resultados y límites conocidos.
-- [ ] README y roadmap actualizados.
+- [x] Recorrido completo desde la interfaz, con ambos roles.
+- [x] `docs/frontend/revision-cierre.md` con resultados y límites conocidos.
+- [x] README y roadmap actualizados.
 
 **Hecho cuando (FX-09-03):** `maestros`. Solo con la interfaz: cargar ingredientes y receta, comprar y recibir, abrir caja, vender, cobrar, anular, reintegrar y cerrar sin diferencia, con el stock esperado.
+
+Resultado de la etapa: FX-09-03 pasa. Los pasos, las comprobaciones y los límites conocidos están en la [revisión de cierre](../revision-cierre.md).
 
 ## Criterios de aceptación
 

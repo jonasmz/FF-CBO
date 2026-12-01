@@ -1,8 +1,8 @@
-# Buena Onda API
+# Buena Onda
 
-API REST para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
+API REST y aplicación web para la operación de un único restaurante: ventas, caja, inventario con recetas, compras, usuarios y auditoría. .NET 10 con arquitectura hexagonal y PostgreSQL 17.
 
-El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md). La interfaz web (Angular) se planifica en [docs/frontend](docs/frontend/guia.md).
+El diseño está en la [guía de desarrollo](docs/guia-desarrollo.md) y el avance en el [roadmap](docs/roadmap.md). La interfaz web (Angular) está en [`web/`](web/README.md); su diseño y avance, en [docs/frontend](docs/frontend/guia.md), y los límites conocidos, en su [revisión de cierre](docs/frontend/revision-cierre.md).
 
 ## Requisitos previos
 
@@ -100,6 +100,17 @@ Para probar la recuperación: ejecutar `POST /api/v1/auth/forgot-password`, abri
 Para dar de alta un usuario: con la sesión del administrador, ejecutar `POST /api/v1/users` con `email` y `role` (`ADMIN` o `CASHIER`). El usuario recibe en Mailpit el enlace para definir su contraseña, que se define como en la recuperación.
 
 `/scalar` y el documento OpenAPI (`/openapi/v1.json`) se publican en desarrollo. En otros entornos requieren `OpenApi:Enabled=true`.
+
+### 8. Aplicación web
+
+Con la API en marcha, en `web/` (requisitos en su [README](web/README.md)):
+
+```sh
+pnpm install --frozen-lockfile
+pnpm start
+```
+
+Queda en <http://localhost:4200>.
 
 ## Probar
 
