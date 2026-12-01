@@ -24,6 +24,7 @@ import { AdjustmentDialog } from './adjustment-dialog';
 import { CancelDialog } from './cancel-dialog';
 import { DiscountDialog } from './discount-dialog';
 import { LineDialog } from './line-dialog';
+import { netTotal } from './net-total';
 import { PaymentDialog } from './payment-dialog';
 import { ProductSelector } from './product-selector';
 import { RefundDialog } from './refund-dialog';
@@ -106,9 +107,10 @@ type Tab = 'products' | 'account';
 
                     <div class="card sticky bottom-0 z-10 mt-4 mb-0! py-3! flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t-2 border-primary shadow-lg">
                         <dl class="m-0 flex flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-1" aria-live="polite">
+                            @let totals = netTotal(sale);
                             <div class="flex items-baseline gap-2">
-                                <dt class="text-xl">Total</dt>
-                                <dd class="m-0 text-2xl font-semibold whitespace-nowrap">{{ sale.totalAmount | money }}</dd>
+                                <dt class="text-xl">{{ totals ? 'Total neto' : 'Total' }}</dt>
+                                <dd class="m-0 text-2xl font-semibold whitespace-nowrap">{{ (totals ? totals.net : sale.totalAmount) | money }}</dd>
                             </div>
                             <div class="flex items-baseline gap-2">
                                 <dt class="text-muted-color">Cobrado</dt>
@@ -178,6 +180,8 @@ export class SaleScreen {
     protected readonly store = inject(SaleStore);
 
     protected readonly statuses = SALE_STATUSES;
+
+    protected readonly netTotal = netTotal;
 
     protected readonly tab = signal<Tab>('products');
 
@@ -286,10 +290,13 @@ export class SaleScreen {
         const money = (value: number) => formatMoney(value, this.settings.currency());
         const balance = sale.balanceAmount > 0 ? `Queda un saldo pendiente de ${money(sale.balanceAmount)}, que se podrá cobrar después.` : 'No queda saldo pendiente.';
 
+        const totals = netTotal(sale);
+        const amount = totals ? `${money(totals.net)} (total ${money(sale.totalAmount)} menos ${money(totals.adjusted)} en anulaciones y cortesías)` : money(sale.totalAmount);
+
         this.confirming.set(true);
         const accepted = await this.confirm.ask({
             header: 'Completar venta',
-            message: `Se completará ${this.title()} (venta #${sale.id}) por ${money(sale.totalAmount)}. ${balance} Una venta completada no se edita ni se cancela. ¿Completarla?`,
+            message: `Se completará ${this.title()} (venta #${sale.id}) por ${amount}. ${balance} Una venta completada no se edita ni se cancela. ¿Completarla?`,
             acceptLabel: 'Completar'
         });
         this.confirming.set(false);
@@ -300,7 +307,12 @@ export class SaleScreen {
         }
 
         this.store.complete().subscribe({
-            next: (completed) => this.notifier.success('Venta completada', `Total: ${money(completed.totalAmount)}. Saldo: ${money(completed.balanceAmount)}.`),
+            next: (completed) => {
+                const totals = netTotal(completed);
+                const total = totals ? `Total neto: ${money(totals.net)}` : `Total: ${money(completed.totalAmount)}`;
+
+                this.notifier.success('Venta completada', `${total}. Saldo: ${money(completed.balanceAmount)}.`);
+            },
             error: (error: ApiError) => {
                 if (error.code === 'cash.session_required') {
                     void this.offerCash();
