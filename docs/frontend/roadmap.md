@@ -117,9 +117,7 @@ Los [supuestos](guia.md#8-supuestos-a-validar) SF-01 a SF-12 están confirmados.
 
 Se corrigen al terminar el MVP, cada uno en una rama `fix/descripcion`.
 
-| Defecto | Detalle |
-|---|---|
-| Advertencia `NG0318` en la consola de desarrollo | `[style.bottom]` recibe `false`. La emite Optimus UI 2.0.0 (`tooltip` o `scroller`); aparece también en pantallas anteriores a F08 |
+Ninguno.
 
 ## Fuera de este plan
 
