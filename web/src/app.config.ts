@@ -11,6 +11,7 @@ import { authInterceptor } from '@/app/core/auth/auth.interceptor';
 import { AuthService } from '@/app/core/auth/auth.service';
 import { optimusEs } from '@/app/core/i18n/optimus-es';
 import { keepNumberOnEnter } from '@/app/core/library/number-input-enter';
+import { fixToastPositionStyle } from '@/app/core/library/toast-style';
 import { appRoutes } from './app.routes';
 
 registerLocaleData(localeEsAr);
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
         provideAppInitializer(() => inject(AuthService).restore()),
         provideZonelessChangeDetection(),
         provideAppInitializer(() => keepNumberOnEnter(inject(DOCUMENT))),
+        provideAppInitializer(fixToastPositionStyle),
         { provide: LOCALE_ID, useValue: 'es-AR' },
         provideOptimus({ theme: { preset: Aura, options: { darkModeSelector: '.app-dark' } }, translation: optimusEs, pt: accessibleNames }),
         MessageService,

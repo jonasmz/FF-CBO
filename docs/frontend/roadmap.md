@@ -120,7 +120,6 @@ Se corrigen al terminar el MVP, cada uno en una rama `fix/descripcion`.
 | Defecto | Detalle |
 |---|---|
 | Error de consola al tocar dos veces una confirmación | `ObjectUnsubscribedError: object unsubscribed`. El `p-confirmdialog` de Optimus UI 2.0.0 da de baja `acceptEvent` al cerrarse, y el segundo toque, con el diálogo aún en pantalla, intenta emitirlo. Visto en la confirmación del cobro (F05); la operación no se duplica. Puede afectar a cualquier confirmación |
-| Advertencia `NG0318` en la consola de desarrollo | `[style.bottom]` recibe `false`. La emite Optimus UI 2.0.0 (`tooltip` o `scroller`); aparece también en pantallas anteriores a F08 |
 
 ## Fuera de este plan
 
