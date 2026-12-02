@@ -14,6 +14,8 @@ import { TablesApi } from '@/app/features/catalog/tables/tables-api';
 import { startOfDayIn } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
+import { FilterReset } from '@/app/shared/saved-filters/filter-reset';
+import { FILTER_VIEWS, clearedFilters, keepFilters } from '@/app/shared/saved-filters/saved-filters';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
 import { hasDebt, SALE_STATUSES } from '../sale-status';
@@ -37,10 +39,13 @@ const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 /** Ventas de todos los estados, con filtros en la URL y acceso al detalle. */
 @Component({
     selector: 'app-sales-list',
-    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TagModule, DateTimePipe, MoneyPipe, PagedTable, StateView],
+    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TagModule, DateTimePipe, MoneyPipe, PagedTable, StateView, FilterReset],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
-        <h1 class="text-2xl!">Ventas</h1>
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <h1 class="text-2xl! m-0!">Ventas</h1>
+            <app-filter-reset [active]="hasFilters()" (reset)="resetFilters()" />
+        </div>
 
         <app-state-view [loading]="!lookups.hasValue()" [error]="lookups.error()" (retry)="lookups.reload()">
             <form [formGroup]="filters" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-4" role="search" (submit)="$event.preventDefault()">
@@ -158,6 +163,8 @@ export class SalesList {
         return (request: PageRequest) => this.api.list(request, filter);
     });
 
+    protected readonly hasFilters = computed(() => Object.values(this.filter()).some((value) => value !== null));
+
     protected readonly filters = new FormGroup({
         status: new FormControl<StatusFilter | null>(null),
         table: new FormControl<number | null>(null),
@@ -168,6 +175,8 @@ export class SalesList {
 
     constructor() {
         const { status, table, employee, from, to } = this.filters.controls;
+
+        keepFilters('sales');
 
         // También al volver atrás en el navegador o al elegir de nuevo la sección en el menú.
         this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -209,6 +218,10 @@ export class SalesList {
 
     protected attendant(sale: SaleSummary): string {
         return sale.employeeId === null || !this.lookups.hasValue() ? '—' : employeeName(this.lookups.value().employees, sale.employeeId);
+    }
+
+    protected resetFilters(): void {
+        this.router.navigate([], { relativeTo: this.route, queryParams: clearedFilters(FILTER_VIEWS.sales), replaceUrl: true });
     }
 
     private applyFilters(): void {

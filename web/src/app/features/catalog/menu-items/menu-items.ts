@@ -11,6 +11,8 @@ import { PageRequest } from '@/app/core/api/page';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
+import { FilterReset } from '@/app/shared/saved-filters/filter-reset';
+import { FILTER_VIEWS, clearedFilters, keepFilters } from '@/app/shared/saved-filters/saved-filters';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { CategoriesApi, Category } from '../categories/categories-api';
 import { StateChange } from '@/app/shared/state-change/state-change';
@@ -19,13 +21,16 @@ import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
 
 @Component({
     selector: 'app-menu-items',
-    imports: [RouterLink, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, PagedTable, StateView, MoneyPipe, MenuItemDialog],
+    imports: [RouterLink, ReactiveFormsModule, ButtonModule, InputTextModule, SelectModule, TagModule, PagedTable, StateView, MoneyPipe, MenuItemDialog, FilterReset],
     providers: [StateChange],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
                 <h1 class="text-2xl! m-0!">Productos</h1>
-                <p-button label="Nuevo producto" icon="pi pi-plus" [disabled]="!categories.hasValue()" (onClick)="open(null)" />
+                <div class="flex flex-wrap gap-2">
+                    <app-filter-reset [active]="hasFilters()" (reset)="resetFilters()" />
+                    <p-button label="Nuevo producto" icon="pi pi-plus" [disabled]="!categories.hasValue()" (onClick)="open(null)" />
+                </div>
             </div>
 
             <app-state-view [loading]="!categories.hasValue()" [error]="categories.error()" (retry)="categories.reload()">
@@ -136,6 +141,8 @@ export class MenuItems {
         return (request: PageRequest) => this.menuItems.list(request, filter);
     });
 
+    protected readonly hasFilters = computed(() => Object.values(this.filter()).some((value) => value !== null && value !== ''));
+
     protected readonly filters = new FormGroup({
         search: new FormControl('', { nonNullable: true }),
         categoryId: new FormControl<number | null>(null),
@@ -147,6 +154,8 @@ export class MenuItems {
 
     constructor() {
         const { search, categoryId, isOffered } = this.filters.controls;
+
+        keepFilters('menuItems');
 
         // También al volver atrás en el navegador o al elegir de nuevo la sección en el menú.
         this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -214,6 +223,10 @@ export class MenuItems {
     private reload(): void {
         this.categories.reload();
         this.table().reload();
+    }
+
+    protected resetFilters(): void {
+        this.router.navigate([], { relativeTo: this.route, queryParams: clearedFilters(FILTER_VIEWS.menuItems), replaceUrl: true });
     }
 
     private applyFilters(): void {
