@@ -99,6 +99,8 @@ export interface SaleFilter {
     status: SaleStatus | null;
     tableId: number | null;
     employeeId: number | null;
+    /** `true`: solo completadas con saldo pendiente. */
+    withDebt: boolean | null;
     from: string | null;
     to: string | null;
 }

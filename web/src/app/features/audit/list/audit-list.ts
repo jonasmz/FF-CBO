@@ -11,6 +11,8 @@ import { UsersApi } from '@/app/features/identity/users/users-api';
 import { startOfDayIn } from '@/app/shared/format/format';
 import { DateTimePipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
+import { FilterReset } from '@/app/shared/saved-filters/filter-reset';
+import { FILTER_VIEWS, clearedFilters, keepFilters } from '@/app/shared/saved-filters/saved-filters';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { AuditApi, AuditEvent, AuditEventFilter } from '../audit-api';
 import { ENTITY_TYPES, EVENT_TYPES, actorName, entityName, labelOf } from '../audit-labels';
@@ -36,10 +38,13 @@ function options(labels: Record<string, string>, selected: string | null) {
 /** Eventos del más reciente al más antiguo, con filtros en la URL (RU-08-01). */
 @Component({
     selector: 'app-audit-list',
-    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DateTimePipe, PagedTable, StateView],
+    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DateTimePipe, PagedTable, StateView, FilterReset],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
-        <h1 class="text-2xl!">Auditoría</h1>
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <h1 class="text-2xl! m-0!">Auditoría</h1>
+            <app-filter-reset [active]="hasFilters()" (reset)="resetFilters()" />
+        </div>
 
         <app-state-view [loading]="!users.hasValue()" [error]="users.error()" (retry)="users.reload()">
             <form [formGroup]="filters" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-4" role="search" (submit)="$event.preventDefault()">
@@ -155,6 +160,8 @@ export class AuditList {
         return (request: PageRequest) => this.api.list(request, filter);
     });
 
+    protected readonly hasFilters = computed(() => Object.values(this.filter()).some((value) => value !== null));
+
     protected readonly filters = new FormGroup({
         userId: new FormControl<number | null>(null),
         eventType: new FormControl<string | null>(null),
@@ -167,6 +174,8 @@ export class AuditList {
 
     constructor() {
         const { userId, eventType, entityType, entityId, operationId, from, to } = this.filters.controls;
+
+        keepFilters('audit');
 
         // También al volver atrás en el navegador o al elegir de nuevo la sección en el menú.
         this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -208,6 +217,10 @@ export class AuditList {
 
     protected actor(event: AuditEvent): string {
         return actorName(this.users.hasValue() ? this.users.value() : [], event);
+    }
+
+    protected resetFilters(): void {
+        this.router.navigate([], { relativeTo: this.route, queryParams: clearedFilters(FILTER_VIEWS.audit), replaceUrl: true });
     }
 
     private applyFilters(): void {

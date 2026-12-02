@@ -13,6 +13,12 @@ public sealed record SaleFilter
 
     public long? EmployeeId { get; init; }
 
+    /// <summary>
+    /// Solo completadas con saldo pendiente: total menos ajustes confirmados y cobros mayor que cero.
+    /// Con <see cref="Status"/> distinto de completada no devuelve nada.
+    /// </summary>
+    public bool WithDebt { get; init; }
+
     /// <summary>Abiertas desde este instante, incluido.</summary>
     public DateTimeOffset? From { get; init; }
 

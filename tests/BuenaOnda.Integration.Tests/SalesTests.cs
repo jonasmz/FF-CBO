@@ -91,6 +91,21 @@ public class SalesTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOndaAp
             -2m,
             (await GetAsync($"/api/v1/ingredients/{breadId}")).GetProperty("stockQuantity").GetDecimal());
 
+        // Una venta completada sin cobrar queda con deuda; la cobrada por completo y la cancelada, no.
+        var debtId = await CreateAsync("/api/v1/sales", new { saleType = "DIRECT" });
+        await ReadAsync(await PostAsync($"/api/v1/sales/{debtId}/items", new { menuItemId = burgerId, quantity = 1m }));
+        await ReadAsync(await admin.PostAsync($"/api/v1/sales/{debtId}/complete", null, cancellationToken));
+        var withDebt = await GetAsync("/api/v1/sales?withDebt=true");
+        Assert.Equal(
+            [debtId],
+            withDebt.GetProperty("items").EnumerateArray().Select(sale => sale.GetProperty("id").GetInt64()));
+        Assert.Equal(10m, withDebt.GetProperty("items")[0].GetProperty("balanceAmount").GetDecimal());
+        Assert.Empty((await GetAsync("/api/v1/sales?withDebt=true&status=OPEN")).GetProperty("items").EnumerateArray());
+
+        // Cobrar la deuda la saca del filtro.
+        await ReadAsync(await PostAsync($"/api/v1/sales/{debtId}/payments", new { paymentMethodId = cardId, amount = 10m }));
+        Assert.Empty((await GetAsync("/api/v1/sales?withDebt=true")).GetProperty("items").EnumerateArray());
+
         // Solo el cobro en efectivo suma al esperado: apertura más 10.
         var closed = await ReadAsync(
             await PostAsync($"/api/v1/cash-sessions/{sessionId}/close", new { countedAmount = 1010m }));
