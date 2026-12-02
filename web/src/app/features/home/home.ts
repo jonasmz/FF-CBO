@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { MessageModule } from '@openng/optimus-ui/message';
 import { TagModule } from '@openng/optimus-ui/tag';
-import { exhaustMap, filter, fromEvent, map, timer } from 'rxjs';
+import { filter, fromEvent, map } from 'rxjs';
 import { SessionStore } from '@/app/core/auth/session-store';
 import { CashState } from '@/app/core/cash/cash-state';
 import { CashApi } from '@/app/features/cash/cash-api';
@@ -14,9 +13,6 @@ import { SalesApi } from '@/app/features/sales/sales-api';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { sumAmounts } from '@/app/shared/money/money';
 import { StateView } from '@/app/shared/state-view/state-view';
-import { HealthApi } from './health-api';
-
-const CHECK_EVERY_MS = 10_000;
 
 /** Solo interesa el total del listado, no sus elementos. */
 const COUNT_ONLY = { page: 1, pageSize: 1 };
@@ -27,24 +23,11 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
  */
 @Component({
     selector: 'app-home',
-    imports: [RouterLink, ButtonModule, MessageModule, TagModule, DateTimePipe, MoneyPipe, StateView],
+    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="max-w-5xl">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <h1 class="text-2xl! m-0!">Inicio</h1>
-            <div role="status">
-                @switch (available()) {
-                    @case (true) {
-                        <p-message severity="success" icon="pi pi-check-circle">API disponible</p-message>
-                    }
-                    @case (false) {
-                        <p-message severity="error" icon="pi pi-times-circle">API no disponible</p-message>
-                    }
-                    @default {
-                        <p-message severity="secondary" icon="pi pi-spinner pi-spin">Comprobando la API…</p-message>
-                    }
-                }
-            </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -143,15 +126,12 @@ const COUNT_ONLY = { page: 1, pageSize: 1 };
     </div>`
 })
 export class Home {
-    private readonly health = inject(HealthApi);
     private readonly salesApi = inject(SalesApi);
     private readonly cashApi = inject(CashApi);
     private readonly adjustmentsApi = inject(AdjustmentsApi);
     private readonly refundsApi = inject(RefundsApi);
     private readonly user = inject(SessionStore).user;
     protected readonly cash = inject(CashState);
-
-    protected readonly available = toSignal(timer(0, CHECK_EVERY_MS).pipe(exhaustMap(() => this.health.isReady())));
 
     protected readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
 
