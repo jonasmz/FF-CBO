@@ -41,6 +41,7 @@ En PC la venta muestra productos y cuenta en dos columnas; en tablet vertical, e
 | RU-05-13 | Una venta completada o cancelada se muestra sin edición; la completada con saldo admite cobros |
 | RU-05-14 | Un empleado que la lista no devuelve (inactivo para CASHIER) se muestra como "Empleado #id" |
 | RU-05-15 | El empleado y las observaciones de la venta, y la cantidad y observaciones de una línea, se editan con la versión leída (RU-G-06) |
+| RU-05-16 | El listado marca "Con deuda" las ventas completadas con saldo mayor que cero y ofrece "Con deuda" entre los estados para listar solo esas (`withDebt`) |
 
 ## Diseño
 

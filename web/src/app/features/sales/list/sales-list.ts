@@ -16,17 +16,20 @@ import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
-import { SALE_STATUSES } from '../sale-status';
+import { hasDebt, SALE_STATUSES } from '../sale-status';
 import { SaleStatus, SaleSummary, SalesApi } from '../sales-api';
 
 /** Los filtros como viven en la URL; las fechas son `yyyy-MM-dd`, ambas inclusive. */
 interface ListFilter {
-    status: SaleStatus | null;
+    status: StatusFilter | null;
     table: number | null;
     employee: number | null;
     from: string | null;
     to: string | null;
 }
+
+/** Los estados y, aparte, las completadas con saldo pendiente. */
+type StatusFilter = SaleStatus | 'DEBT';
 
 /** Solo años de cuatro cifras desde 2000: los anteriores aparecen mientras se escribe el año. */
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
@@ -85,7 +88,12 @@ const DATE = /^2\d{3}-\d{2}-\d{2}$/;
                             }
                         </td>
                         <td>
-                            <p-tag [value]="status(sale).label" [severity]="status(sale).severity" />
+                            <div class="flex flex-wrap gap-1">
+                                <p-tag [value]="status(sale).label" [severity]="status(sale).severity" />
+                                @if (hasDebt(sale)) {
+                                    <p-tag value="Con deuda" severity="danger" />
+                                }
+                            </div>
                         </td>
                         <td class="hidden! lg:table-cell!">{{ attendant(sale) }}</td>
                         <td>{{ sale.openedAt | dateTime }}</td>
@@ -112,7 +120,7 @@ export class SalesList {
 
     protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all() }) });
 
-    protected readonly statusOptions = Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label }));
+    protected readonly statusOptions = [...Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label })), { value: 'DEBT', label: 'Con deuda' }];
 
     /** Incluidas las inactivas, que pueden tener ventas anteriores. */
     protected readonly tableOptions = computed(() => (this.lookups.hasValue() ? this.lookups.value().tables.map((table) => ({ value: table.id, label: `Mesa ${table.tableNumber}` })) : []));
@@ -139,7 +147,8 @@ export class SalesList {
         const { status, table, employee, from, to } = this.filter();
         const timeZone = this.settings.timeZone();
         const filter = {
-            status,
+            status: status === 'DEBT' ? null : status,
+            withDebt: status === 'DEBT' ? true : null,
             tableId: table,
             employeeId: employee,
             from: from && startOfDayIn(timeZone, from),
@@ -150,7 +159,7 @@ export class SalesList {
     });
 
     protected readonly filters = new FormGroup({
-        status: new FormControl<SaleStatus | null>(null),
+        status: new FormControl<StatusFilter | null>(null),
         table: new FormControl<number | null>(null),
         employee: new FormControl<number | null>(null),
         from: new FormControl('', { nonNullable: true }),
@@ -192,6 +201,8 @@ export class SalesList {
         return table ? `Mesa ${table.tableNumber}` : 'Venta de mesa';
     }
 
+    protected readonly hasDebt = hasDebt;
+
     protected status(sale: SaleSummary) {
         return SALE_STATUSES[sale.status];
     }
@@ -227,7 +238,7 @@ function readFilter(params: ParamMap): ListFilter {
     };
 
     return {
-        status: status && Object.hasOwn(SALE_STATUSES, status) ? (status as SaleStatus) : null,
+        status: status === 'DEBT' || (status && Object.hasOwn(SALE_STATUSES, status)) ? (status as StatusFilter) : null,
         table: id('table'),
         employee: id('employee'),
         from: date('from'),

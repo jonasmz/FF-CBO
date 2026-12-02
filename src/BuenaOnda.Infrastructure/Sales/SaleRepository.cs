@@ -114,7 +114,7 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
     }
 
     // Solo se agregan las condiciones pedidas, para que PostgreSQL pueda usar los índices.
-    private static IQueryable<Sale> Apply(SaleFilter filter, IQueryable<Sale> query)
+    private IQueryable<Sale> Apply(SaleFilter filter, IQueryable<Sale> query)
     {
         if (filter.Status is { } status)
         {
@@ -129,6 +129,24 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
         if (filter.EmployeeId is { } employeeId)
         {
             query = query.Where(sale => sale.EmployeeId == employeeId);
+        }
+
+        if (filter.WithDebt)
+        {
+            // El saldo no se guarda: es el total menos ajustes confirmados y cobros (Sale.BalanceAmount).
+            // EF no suma importes convertidos a Money, así que las ventas se eligen con SQL.
+            var withDebt = dbContext.Database.SqlQuery<long>(
+                $"""
+                SELECT s.id AS "Value"
+                FROM sales s
+                WHERE s.status = 'COMPLETED'
+                  AND s.total_amount
+                      - COALESCE((SELECT SUM(a.amount) FROM sale_adjustments a
+                                  WHERE a.sale_id = s.id AND a.status = 'CONFIRMED'), 0)
+                      - COALESCE((SELECT SUM(p.amount) FROM sale_payments p WHERE p.sale_id = s.id), 0) > 0
+                """);
+
+            query = query.Where(sale => withDebt.Contains(sale.Id));
         }
 
         // La base solo admite instantes en UTC.
