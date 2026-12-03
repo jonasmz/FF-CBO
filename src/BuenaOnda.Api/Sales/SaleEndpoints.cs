@@ -25,7 +25,7 @@ internal static class SaleEndpoints
             .WithDescription(
                 "ADMIN o CASHIER. De la abierta más recientemente a la más antigua, con sus totales, lo cobrado "
                 + "y el saldo. Filtros opcionales y combinables: status (OPEN, COMPLETED o CANCELLED), tableId, "
-                + "employeeId, withDebt (true: solo completadas con saldo pendiente), y from (incluido) y to "
+                + "employeeId, withDebt (true: solo completadas con saldo pendiente), withCourtesy (true: solo con alguna cortesía confirmada), y from (incluido) y to "
                 + "(excluido) sobre la apertura, en ISO 8601; sin zona se toman como UTC. Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
@@ -181,6 +181,7 @@ internal static class SaleEndpoints
         long? tableId,
         long? employeeId,
         bool? withDebt,
+        bool? withCourtesy,
         DateTimeOffset? from,
         DateTimeOffset? to,
         int? page,
@@ -206,6 +207,7 @@ internal static class SaleEndpoints
             TableId = tableId,
             EmployeeId = employeeId,
             WithDebt = withDebt == true,
+            WithCourtesy = withCourtesy == true,
             From = from,
             To = to,
         };

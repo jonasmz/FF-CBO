@@ -58,7 +58,7 @@ type AdjustmentRow = RequestRow<Adjustment>;
                 </td>
                 <td>
                     <div class="flex flex-wrap justify-end gap-2">
-                        @if (isAdmin() && row.request.status === 'PENDING') {
+                        @if (row.request.status === 'PENDING') {
                             <p-button label="Confirmar" icon="pi pi-check" styleClass="min-h-[44px]" [loading]="busy() === row.request.id" [disabled]="busy() !== null" (onClick)="confirmRequest(row)" />
                         }
                         @if (cancellable(row)) {
@@ -86,7 +86,6 @@ export class AdjustmentInbox {
     /** La solicitud que se está confirmando o cancelando (RU-G-04). */
     protected readonly busy = signal<number | null>(null);
 
-    protected readonly isAdmin = computed(() => this.session.user()?.role === 'ADMIN');
 
     protected readonly source = computed(() => {
         const status = this.status();

@@ -19,7 +19,7 @@ No incluye notas de crédito fiscales ni saldo a favor del cliente.
 | ID | Regla |
 |---|---|
 | RN-09-01 | Estados: `PENDING` → `CONFIRMED` o `CANCELLED`; los finales no cambian |
-| RN-09-02 | ADMIN y CASHIER solicitan; solo ADMIN confirma |
+| RN-09-02 | ADMIN y CASHIER solicitan y confirman, sin aprobación previa; toda confirmación queda auditada con quién la hizo |
 | RN-09-03 | Cancelar una solicitud: ADMIN, o quien la creó |
 | RN-09-04 | El motivo es obligatorio |
 | RN-09-05 | Los límites se validan al confirmar, no solo al solicitar |
@@ -129,11 +129,11 @@ El efectivo y el resultado de ventas no tienen por qué coincidir: una venta pue
 |---|---|
 | `GET /api/v1/adjustments` (filtros `status` y `saleId`) | ADMIN, CASHIER |
 | `POST /api/v1/sales/{saleId}/adjustments` | ADMIN, CASHIER |
-| `POST /api/v1/adjustments/{id}/confirm` | ADMIN |
+| `POST /api/v1/adjustments/{id}/confirm` | ADMIN, CASHIER |
 | `POST /api/v1/adjustments/{id}/cancel` | ADMIN o creador |
 | `GET /api/v1/refunds` (filtros `status` y `saleId`), `GET /api/v1/refunds/{id}` | ADMIN, CASHIER |
 | `POST /api/v1/sales/{saleId}/refunds` | ADMIN, CASHIER |
-| `POST /api/v1/refunds/{id}/confirm` (incluye devoluciones) | ADMIN |
+| `POST /api/v1/refunds/{id}/confirm` (incluye devoluciones) | ADMIN, CASHIER |
 | `POST /api/v1/refunds/{id}/cancel` | ADMIN o creador |
 | `GET /api/v1/cash-sessions/{id}/summary` | ADMIN |
 

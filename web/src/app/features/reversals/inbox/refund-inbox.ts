@@ -59,7 +59,7 @@ type RefundRow = RequestRow<Refund>;
                     </td>
                     <td>
                         <div class="flex flex-wrap justify-end gap-2">
-                            @if (isAdmin() && row.request.status === 'PENDING') {
+                            @if (row.request.status === 'PENDING') {
                                 <p-button label="Confirmar" icon="pi pi-check" styleClass="min-h-[44px]" [loading]="busy() === row.request.id" [disabled]="busy() !== null" (onClick)="open(row)" />
                             }
                             @if (cancellable(row)) {
@@ -94,7 +94,6 @@ export class RefundInbox {
 
     protected readonly confirming = signal<{ row: RefundRow; methods: PaymentMethod[] } | null>(null);
 
-    protected readonly isAdmin = computed(() => this.session.user()?.role === 'ADMIN');
 
     protected readonly source = computed(() => {
         const status = this.status();

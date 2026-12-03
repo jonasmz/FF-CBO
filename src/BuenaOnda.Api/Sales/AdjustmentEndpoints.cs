@@ -29,11 +29,10 @@ internal static class AdjustmentEndpoints
             .WithName("ConfirmAdjustment")
             .WithSummary("Confirma una anulación o cortesía")
             .WithDescription(
-                "Solo ADMIN, sin cuerpo. Solo en PENDING (409). Recalcula el importe y comprueba de nuevo la "
+                "ADMIN o CASHIER, sin aprobación previa; queda auditado, sin cuerpo. Solo en PENDING (409). Recalcula el importe y comprueba de nuevo la "
                 + "cantidad de la línea y el saldo (422). En una venta OPEN, el asiento y el stock se resuelven "
                 + "al completarla. En una COMPLETED exige la caja abierta (409), crea el asiento negativo y, en "
                 + "una anulación con restock, devuelve stock según lo que consumió la línea. Devuelve el ajuste.")
-            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)

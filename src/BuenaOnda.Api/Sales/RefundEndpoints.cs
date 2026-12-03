@@ -36,12 +36,11 @@ internal static class RefundEndpoints
             .WithName("ConfirmRefund")
             .WithSummary("Confirma un reintegro y registra sus devoluciones")
             .WithDescription(
-                "Solo ADMIN. Solo en PENDING y con la caja abierta (409). Comprueba de nuevo las cantidades, los "
+                "ADMIN o CASHIER, sin aprobación previa; queda auditado. Solo en PENDING y con la caja abierta (409). Comprueba de nuevo las cantidades, los "
                 + "importes unitarios y lo cobrado sin devolver. Las devoluciones, por cualquier medio activo, "
                 + "deben sumar el total, y las de efectivo no pueden superar el que hay en la caja (422). Crea el "
                 + "asiento REFUND negativo y, en las líneas con restock, devuelve stock según lo que consumió la "
                 + "línea. Devuelve el reintegro.")
-            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

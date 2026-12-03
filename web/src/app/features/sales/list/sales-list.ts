@@ -31,7 +31,7 @@ interface ListFilter {
 }
 
 /** Los estados y, aparte, las completadas con saldo pendiente. */
-type StatusFilter = SaleStatus | 'DEBT';
+type StatusFilter = SaleStatus | 'DEBT' | 'COURTESY';
 
 /** Solo años de cuatro cifras desde 2000: los anteriores aparecen mientras se escribe el año. */
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
@@ -125,7 +125,7 @@ export class SalesList {
 
     protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all() }) });
 
-    protected readonly statusOptions = [...Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label })), { value: 'DEBT', label: 'Con deuda' }];
+    protected readonly statusOptions = [...Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label })), { value: 'DEBT', label: 'Con deuda' }, { value: 'COURTESY', label: 'Cortesías' }];
 
     /** Incluidas las inactivas, que pueden tener ventas anteriores. */
     protected readonly tableOptions = computed(() => (this.lookups.hasValue() ? this.lookups.value().tables.map((table) => ({ value: table.id, label: `Mesa ${table.tableNumber}` })) : []));
@@ -152,8 +152,9 @@ export class SalesList {
         const { status, table, employee, from, to } = this.filter();
         const timeZone = this.settings.timeZone();
         const filter = {
-            status: status === 'DEBT' ? null : status,
+            status: status === 'DEBT' || status === 'COURTESY' ? null : status,
             withDebt: status === 'DEBT' ? true : null,
+            withCourtesy: status === 'COURTESY' ? true : null,
             tableId: table,
             employeeId: employee,
             from: from && startOfDayIn(timeZone, from),
@@ -251,7 +252,7 @@ function readFilter(params: ParamMap): ListFilter {
     };
 
     return {
-        status: status === 'DEBT' || (status && Object.hasOwn(SALE_STATUSES, status)) ? (status as StatusFilter) : null,
+        status: status === 'DEBT' || status === 'COURTESY' || (status && Object.hasOwn(SALE_STATUSES, status)) ? (status as StatusFilter) : null,
         table: id('table'),
         employee: id('employee'),
         from: date('from'),
