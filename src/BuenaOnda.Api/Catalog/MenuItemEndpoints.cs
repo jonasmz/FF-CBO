@@ -2,6 +2,7 @@ using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Domain.Catalog;
 using BuenaOnda.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -60,6 +61,27 @@ internal static class MenuItemEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        menuItems.MapPut("/{id:long}/image", SetImageAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .DisableAntiforgery()
+            .WithName("SetMenuItemImage")
+            .WithSummary("Carga la imagen ilustrativa de un producto")
+            .WithDescription(
+                "Solo ADMIN. Cuerpo multipart/form-data con el campo file: JPEG, PNG o WebP de hasta 2 MB; el "
+                + "tipo se reconoce por el contenido. Reemplaza la imagen anterior. La muestra el catálogo "
+                + "público en imageUrl.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        menuItems.MapDelete("/{id:long}/image", RemoveImageAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .WithName("RemoveMenuItemImage")
+            .WithSummary("Quita la imagen de un producto")
+            .WithDescription("Solo ADMIN. Repetirlo no produce cambios.")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         menuItems.MapPut("/{id:long}/availability", SetAvailabilityAsync)
             .RequireAuthorization(AuthorizationPolicies.AdminOnly)
@@ -150,6 +172,31 @@ internal static class MenuItemEndpoints
         SetMenuItemAvailability setAvailability,
         CancellationToken cancellationToken) =>
         ToResponse(await setAvailability.ExecuteAsync(id, request.IsAvailable!.Value, cancellationToken));
+
+    private static async Task<Results<Ok<MenuItemResponse>, ProblemHttpResult>> SetImageAsync(
+        long id,
+        IFormFile? file,
+        MenuItemImages images,
+        CancellationToken cancellationToken)
+    {
+        // Más de 2 MB no se lee: se descarta por el tamaño declarado.
+        if (file is null or { Length: 0 } or { Length: > MenuItemImages.MaxBytes })
+        {
+            return CatalogErrors.InvalidMenuItemImage.ToProblem();
+        }
+
+        await using var stream = file.OpenReadStream();
+        using var buffer = new MemoryStream((int)file.Length);
+        await stream.CopyToAsync(buffer, cancellationToken);
+
+        return ToResponse(await images.SetAsync(id, buffer.ToArray(), cancellationToken));
+    }
+
+    private static async Task<Results<Ok<MenuItemResponse>, ProblemHttpResult>> RemoveImageAsync(
+        long id,
+        MenuItemImages images,
+        CancellationToken cancellationToken) =>
+        ToResponse(await images.RemoveAsync(id, cancellationToken));
 
     private static Results<Ok<MenuItemResponse>, ProblemHttpResult> ToResponse(Result<MenuItemListing> result) =>
         result.IsSuccess

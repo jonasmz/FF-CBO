@@ -25,6 +25,15 @@ internal static class PublicMenuEndpoints
             .WithSummary("Lista las categorías activas")
             .WithDescription("Sin autenticación. Solo categorías activas, ordenadas por nombre.");
 
+        group.MapGet("/menu-items/{id:long}/image", GetImageAsync)
+            .WithName("GetPublicMenuItemImage")
+            .WithSummary("Imagen ilustrativa de un producto")
+            .WithDescription(
+                "Sin autenticación. La URL incluye la versión (v): la respuesta se puede guardar en caché por "
+                + "un año.")
+            .Produces(StatusCodes.Status200OK, contentType: "image/jpeg")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapGet("/menu-items", ListItemsAsync)
             .WithName("ListPublicMenuItems")
             .WithSummary("Lista los productos que se ofrecen")
@@ -35,12 +44,31 @@ internal static class PublicMenuEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> GetImageAsync(
+        long id,
+        PublicMenuQueries queries,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var image = await queries.FindImageAsync(id, cancellationToken);
+
+        if (image is null)
+        {
+            return BuenaOnda.Domain.Catalog.CatalogErrors.MenuItemImageNotFound.ToProblem();
+        }
+
+        context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+        return TypedResults.File(image.Content, image.ContentType);
+    }
+
     private static async Task<Ok<IReadOnlyList<PublicCategory>>> ListCategoriesAsync(
         PublicMenuQueries queries,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await queries.ListCategoriesAsync(cancellationToken));
 
-    private static async Task<Results<Ok<Page<PublicMenuItem>>, ProblemHttpResult>> ListItemsAsync(
+    private static async Task<Results<Ok<Page<PublicMenuItemResponse>>, ProblemHttpResult>> ListItemsAsync(
         long? categoryId,
         string? search,
         int? page,
@@ -55,7 +83,10 @@ internal static class PublicMenuEndpoints
             return request.Error.ToProblem();
         }
 
-        return TypedResults.Ok(await queries.ListItemsAsync(
-            categoryId, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), request.Value, cancellationToken));
+        var items = await queries.ListItemsAsync(
+            categoryId, string.IsNullOrWhiteSpace(search) ? null : search.Trim(), request.Value, cancellationToken);
+
+        return TypedResults.Ok(new Page<PublicMenuItemResponse>(
+            [.. items.Items.Select(PublicMenuItemResponse.From)], items.Total));
     }
 }

@@ -56,6 +56,7 @@ public sealed record MenuItemResponse(
     decimal Price,
     bool IsAvailable,
     bool IsOffered,
+    string? ImageUrl,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string Version)
@@ -69,6 +70,7 @@ public sealed record MenuItemResponse(
         item.Price,
         item.IsAvailable,
         item.IsOffered,
+        Public.MenuItemImageUrl.For(item.Id, item.ImageUpdatedAt),
         item.CreatedAt,
         item.UpdatedAt,
         item.Version);

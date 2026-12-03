@@ -503,6 +503,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<DateTimeOffset?>("ImageUpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("image_updated_at");
+
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("boolean")
                         .HasDefaultValue(true)
@@ -1810,6 +1814,29 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Infrastructure.Catalog.MenuItemImageRecord", b =>
+                {
+                    b.Property<long>("MenuItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("menu_item_id");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("content");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.HasKey("MenuItemId")
+                        .HasName("menu_item_images_pkey");
+
+                    b.ToTable("menu_item_images", (string)null);
+                });
+
             modelBuilder.Entity("BuenaOnda.Infrastructure.Identity.AppRole", b =>
                 {
                     b.Property<long>("Id")
@@ -2385,6 +2412,16 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_audit_events_user");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Infrastructure.Catalog.MenuItemImageRecord", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Catalog.MenuItem", null)
+                        .WithOne()
+                        .HasForeignKey("BuenaOnda.Infrastructure.Catalog.MenuItemImageRecord", "MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_menu_item_images_menu_items_menu_item_id");
                 });
 
             modelBuilder.Entity("BuenaOnda.Infrastructure.Identity.AppUser", b =>

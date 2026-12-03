@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<LinkUserEmployee>();
         services.AddScoped<CategoryQueries>();
         services.AddScoped<PublicMenuQueries>();
+        services.AddScoped<MenuItemImages>();
         services.AddScoped<CreateCategory>();
         services.AddScoped<UpdateCategory>();
         services.AddScoped<MenuItemQueries>();
