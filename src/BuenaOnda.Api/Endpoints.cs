@@ -5,6 +5,7 @@ using BuenaOnda.Api.Catalog;
 using BuenaOnda.Api.Health;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Api.Inventory;
+using BuenaOnda.Api.Public;
 using BuenaOnda.Api.Purchasing;
 using BuenaOnda.Api.Reports;
 using BuenaOnda.Api.Sales;
@@ -25,6 +26,7 @@ internal static class Endpoints
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
         api.MapAuthEndpoints();
+        api.MapPublicMenuEndpoints();
         api.MapUserEndpoints();
         api.MapAuditEndpoints();
         api.MapSettingsEndpoints();
