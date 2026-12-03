@@ -200,6 +200,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 | **Solicitar** anulaciones, cortesías y reintegros | Sí | Sí |
 | **Confirmar** anulaciones, cortesías y reintegros | Sí | No |
 | Consultar auditoría | Sí | No |
+| Reportes de ventas y exportación a Excel | Sí | No |
 
 ## 7. Método de trabajo
 

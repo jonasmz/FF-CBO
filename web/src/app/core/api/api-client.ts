@@ -17,6 +17,11 @@ export class ApiClient {
         return this.http.get<T>(BASE_URL + path, { params: toParams(query), context });
     }
 
+    /** Descarga un archivo; el nombre propuesto por el servidor queda en `Content-Disposition`. */
+    getBlob(path: string, query: Query = {}): Observable<Blob> {
+        return this.http.get(BASE_URL + path, { params: toParams(query), responseType: 'blob' });
+    }
+
     post<T>(path: string, body: unknown = null, context?: HttpContext): Observable<T> {
         return this.http.post<T>(BASE_URL + path, body, { context });
     }
