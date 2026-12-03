@@ -4,7 +4,9 @@ import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-me
 import { correctedQuantities } from '@/app/features/reversals/corrected-quantities';
 import { formatQuantity } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
+import { sumAmounts } from '@/app/shared/money/money';
 import { Sale, SaleDiscount, SaleItem } from '../sales-api';
+import { netTotal } from './net-total';
 import { SaleStore } from './sale-store';
 
 /** Líneas, descuentos y cobros de la venta, con los importes de la API (RU-G-02). */
@@ -83,6 +85,22 @@ import { SaleStore } from './sale-store';
                     </dd>
                 </div>
             }
+            @if (totals(); as totals) {
+                <div class="flex justify-between gap-4 pt-2 border-t border-surface">
+                    <dt>Total</dt>
+                    <dd class="m-0 whitespace-nowrap">{{ sale().totalAmount | money }}</dd>
+                </div>
+                @for (correction of totals.corrections; track correction.label) {
+                    <div class="flex justify-between gap-4">
+                        <dt>{{ correction.label }}</dt>
+                        <dd class="m-0 whitespace-nowrap">−{{ correction.amount | money }}</dd>
+                    </div>
+                }
+                <div class="flex justify-between gap-4 text-lg font-semibold">
+                    <dt>Total neto</dt>
+                    <dd class="m-0 whitespace-nowrap">{{ totals.net | money }}</dd>
+                </div>
+            }
         </dl>
 
         @if (editable()) {
@@ -152,6 +170,27 @@ export class SaleAccount {
         );
 
         return { lines, notes };
+    });
+
+    /** El total neto y lo que restan las anulaciones y las cortesías confirmadas (RU-06-12). */
+    protected readonly totals = computed(() => {
+        const totals = netTotal(this.sale());
+
+        if (!totals) {
+            return null;
+        }
+
+        const confirmed = this.store.adjustments().filter((adjustment) => adjustment.status === 'CONFIRMED');
+        const corrections = (
+            [
+                ['Anulaciones', 'PRODUCT_VOID'],
+                ['Cortesías', 'COURTESY']
+            ] as const
+        )
+            .map(([label, type]) => ({ label, amount: sumAmounts(confirmed.filter((adjustment) => adjustment.adjustmentType === type).map((adjustment) => adjustment.amount)) }))
+            .filter((correction) => correction.amount > 0);
+
+        return { net: totals.net, corrections };
     });
 
     protected methodName(id: number): string {

@@ -18,6 +18,7 @@ Operar la caja del día y permitir a ADMIN revisar el arqueo.
 | RU-04-05 | El cierre pide solo lo contado; tras cerrar muestra esperado, contado y diferencia (SF-09) |
 | RU-04-06 | El resumen con totales por medio de pago, movimientos, efectivo y resultado de ventas es solo para ADMIN, con la caja abierta o cerrada |
 | RU-04-07 | Efectivo y resultado de ventas se presentan separados: no tienen por qué coincidir |
+| RU-04-08 | El detalle abre con el resumen de la sesión: ventas, anulaciones, cortesías y reintegros dan el resultado de ventas; los cobros netos de cada medio suman el total cobrado; la diferencia entre ambos se muestra aparte y no es un error de caja (ventas con saldo, cobradas en otra caja o aún abiertas) |
 
 ## Diseño
 

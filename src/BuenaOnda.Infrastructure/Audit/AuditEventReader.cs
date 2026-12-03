@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
@@ -62,6 +63,25 @@ internal sealed class AuditEventReader(BuenaOndaDbContext dbContext) : IAuditEve
             query = query.Where(audit => audit.OperationId == operationId);
         }
 
+        if (filter.ReferencesType is { } referencesType && filter.ReferencesId is { } referencesId)
+        {
+            Expression<Func<AuditEvent, bool>>? references = null;
+
+            foreach (var field in AuditReferences.FieldsFor(referencesType))
+            {
+                var json = $"{{\"{field}\":{referencesId}}}";
+                Expression<Func<AuditEvent, bool>> one = audit =>
+                    (audit.NewValues != null && EF.Functions.JsonContains(audit.NewValues, json))
+                    || (audit.OldValues != null && EF.Functions.JsonContains(audit.OldValues, json))
+                    || EF.Functions.JsonContains(audit.Metadata, json);
+
+                references = references is null ? one : Or(references, one);
+            }
+
+            // Sin campos conocidos para ese tipo, nada puede referirlo.
+            query = references is null ? query.Where(_ => false) : query.Where(references);
+        }
+
         // La base solo admite instantes en UTC.
         if (filter.From?.ToUniversalTime() is { } from)
         {
@@ -74,6 +94,21 @@ internal sealed class AuditEventReader(BuenaOndaDbContext dbContext) : IAuditEve
         }
 
         return query;
+    }
+
+    private static Expression<Func<AuditEvent, bool>> Or(
+        Expression<Func<AuditEvent, bool>> left,
+        Expression<Func<AuditEvent, bool>> right)
+    {
+        var audit = left.Parameters[0];
+        var body = Expression.OrElse(left.Body, new ParameterReplacer(right.Parameters[0], audit).Visit(right.Body));
+
+        return Expression.Lambda<Func<AuditEvent, bool>>(body, audit);
+    }
+
+    private sealed class ParameterReplacer(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : base.VisitParameter(node);
     }
 
     private static AuditEventRecord ToRecord(AuditEvent audit) => new(

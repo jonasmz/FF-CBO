@@ -38,11 +38,10 @@ internal static class CashSessionEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         sessions.MapGet("/{id:long}/summary", GetSummaryAsync)
-            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .WithName("GetCashSessionSummary")
             .WithSummary("Consulta el arqueo completo de una sesión")
             .WithDescription(
-                "Solo ADMIN. Sesión abierta o cerrada: cobros y devoluciones por medio de pago, movimientos "
+                "ADMIN: cualquier sesión. CASHIER: solo la abierta (403 si está cerrada). Cobros y devoluciones por medio de pago, movimientos "
                 + "manuales, efectivo esperado y resultado de ventas (ventas, anulaciones, cortesías y "
                 + "reintegros).")
             .ProducesProblem(StatusCodes.Status403Forbidden)

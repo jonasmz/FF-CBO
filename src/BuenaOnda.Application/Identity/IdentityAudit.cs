@@ -21,6 +21,7 @@ public static class IdentityAudit
     public const string PasswordChanged = "identity.password_changed";
     public const string PasswordChangeFailed = "identity.password_change_failed";
     public const string PasswordReset = "identity.password_reset";
+    public const string PasswordSetByAdmin = "identity.password_set_by_admin";
     public const string UserCreated = "identity.user_created";
     public const string UserUpdated = "identity.user_updated";
     public const string UserActivated = "identity.user_activated";

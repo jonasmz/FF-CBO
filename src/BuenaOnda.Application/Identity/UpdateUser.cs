@@ -6,7 +6,8 @@ using BuenaOnda.Domain.Identity;
 namespace BuenaOnda.Application.Identity;
 
 /// <summary>
-/// Cambia el correo o el rol de un usuario. Un cambio de rol cierra sus sesiones.
+/// Cambia el correo, el rol o la contraseña de un usuario. Un cambio de rol o de contraseña cierra sus
+/// sesiones.
 /// </summary>
 public sealed class UpdateUser(
     IUserAdministration users,
@@ -20,6 +21,7 @@ public sealed class UpdateUser(
         string email,
         Role role,
         string version,
+        string? password = null,
         CancellationToken cancellationToken = default) =>
         unitOfWork.ExecuteAsync<UserAccount>(
             async token =>
@@ -51,7 +53,19 @@ public sealed class UpdateUser(
                     return updated;
                 }
 
-                if (role != current.Role)
+                if (password is not null)
+                {
+                    var set = await users.SetPasswordAsync(id, password, token);
+
+                    if (set.IsFailure)
+                    {
+                        return set.Error;
+                    }
+
+                    audit.Write(IdentityAudit.OnUser(IdentityAudit.PasswordSetByAdmin, id));
+                }
+
+                if (role != current.Role || password is not null)
                 {
                     await refreshTokens.RevokeAllAsync(id, timeProvider.GetUtcNow(), token);
                 }

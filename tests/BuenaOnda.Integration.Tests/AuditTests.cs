@@ -49,4 +49,37 @@ public class AuditTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOndaAp
                 cancellationToken);
         }
     }
+
+    [Fact]
+    public async Task Events_can_be_found_by_the_entity_they_reference()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const long saleId = 987654321;
+
+        await using (var operation = factory.Services.CreateAsyncScope())
+        {
+            var services = operation.ServiceProvider;
+
+            await services.GetRequiredService<IUnitOfWork>().ExecuteAsync(
+                async Task<Result> (token) =>
+                {
+                    services.GetRequiredService<IAuditWriter>().Write(new AuditEntry("tests.references_sale", "discount", 1)
+                    {
+                        NewValues = new Dictionary<string, object?> { ["saleId"] = saleId },
+                    });
+                    await services.GetRequiredService<BuenaOndaDbContext>().SaveChangesAsync(token);
+                    return Result.Success();
+                },
+                cancellationToken);
+        }
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var found = await scope.ServiceProvider.GetRequiredService<AuditQueries>().ListAsync(
+            new AuditEventFilter { ReferencesType = "sale", ReferencesId = saleId },
+            PageRequest.Create(null, null).Value,
+            cancellationToken);
+
+        var audit = Assert.Single(found.Value.Items);
+        Assert.Equal([new AuditReference("sale", saleId)], AuditReferences.Of(audit));
+    }
 }

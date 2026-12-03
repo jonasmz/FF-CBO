@@ -79,6 +79,7 @@ Dependencias permitidas: `features` usa `core` y `shared`; `shared` usa `core`; 
 | RU-G-14 | Importes con 2 decimales y la moneda configurada; cantidades vendidas hasta 3; stock, recetas y costos hasta 4 |
 | RU-G-15 | Diseño para PC (1280 px o más) y tablet (768 a 1199 px). En teléfono se usa sin desbordes, sin optimizar |
 | RU-G-16 | En salón, venta y caja los controles táctiles miden al menos 44 px |
+| RU-G-17 | Las pantallas con filtros (ventas, productos, auditoría y reversas) los recuerdan por usuario en este navegador durante 8 horas desde el último cambio, y los recuperan al entrar sin filtros en la dirección. "Restablecer filtros" los deja como al principio y olvida los guardados |
 
 ## 5. Consumo de la API
 

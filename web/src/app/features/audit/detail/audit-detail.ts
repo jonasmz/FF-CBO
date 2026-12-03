@@ -2,12 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { forkJoin, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Page } from '@/app/core/api/page';
 import { UsersApi } from '@/app/features/identity/users/users-api';
 import { DateTimePipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
-import { AuditApi } from '../audit-api';
+import { AuditApi, AuditEvent } from '../audit-api';
 import { EVENT_TYPES, actorName, entityName, labelOf } from '../audit-labels';
+
+const REFERENCING_LIMIT = 20;
 
 interface Comparison {
     name: string;
@@ -94,6 +97,42 @@ function asText(values: Record<string, unknown>, name: string): string {
                     </div>
                 </section>
 
+                <section class="card" aria-labelledby="relatedTitle">
+                    <h2 id="relatedTitle" class="text-xl!">Relacionado</h2>
+
+                    <h3 class="text-base! mt-0">Este evento refiere a</h3>
+                    @if (view.related.length) {
+                        <ul class="m-0 pl-5">
+                            @for (item of view.related; track item.key) {
+                                <li class="mb-1">
+                                    <a routerLink="/audit" [queryParams]="{ entityType: item.entityType, entityId: item.entityId }">{{ item.name }}</a>
+                                </li>
+                            }
+                        </ul>
+                    } @else {
+                        <p class="m-0 text-muted-color">No refiere a otras entidades.</p>
+                    }
+
+                    @if (view.event.entityId !== null) {
+                        <h3 class="text-base! mt-6">Eventos que refieren a {{ view.entity }}</h3>
+                        @if (view.referencing.length) {
+                            <ul class="m-0 pl-5">
+                                @for (item of view.referencing; track item.id) {
+                                    <li class="mb-1">
+                                        <a [routerLink]="['/audit', item.id]">{{ item.title }}</a>
+                                        <small class="text-muted-color"> · {{ item.occurredAt | dateTime }} · {{ item.entity }}</small>
+                                    </li>
+                                }
+                            </ul>
+                            @if (view.moreReferencing) {
+                                <small class="text-muted-color">Se muestran los {{ view.referencing.length }} más recientes.</small>
+                            }
+                        } @else {
+                            <p class="m-0 text-muted-color">Ningún evento refiere a esta entidad.</p>
+                        }
+                    }
+                </section>
+
                 <section class="card" aria-labelledby="valuesTitle">
                     <h2 id="valuesTitle" class="text-xl!">Valores</h2>
 
@@ -157,7 +196,15 @@ export class AuditDetail {
 
     protected readonly resource = rxResource({
         params: () => this.id(),
-        stream: ({ params }) => forkJoin({ event: this.api.get(params), users: this.usersApi.all() })
+        stream: ({ params }) =>
+            forkJoin({ event: this.api.get(params), users: this.usersApi.all() }).pipe(
+                switchMap((loaded) => {
+                    const { entityType, entityId } = loaded.event;
+                    const referencing$: Observable<Page<AuditEvent> | null> = entityId === null ? of(null) : this.api.referencing(entityType, entityId, { page: 1, pageSize: REFERENCING_LIMIT });
+
+                    return referencing$.pipe(map((referencing) => ({ ...loaded, referencing })));
+                })
+            )
     });
 
     protected readonly view = computed(() => {
@@ -165,7 +212,7 @@ export class AuditDetail {
             return null;
         }
 
-        const { event, users } = this.resource.value();
+        const { event, users, referencing } = this.resource.value();
         const before = entries(event.oldValues);
         const after = entries(event.newValues);
         const metadata = entries(event.metadata);
@@ -183,6 +230,10 @@ export class AuditDetail {
             actor: actorName(users, event),
             entity: entityName(event),
             values,
+            related: event.related.map((item) => ({ ...item, key: `${item.entityType}:${item.entityId}`, name: entityName({ ...event, ...item }) })),
+            // Un evento no se lista como referencia de sí mismo.
+            referencing: (referencing?.items ?? []).filter((item) => item.id !== event.id).map((item) => ({ id: item.id, title: labelOf(EVENT_TYPES, item.eventType), occurredAt: item.occurredAt, entity: entityName(item) })),
+            moreReferencing: (referencing?.total ?? 0) > REFERENCING_LIMIT,
             metadata: Object.keys(metadata).map((name) => ({ name, value: asText(metadata, name) }))
         };
     });

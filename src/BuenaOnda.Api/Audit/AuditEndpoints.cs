@@ -22,7 +22,7 @@ internal static class AuditEndpoints
             .WithSummary("Consulta los eventos de auditoría")
             .WithDescription(
                 "Solo ADMIN. Del más reciente al más antiguo. Filtros opcionales y combinables: userId "
-                + "(autor), entityType y entityId (este requiere el primero), eventType, operationId, from "
+                + "(autor), entityType y entityId (este requiere el primero), eventType, operationId, referencesType y referencesId (eventos que refieren a esa entidad, juntos), from "
                 + "(incluido) y to (excluido), en ISO 8601; sin zona se toman como UTC. Paginado: page desde "
                 + "1; pageSize 20 por defecto y 100 como máximo.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
@@ -40,6 +40,8 @@ internal static class AuditEndpoints
         long? entityId,
         string? eventType,
         Guid? operationId,
+        string? referencesType,
+        long? referencesId,
         DateTimeOffset? from,
         DateTimeOffset? to,
         int? page,
@@ -62,6 +64,8 @@ internal static class AuditEndpoints
             EntityId = entityId,
             EventType = string.IsNullOrWhiteSpace(eventType) ? null : eventType,
             OperationId = operationId,
+            ReferencesType = string.IsNullOrWhiteSpace(referencesType) ? null : referencesType,
+            ReferencesId = referencesId,
             From = from,
             To = to,
         };

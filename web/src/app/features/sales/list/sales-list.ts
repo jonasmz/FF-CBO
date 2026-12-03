@@ -14,19 +14,24 @@ import { TablesApi } from '@/app/features/catalog/tables/tables-api';
 import { startOfDayIn } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { PagedTable } from '@/app/shared/paged-table/paged-table';
+import { FilterReset } from '@/app/shared/saved-filters/filter-reset';
+import { FILTER_VIEWS, clearedFilters, keepFilters } from '@/app/shared/saved-filters/saved-filters';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
-import { SALE_STATUSES } from '../sale-status';
+import { hasDebt, SALE_STATUSES } from '../sale-status';
 import { SaleStatus, SaleSummary, SalesApi } from '../sales-api';
 
 /** Los filtros como viven en la URL; las fechas son `yyyy-MM-dd`, ambas inclusive. */
 interface ListFilter {
-    status: SaleStatus | null;
+    status: StatusFilter | null;
     table: number | null;
     employee: number | null;
     from: string | null;
     to: string | null;
 }
+
+/** Los estados y, aparte, las completadas con saldo pendiente. */
+type StatusFilter = SaleStatus | 'DEBT';
 
 /** Solo años de cuatro cifras desde 2000: los anteriores aparecen mientras se escribe el año. */
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
@@ -34,10 +39,13 @@ const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 /** Ventas de todos los estados, con filtros en la URL y acceso al detalle. */
 @Component({
     selector: 'app-sales-list',
-    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TagModule, DateTimePipe, MoneyPipe, PagedTable, StateView],
+    imports: [ReactiveFormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TagModule, DateTimePipe, MoneyPipe, PagedTable, StateView, FilterReset],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
-        <h1 class="text-2xl!">Ventas</h1>
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <h1 class="text-2xl! m-0!">Ventas</h1>
+            <app-filter-reset [active]="hasFilters()" (reset)="resetFilters()" />
+        </div>
 
         <app-state-view [loading]="!lookups.hasValue()" [error]="lookups.error()" (retry)="lookups.reload()">
             <form [formGroup]="filters" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-4" role="search" (submit)="$event.preventDefault()">
@@ -85,7 +93,12 @@ const DATE = /^2\d{3}-\d{2}-\d{2}$/;
                             }
                         </td>
                         <td>
-                            <p-tag [value]="status(sale).label" [severity]="status(sale).severity" />
+                            <div class="flex flex-wrap gap-1">
+                                <p-tag [value]="status(sale).label" [severity]="status(sale).severity" />
+                                @if (hasDebt(sale)) {
+                                    <p-tag value="Con deuda" severity="danger" />
+                                }
+                            </div>
                         </td>
                         <td class="hidden! lg:table-cell!">{{ attendant(sale) }}</td>
                         <td>{{ sale.openedAt | dateTime }}</td>
@@ -112,7 +125,7 @@ export class SalesList {
 
     protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all() }) });
 
-    protected readonly statusOptions = Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label }));
+    protected readonly statusOptions = [...Object.entries(SALE_STATUSES).map(([value, { label }]) => ({ value, label })), { value: 'DEBT', label: 'Con deuda' }];
 
     /** Incluidas las inactivas, que pueden tener ventas anteriores. */
     protected readonly tableOptions = computed(() => (this.lookups.hasValue() ? this.lookups.value().tables.map((table) => ({ value: table.id, label: `Mesa ${table.tableNumber}` })) : []));
@@ -139,7 +152,8 @@ export class SalesList {
         const { status, table, employee, from, to } = this.filter();
         const timeZone = this.settings.timeZone();
         const filter = {
-            status,
+            status: status === 'DEBT' ? null : status,
+            withDebt: status === 'DEBT' ? true : null,
             tableId: table,
             employeeId: employee,
             from: from && startOfDayIn(timeZone, from),
@@ -149,8 +163,10 @@ export class SalesList {
         return (request: PageRequest) => this.api.list(request, filter);
     });
 
+    protected readonly hasFilters = computed(() => Object.values(this.filter()).some((value) => value !== null));
+
     protected readonly filters = new FormGroup({
-        status: new FormControl<SaleStatus | null>(null),
+        status: new FormControl<StatusFilter | null>(null),
         table: new FormControl<number | null>(null),
         employee: new FormControl<number | null>(null),
         from: new FormControl('', { nonNullable: true }),
@@ -159,6 +175,8 @@ export class SalesList {
 
     constructor() {
         const { status, table, employee, from, to } = this.filters.controls;
+
+        keepFilters('sales');
 
         // También al volver atrás en el navegador o al elegir de nuevo la sección en el menú.
         this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -192,12 +210,18 @@ export class SalesList {
         return table ? `Mesa ${table.tableNumber}` : 'Venta de mesa';
     }
 
+    protected readonly hasDebt = hasDebt;
+
     protected status(sale: SaleSummary) {
         return SALE_STATUSES[sale.status];
     }
 
     protected attendant(sale: SaleSummary): string {
         return sale.employeeId === null || !this.lookups.hasValue() ? '—' : employeeName(this.lookups.value().employees, sale.employeeId);
+    }
+
+    protected resetFilters(): void {
+        this.router.navigate([], { relativeTo: this.route, queryParams: clearedFilters(FILTER_VIEWS.sales), replaceUrl: true });
     }
 
     private applyFilters(): void {
@@ -227,7 +251,7 @@ function readFilter(params: ParamMap): ListFilter {
     };
 
     return {
-        status: status && Object.hasOwn(SALE_STATUSES, status) ? (status as SaleStatus) : null,
+        status: status === 'DEBT' || (status && Object.hasOwn(SALE_STATUSES, status)) ? (status as StatusFilter) : null,
         table: id('table'),
         employee: id('employee'),
         from: date('from'),

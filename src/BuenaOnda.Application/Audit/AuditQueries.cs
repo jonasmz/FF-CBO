@@ -19,6 +19,11 @@ public sealed class AuditQueries(IAuditEventReader events)
             return AuditErrors.EntityTypeRequired;
         }
 
+        if (filter.ReferencesType is null != filter.ReferencesId is null)
+        {
+            return AuditErrors.ReferenceIncomplete;
+        }
+
         if (filter.From >= filter.To)
         {
             return AuditErrors.InvalidDateRange;

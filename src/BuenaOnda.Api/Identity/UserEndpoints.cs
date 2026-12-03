@@ -35,7 +35,7 @@ internal static class UserEndpoints
         users.MapPost("/", CreateAsync)
             .WithName("CreateUser")
             .WithSummary("Da de alta un usuario")
-            .WithDescription("Solo ADMIN. El usuario recibe por correo el enlace para definir su contraseña.")
+            .WithDescription("Solo ADMIN. Con password la cuenta queda lista para iniciar sesión; sin ella, el usuario recibe por correo el enlace para definirla. Con employee se crea y vincula también su empleado, todo o nada.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -44,7 +44,7 @@ internal static class UserEndpoints
             .WithSummary("Cambia el correo o el rol")
             .WithDescription(
                 "Solo ADMIN. Requiere la versión leída: si el usuario cambió desde entonces responde 409. Un "
-                + "cambio de rol cierra sus sesiones. El último ADMIN activo no puede dejar de serlo.")
+                + "password informado reemplaza al actual. Un cambio de rol o de contraseña cierra sus sesiones. El último ADMIN activo no puede dejar de serlo.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -106,7 +106,9 @@ internal static class UserEndpoints
         CreateUser createUser,
         CancellationToken cancellationToken)
     {
-        var result = await createUser.ExecuteAsync(request.Email, request.Role!.Value, cancellationToken);
+        var result = await createUser.ExecuteAsync(request.Email, request.Role!.Value, request.Password,
+            request.Employee is { } e ? new NewEmployeeData(e.EmployeeCode, e.FirstName, e.LastName, e.Phone) : null,
+            cancellationToken);
 
         return result.IsSuccess
             ? TypedResults.CreatedAtRoute(
@@ -120,7 +122,7 @@ internal static class UserEndpoints
         UpdateUser updateUser,
         CancellationToken cancellationToken) =>
         ToResponse(await updateUser.ExecuteAsync(
-            new UserId(id), request.Email, request.Role!.Value, request.Version, cancellationToken));
+            new UserId(id), request.Email, request.Role!.Value, request.Version, request.Password, cancellationToken));
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> LinkEmployeeAsync(
         long id,

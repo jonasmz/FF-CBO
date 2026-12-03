@@ -2,6 +2,7 @@ using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Application.Identity;
 using BuenaOnda.Domain.Administration;
 using BuenaOnda.Domain.Catalog;
 using BuenaOnda.Domain.Common;
@@ -10,13 +11,15 @@ using BuenaOnda.Domain.Sales;
 namespace BuenaOnda.Application.Sales;
 
 /// <summary>
-/// Abre una venta de mesa o directa, a nombre del usuario de la solicitud.
+/// Abre una venta de mesa o directa, a nombre del usuario de la solicitud. Si no se indica empleado, queda el
+/// vinculado con ese usuario, si tiene y está activo.
 /// </summary>
 public sealed class OpenSale(
     ISaleRepository sales,
     IDiningTableRepository tables,
     IEmployeeRepository employees,
     ICurrentUser currentUser,
+    IUserAdministration users,
     TimeProvider timeProvider,
     IAuditWriter audit,
     IUnitOfWork unitOfWork)
@@ -45,6 +48,13 @@ public sealed class OpenSale(
                     }
                 }
 
+                var assignDefault = employeeId is null;
+
+                if (assignDefault)
+                {
+                    employeeId = (await users.FindAsync(userId, token))?.EmployeeId;
+                }
+
                 if (employeeId is { } requestedEmployee)
                 {
                     // Bloqueado: no puede desactivarse mientras se le asigna la venta.
@@ -53,6 +63,12 @@ public sealed class OpenSale(
                     if (employee is null)
                     {
                         return AdministrationErrors.EmployeeNotFound;
+                    }
+
+                    // El empleado del usuario no frena la venta si ya está inactivo.
+                    if (assignDefault && !employee.IsActive)
+                    {
+                        employee = null;
                     }
                 }
 

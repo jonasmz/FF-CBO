@@ -94,6 +94,7 @@ internal sealed class UserAdministrationService(
     public async Task<Result<UserAccount>> CreateAsync(
         string email,
         Role role,
+        string? password = null,
         CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow();
@@ -105,16 +106,47 @@ internal sealed class UserAdministrationService(
             UpdatedAt = now,
         };
 
-        var created = await userManager.CreateAsync(user);
+        var created = password is null
+            ? await userManager.CreateAsync(user)
+            : await userManager.CreateAsync(user, password);
 
         if (!created.Succeeded)
         {
-            return EmailRejection(created, "crear el usuario");
+            return created.Errors.Any(error => error.Code.StartsWith("Password", StringComparison.Ordinal))
+                ? IdentityErrors.WeakPassword
+                : EmailRejection(created, "crear el usuario");
         }
 
         (await userManager.AddToRoleAsync(user, role.ToCode())).EnsureSucceeded("asignar el rol");
 
         return ToAccount(user, role.ToCode());
+    }
+
+    public async Task<Result> SetPasswordAsync(
+        UserId id,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await GetAsync(id);
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await userManager.ResetPasswordAsync(user, token, password);
+
+        if (!result.Succeeded)
+        {
+            if (result.Errors.All(error => error.Code.StartsWith("Password", StringComparison.Ordinal)))
+            {
+                return IdentityErrors.WeakPassword;
+            }
+
+            result.EnsureSucceeded("definir la contraseña");
+        }
+
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        user.UpdatedAt = timeProvider.GetUtcNow();
+        (await userManager.UpdateAsync(user)).EnsureSucceeded("definir la contraseña");
+
+        return Result.Success();
     }
 
     public async Task<Result<UserAccount>> UpdateAsync(

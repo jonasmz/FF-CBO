@@ -29,6 +29,7 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 | RU-06-09 | Si la venta está completada y no hay caja abierta, se avisa antes de confirmar |
 | RU-06-10 | Una línea con ajustes, en cualquier estado, no ofrece quitarse |
 | RU-06-11 | La bandeja muestra venta, mesa, producto, cantidad, importe, motivo y fecha; ADMIN ve además el correo de quien solicitó |
+| RU-06-12 | Con anulaciones o cortesías confirmadas, la venta muestra el total, lo que restan y el total neto (cobrado más saldo). La barra inferior y la confirmación de completar usan el neto |
 
 ## Diseño
 

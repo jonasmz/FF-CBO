@@ -20,6 +20,10 @@ public static class CashErrors
         "cash.invalid_opening_amount",
         "El monto inicial debe estar entre 0 y 999999999999,99.");
 
+    public static readonly DomainError SummaryAdminOnly = DomainError.Forbidden(
+        "cash.summary_admin_only",
+        "Solo un administrador puede consultar el resumen de una caja cerrada.");
+
     public static readonly DomainError SessionNotFound = DomainError.NotFound(
         "cash.session_not_found",
         "La sesión de caja no existe.");

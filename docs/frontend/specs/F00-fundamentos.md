@@ -54,10 +54,10 @@ Los componentes nuevos usan detección de cambios `OnPush` y signals. Los que vi
 - [x] `ApiClient`, paginación y recorrido de todas las páginas.
 - [x] Interceptor de errores según RU-G-06 a RU-G-09; aviso de 429 con la espera de `Retry-After`; error de red con mensaje propio.
 - [x] Componentes y pipes de `shared`.
-- [x] Inicio muestra si la API está disponible (`/health/ready`).
+- [x] El pie de página muestra si la API responde (`/health/live`) y si alcanza la base de datos (`/health/ready`).
 - [x] Pruebas: traducción de errores y formato de importes y fechas sin hora.
 
-**Hecho cuando (FX-00-03):** `base`. Inicio indica "API disponible"; al detener PostgreSQL indica "no disponible" sin romper la pantalla, y se recupera al levantarlo.
+**Hecho cuando (FX-00-03):** `base`. El pie indica "API disponible" y "Base de datos disponible"; al detener PostgreSQL indica la base "no disponible" con la API disponible, y al detener la API indica ambas sin romper la pantalla; se recupera al levantarlas.
 
 ### Etapa 4: fixtures
 

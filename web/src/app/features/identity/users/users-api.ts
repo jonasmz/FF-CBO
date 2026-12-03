@@ -19,6 +19,14 @@ export interface UserAccount {
     version: string;
 }
 
+/** Empleado que se crea y vincula junto con el usuario. */
+export interface NewEmployee {
+    employeeCode: string | null;
+    firstName: string;
+    lastName: string;
+    phone: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
     private readonly api = inject(ApiClient);
@@ -31,11 +39,12 @@ export class UsersApi {
         return this.api.getAll<UserAccount>('/users');
     }
 
-    create(email: string, role: Role): Observable<UserAccount> {
-        return this.api.post<UserAccount>('/users', { email, role });
+    /** Sin `password`, el usuario recibe por correo un enlace para definirla. */
+    create(email: string, role: Role, password?: string, employee?: NewEmployee): Observable<UserAccount> {
+        return this.api.post<UserAccount>('/users', { email, role, password, employee });
     }
 
-    update(id: number, changes: { email: string; role: Role; version: string }): Observable<UserAccount> {
+    update(id: number, changes: { email: string; role: Role; version: string; password?: string }): Observable<UserAccount> {
         return this.api.put<UserAccount>(`/users/${id}`, changes);
     }
 
