@@ -13,6 +13,8 @@ export interface MenuItem {
     isAvailable: boolean;
     /** Disponible y con su categoría activa. */
     isOffered: boolean;
+    /** Imagen ilustrativa que muestra la carta pública; `null` si no tiene. */
+    imageUrl: string | null;
     createdAt: string;
     updatedAt: string;
     /** Se envía al editar. */
@@ -51,6 +53,19 @@ export class MenuItemsApi {
     /** Reemplaza los datos; la disponibilidad cambia aparte. */
     update(id: number, changes: MenuItemData & Pick<MenuItem, 'version'>): Observable<MenuItem> {
         return this.api.put<MenuItem>(`/menu-items/${id}`, changes);
+    }
+
+    /** Carga o reemplaza la imagen (JPEG, PNG o WebP, hasta 2 MB). */
+    setImage(id: number, file: File): Observable<MenuItem> {
+        const body = new FormData();
+
+        body.append('file', file);
+
+        return this.api.put<MenuItem>(`/menu-items/${id}/image`, body);
+    }
+
+    removeImage(id: number): Observable<MenuItem> {
+        return this.api.delete<MenuItem>(`/menu-items/${id}/image`);
     }
 
     setAvailability(id: number, isAvailable: boolean): Observable<MenuItem> {

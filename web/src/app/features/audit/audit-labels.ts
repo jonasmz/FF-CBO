@@ -59,6 +59,8 @@ export const EVENT_TYPES: Record<string, string> = {
     'inventory.recipe_changed': 'Cambio de receta',
     'inventory.waste_recorded': 'Merma registrada',
     'menu_items.created': 'Producto creado',
+    'menu_items.image_changed': 'Imagen de producto cargada',
+    'menu_items.image_removed': 'Imagen de producto quitada',
     'menu_items.deactivated': 'Producto desactivado',
     'menu_items.updated': 'Producto modificado',
     'purchases.cancelled': 'Compra cancelada',

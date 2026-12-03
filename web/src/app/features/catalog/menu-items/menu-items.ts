@@ -106,7 +106,7 @@ import { MenuItem, MenuItemFilter, MenuItemsApi } from './menu-items-api';
         </div>
 
         @if (editing(); as dialog) {
-            <app-menu-item-dialog [item]="dialog.item" [categories]="categoryList()" (saved)="onSaved(dialog.item, $event)" (outdated)="close(true)" (closed)="close(false)" />
+            <app-menu-item-dialog [item]="dialog.item" [categories]="categoryList()" (saved)="onSaved(dialog.item, $event)" (outdated)="close(true)" (imageChanged)="imageDirty = true" (closed)="close(imageDirty)" />
         }`
 })
 export class MenuItems {
@@ -198,7 +198,10 @@ export class MenuItems {
         this.editing.set({ item });
     }
 
+    protected imageDirty = false;
+
     protected close(reload: boolean): void {
+        this.imageDirty = false;
         this.editing.set(null);
 
         if (reload) {

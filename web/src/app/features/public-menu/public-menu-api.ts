@@ -14,6 +14,8 @@ export interface PublicMenuItem {
     name: string;
     description: string | null;
     price: number;
+    /** Ruta de la imagen ilustrativa; `null` si el producto no tiene. */
+    imageUrl: string | null;
 }
 
 /** Lectura del catálogo público. No hay ninguna operación de pedidos: el carrito es solo del navegador. */

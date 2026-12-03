@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { Observable } from 'rxjs';
+import { ApiError } from '@/app/core/api/api-error';
+import { Notifier } from '@/app/core/notifications/notifier';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { Category } from '../categories/categories-api';
 import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
@@ -11,7 +14,7 @@ import { MenuItem, MenuItemsApi } from './menu-items-api';
 
 @Component({
     selector: 'app-menu-item-dialog',
-    imports: [ReactiveFormsModule, InputNumberModule, InputTextModule, SelectModule, FieldError, EntityDialog],
+    imports: [ReactiveFormsModule, ButtonModule, InputNumberModule, InputTextModule, SelectModule, FieldError, EntityDialog],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<app-entity-dialog
         [header]="item() ? 'Editar producto' : 'Nuevo producto'"
@@ -49,15 +52,44 @@ import { MenuItem, MenuItemsApi } from './menu-items-api';
             </div>
 
             <div>
-                <label for="menuItemDescription" class="block font-medium mb-2">Descripción (opcional)</label>
-                <input pInputText id="menuItemDescription" autocomplete="off" formControlName="description" class="w-full" />
+                <label for="menuItemDescription" class="block font-medium mb-2">Descripción</label>
+                <textarea pInputText id="menuItemDescription" rows="3" formControlName="description" class="w-full" aria-describedby="menuItemDescriptionHelp"></textarea>
+                <small id="menuItemDescriptionHelp" class="block mt-1 text-muted-color">Se muestra en la carta pública. Máximo 500 caracteres.</small>
                 <app-field-error [control]="form.controls.description" />
             </div>
+
+            @if (item()) {
+                <div>
+                    <span class="block font-medium mb-2">Imagen</span>
+                    <div class="flex items-center gap-4">
+                        @if (imageUrl(); as url) {
+                            <img [src]="url" alt="Imagen actual del producto" class="w-24 h-24 object-cover rounded-border" />
+                        } @else {
+                            <div class="w-24 h-24 rounded-border border border-surface flex items-center justify-center text-muted-color text-sm text-center">Sin imagen</div>
+                        }
+                        <div class="flex flex-col gap-2">
+                            <input #picker type="file" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="Elegir imagen" (change)="upload(picker)" />
+                            <p-button type="button" [label]="imageUrl() ? 'Cambiar imagen' : 'Cargar imagen'" icon="pi pi-upload" severity="secondary" [outlined]="true" [loading]="uploading()" [disabled]="uploading()" (onClick)="picker.click()" />
+                            @if (imageUrl()) {
+                                <p-button type="button" label="Quitar imagen" icon="pi pi-trash" severity="danger" [text]="true" [disabled]="uploading()" (onClick)="removeImage()" />
+                            }
+                        </div>
+                    </div>
+                    <small class="block mt-1 text-muted-color">JPEG, PNG o WebP de hasta 2 MB. Se guarda al elegirla.</small>
+                </div>
+            }
         </div>
     </app-entity-dialog>`
 })
 export class MenuItemDialog implements OnInit {
     private readonly menuItems = inject(MenuItemsApi);
+    private readonly notifier = inject(Notifier);
+
+    /** La imagen se guarda al elegirla y cambia la versión del producto: se sigue la última. */
+    private readonly current = signal<MenuItem | null>(null);
+
+    protected readonly imageUrl = computed(() => (this.current() ?? this.item())?.imageUrl ?? null);
+    protected readonly uploading = signal(false);
 
     /** `null` para un alta. */
     readonly item = input<MenuItem | null>(null);
@@ -67,6 +99,9 @@ export class MenuItemDialog implements OnInit {
     readonly saved = output<MenuItem>();
 
     readonly outdated = output<void>();
+
+    /** La imagen ya quedó guardada: el listado cambió aunque no se guarde el formulario. */
+    readonly imageChanged = output<void>();
 
     readonly closed = output<void>();
 
@@ -88,6 +123,8 @@ export class MenuItemDialog implements OnInit {
     ngOnInit(): void {
         const item = this.item();
 
+        this.current.set(item);
+
         if (item) {
             this.form.setValue({ name: item.name, categoryId: item.categoryId, price: item.price, sku: item.sku ?? '', description: item.description ?? '' });
         }
@@ -97,8 +134,49 @@ export class MenuItemDialog implements OnInit {
         const { name, categoryId, price, sku, description } = this.form.getRawValue();
         // Los validadores garantizan que la categoría y el precio están cargados.
         const data = { categoryId: categoryId!, price: price!, name, sku: sku.trim() || null, description: description.trim() || null };
-        const item = this.item();
+        const item = this.current() ?? this.item();
 
         return item ? this.menuItems.update(item.id, { ...data, version: item.version }) : this.menuItems.create(data);
     };
+
+    protected upload(picker: HTMLInputElement): void {
+        const file = picker.files?.[0];
+        const item = this.current();
+
+        picker.value = '';
+
+        if (!file || !item) {
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            this.notifier.warn('Imagen demasiado grande', 'No puede superar los 2 MB.');
+            return;
+        }
+
+        this.change(this.menuItems.setImage(item.id, file));
+    }
+
+    protected removeImage(): void {
+        const item = this.current();
+
+        if (item) {
+            this.change(this.menuItems.removeImage(item.id));
+        }
+    }
+
+    private change(request: Observable<MenuItem>): void {
+        this.uploading.set(true);
+        request.subscribe({
+            next: (updated) => {
+                this.current.set(updated);
+                this.uploading.set(false);
+                this.imageChanged.emit();
+            },
+            error: (error: unknown) => {
+                this.uploading.set(false);
+                this.notifier.warn('No se pudo cambiar la imagen', error instanceof ApiError ? error.message : undefined);
+            }
+        });
+    }
 }
