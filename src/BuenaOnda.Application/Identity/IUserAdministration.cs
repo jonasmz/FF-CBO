@@ -41,10 +41,23 @@ public interface IUserAdministration
         long? employeeId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Crea una cuenta activa y sin contraseña.</summary>
+    /// <summary>
+    /// Crea una cuenta activa. Sin <paramref name="password"/> queda sin contraseña, a la espera del enlace
+    /// de invitación.
+    /// </summary>
     Task<Result<UserAccount>> CreateAsync(
         string email,
         Role role,
+        string? password = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Define la contraseña de la cuenta sin pedir la anterior y quita el bloqueo. Invalida los enlaces de
+    /// recuperación pendientes.
+    /// </summary>
+    Task<Result> SetPasswordAsync(
+        UserId id,
+        string password,
         CancellationToken cancellationToken = default);
 
     Task<Result<UserAccount>> UpdateAsync(

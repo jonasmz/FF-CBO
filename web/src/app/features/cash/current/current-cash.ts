@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { TagModule } from '@openng/optimus-ui/tag';
-import { SessionStore } from '@/app/core/auth/session-store';
 import { CashSession } from '@/app/core/cash/cash-session';
 import { CashState } from '@/app/core/cash/cash-state';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
@@ -25,9 +24,7 @@ import { OpenCashForm } from './open-cash-form';
                     <div class="flex flex-wrap items-center justify-between gap-4">
                         <p-tag severity="success" value="Abierta" />
                         <div class="flex flex-wrap gap-2">
-                            @if (isAdmin()) {
-                                <p-button [attr.tabindex]="-1" label="Ver resumen" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', session.id]" />
-                            }
+                            <p-button [attr.tabindex]="-1" label="Ver resumen" icon="pi pi-chart-bar" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="['/cash/sessions', session.id]" />
                             <p-button label="Cerrar caja" icon="pi pi-lock" severity="danger" [outlined]="true" styleClass="min-h-[44px]" (onClick)="closing.set(session.id)" />
                         </div>
                     </div>
@@ -61,11 +58,6 @@ import { OpenCashForm } from './open-cash-form';
 })
 export class CurrentCash {
     protected readonly cash = inject(CashState);
-
-    private readonly user = inject(SessionStore).user;
-
-    /** El resumen es solo para ADMIN (RU-04-06). */
-    protected readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
 
     /** La sesión que se está cerrando. */
     protected readonly closing = signal<number | null>(null);

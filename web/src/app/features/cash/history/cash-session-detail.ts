@@ -7,12 +7,13 @@ import { TagModule } from '@openng/optimus-ui/tag';
 import { map } from 'rxjs';
 import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
+import { SessionStore } from '@/app/core/auth/session-store';
 import { CashApi } from '../cash-api';
 import { reconcileSession } from './session-reconciliation';
 
 /**
  * Datos y resumen de una sesión, con los importes de la API (RU-04-06, RU-G-02). El efectivo y el resultado de
- * ventas van por separado (RU-04-07). Solo ADMIN.
+ * ventas van por separado (RU-04-07). ADMIN ve cualquier sesión; CASHIER, solo la abierta.
  */
 @Component({
     selector: 'app-cash-session-detail',
@@ -23,7 +24,7 @@ import { reconcileSession } from './session-reconciliation';
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <h1 class="text-2xl! m-0!">Detalle de caja</h1>
                 <div class="flex flex-wrap gap-2">
-                    <p-button [attr.tabindex]="-1" label="Historial" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/cash/sessions" />
+                    <p-button [attr.tabindex]="-1" [label]="isAdmin() ? 'Historial' : 'Caja actual'" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" [routerLink]="isAdmin() ? '/cash/sessions' : '/cash'" />
                     <p-button label="Actualizar" icon="pi pi-refresh" [outlined]="true" styleClass="min-h-[44px]" [disabled]="summary.isLoading()" (onClick)="summary.reload()" />
                 </div>
             </div>
@@ -225,6 +226,8 @@ import { reconcileSession } from './session-reconciliation';
 })
 export class CashSessionDetail {
     private readonly api = inject(CashApi);
+    private readonly user = inject(SessionStore).user;
+    protected readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
 
     private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((params) => Number(params.get('id')))), { requireSync: true });
 

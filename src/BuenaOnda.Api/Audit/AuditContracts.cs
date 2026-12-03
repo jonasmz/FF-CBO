@@ -5,7 +5,8 @@ using BuenaOnda.Domain.Identity;
 namespace BuenaOnda.Api.Audit;
 
 /// <summary>
-/// Evento de auditoría. <c>userId</c> es nulo si el autor fue el sistema o el usuario ya no existe.
+/// Evento de auditoría. <c>userId</c> es nulo si el autor fue el sistema o el usuario ya no existe. <c>related</c>
+/// lista las demás entidades que el evento refiere (la venta de un descuento, el empleado de una venta...).
 /// </summary>
 public sealed record AuditEventResponse(
     long Id,
@@ -20,7 +21,8 @@ public sealed record AuditEventResponse(
     JsonElement Metadata,
     string? IpAddress,
     string? UserAgent,
-    DateTimeOffset OccurredAt)
+    DateTimeOffset OccurredAt,
+    IReadOnlyList<AuditReferenceResponse> Related)
 {
     internal static AuditEventResponse From(AuditEventRecord audit) => new(
         audit.Id,
@@ -35,5 +37,9 @@ public sealed record AuditEventResponse(
         audit.Metadata,
         audit.IpAddress,
         audit.UserAgent,
-        audit.OccurredAt);
+        audit.OccurredAt,
+        [.. AuditReferences.Of(audit).Select(reference => new AuditReferenceResponse(reference.EntityType, reference.EntityId))]);
 }
+
+/// <summary>Entidad a la que el evento refiere; sus eventos se consultan con entityType y entityId.</summary>
+public sealed record AuditReferenceResponse(string EntityType, long EntityId);

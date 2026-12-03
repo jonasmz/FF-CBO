@@ -44,6 +44,7 @@ export const EVENT_TYPES: Record<string, string> = {
     'identity.password_changed': 'Contraseña cambiada',
     'identity.password_change_failed': 'Cambio de contraseña fallido',
     'identity.password_reset': 'Contraseña restablecida',
+    'identity.password_set_by_admin': 'Contraseña definida por un administrador',
     'identity.refresh_token_reused': 'Sesión reutilizada',
     'identity.role_created': 'Rol creado',
     'identity.session_refreshed': 'Sesión renovada',

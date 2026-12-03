@@ -18,6 +18,8 @@ export interface AuditEvent {
     ipAddress: string | null;
     userAgent: string | null;
     occurredAt: string;
+    /** Otras entidades a las que el evento refiere: la venta de un descuento, el empleado de una venta... */
+    related: { entityType: string; entityId: number }[];
 }
 
 /** Condiciones combinables. `entityId` requiere `entityType`; `from` se incluye y `to` se excluye. */
@@ -37,6 +39,11 @@ export class AuditApi {
 
     list(request: PageRequest, filter: AuditEventFilter): Observable<Page<AuditEvent>> {
         return this.api.getPage<AuditEvent>('/audit-events', request, { ...filter });
+    }
+
+    /** Eventos, del más reciente al más antiguo, que refieren a la entidad desde sus valores o metadatos. */
+    referencing(entityType: string, entityId: number, request: PageRequest): Observable<Page<AuditEvent>> {
+        return this.api.getPage<AuditEvent>('/audit-events', request, { referencesType: entityType, referencesId: entityId });
     }
 
     get(id: string): Observable<AuditEvent> {

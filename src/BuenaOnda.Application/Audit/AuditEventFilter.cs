@@ -19,6 +19,11 @@ public sealed record AuditEventFilter
 
     public Guid? OperationId { get; init; }
 
+    /// <summary>Eventos que refieren a esta entidad desde sus valores o metadatos. Requiere <see cref="ReferencesId"/>.</summary>
+    public string? ReferencesType { get; init; }
+
+    public long? ReferencesId { get; init; }
+
     /// <summary>Ocurridos desde este instante, incluido.</summary>
     public DateTimeOffset? From { get; init; }
 
