@@ -5,6 +5,7 @@ using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Identity;
 using BuenaOnda.Application.Inventory;
 using BuenaOnda.Application.Purchasing;
+using BuenaOnda.Application.Reports;
 using BuenaOnda.Application.Sales;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -67,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<OpenCashSession>();
         services.AddScoped<CloseCashSession>();
         services.AddScoped<GetCashSessionSummary>();
+        services.AddScoped<GetSalesReport>();
         services.AddScoped<CashEntryQueries>();
         services.AddScoped<RecordCashMovement>();
         services.AddScoped<SaleQueries>();

@@ -112,6 +112,29 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
             -3m,
             (await GetAsync($"/api/v1/ingredients/{breadId}")).GetProperty("stockQuantity").GetDecimal());
 
+        // Reporte de ventas del período (el rango cubre cualquier zona horaria): 50 vendidos, 10 anulados,
+        // 10 de cortesía y 10 reintegrados.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var reportQuery = $"from={today.AddDays(-1):yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}";
+        var report = (await GetAsync($"/api/v1/reports/sales?{reportQuery}")).GetProperty("totals");
+        AssertAmounts(
+            report,
+            ("salesCount", 1m),
+            ("totalAmount", 50m),
+            ("voidAmount", 10m),
+            ("courtesyAmount", 10m),
+            ("refundAmount", 10m),
+            ("netSalesAmount", 30m),
+            ("averageTicketAmount", 30m));
+        var topProduct = (await GetAsync($"/api/v1/reports/sales?{reportQuery}"))
+            .GetProperty("topProducts")[0];
+        Assert.Equal("Hamburguesa", topProduct.GetProperty("name").GetString());
+        Assert.Equal(4m, topProduct.GetProperty("quantity").GetDecimal());
+        var export = await admin.GetAsync($"/api/v1/reports/sales/export?{reportQuery}", cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(
+            (await export.Content.ReadAsByteArrayAsync(cancellationToken))[..2]));
+
         var closed = await ReadAsync(
             await PostAsync($"/api/v1/cash-sessions/{sessionId}/close", new { countedAmount = 1316m }));
         Assert.Equal(1316m, closed.GetProperty("expectedClosingAmount").GetDecimal());
