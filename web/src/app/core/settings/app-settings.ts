@@ -10,6 +10,8 @@ export interface RestaurantSettings {
     phone: string | null;
     email: string | null;
     currencyCode: string;
+    /** Si las anulaciones, cortesías y reintegros esperan la aprobación de un ADMIN. */
+    requiresReversalApproval: boolean;
     /** Identificador IANA; solo lectura. */
     timeZone: string;
     createdAt: string;
@@ -31,6 +33,9 @@ export class AppSettings {
 
     readonly timeZone = signal('America/Argentina/Buenos_Aires');
 
+    /** Sin aprobación, las anulaciones, cortesías y reintegros se confirman al crearlos. */
+    readonly requiresReversalApproval = signal(true);
+
     /** Lee la configuración y la aplica. */
     load(context?: HttpContext): Observable<RestaurantSettings> {
         return this.api.get<RestaurantSettings>('/settings', {}, context).pipe(tap((settings) => this.apply(settings)));
@@ -40,5 +45,6 @@ export class AppSettings {
         this.name.set(settings.name);
         this.currency.set(settings.currencyCode);
         this.timeZone.set(settings.timeZone);
+        this.requiresReversalApproval.set(settings.requiresReversalApproval);
     }
 }

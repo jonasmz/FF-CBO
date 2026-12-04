@@ -101,6 +101,8 @@ export interface SaleFilter {
     employeeId: number | null;
     /** `true`: solo completadas con saldo pendiente. */
     withDebt: boolean | null;
+    /** `true`: solo ventas con alguna cortesía confirmada. */
+    withCourtesy: boolean | null;
     from: string | null;
     to: string | null;
 }

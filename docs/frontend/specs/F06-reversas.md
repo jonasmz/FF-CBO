@@ -24,7 +24,7 @@ Solicitar correcciones desde la venta y que ADMIN las confirme, viendo su efecto
 | RU-06-04 | El importe de un ajuste lo calcula la API: se muestra después de solicitarlo |
 | RU-06-05 | Cada línea muestra lo vendido y lo ya anulado, bonificado o reintegrado (confirmado) |
 | RU-06-06 | El reintegro propone el importe unitario `precio × total / subtotal`, a dos decimales, como máximo editable |
-| RU-06-07 | Confirmar es solo para ADMIN; cancelar, para ADMIN o quien solicitó |
+| RU-06-07 | Con aprobación (configuración del restaurante), solo ADMIN ve Confirmar; sin ella se confirma al registrar desde la venta (el reintegro pide ahí las devoluciones) y las pendientes las confirma ADMIN o CASHIER. Cancelar: ADMIN o quien solicitó |
 | RU-06-08 | Confirmar un reintegro pide las devoluciones por medios activos; la suma debe igualar el total para habilitar el botón |
 | RU-06-09 | Si la venta está completada y no hay caja abierta, se avisa antes de confirmar |
 | RU-06-10 | Una línea con ajustes, en cualquier estado, no ofrece quitarse |

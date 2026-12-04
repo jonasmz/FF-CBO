@@ -36,12 +36,11 @@ internal static class RefundEndpoints
             .WithName("ConfirmRefund")
             .WithSummary("Confirma un reintegro y registra sus devoluciones")
             .WithDescription(
-                "Solo ADMIN. Solo en PENDING y con la caja abierta (409). Comprueba de nuevo las cantidades, los "
+                "Si la configuración exige aprobación, solo ADMIN (403); si no, ADMIN o CASHIER. Queda auditado. Solo en PENDING y con la caja abierta (409). Comprueba de nuevo las cantidades, los "
                 + "importes unitarios y lo cobrado sin devolver. Las devoluciones, por cualquier medio activo, "
                 + "deben sumar el total, y las de efectivo no pueden superar el que hay en la caja (422). Crea el "
                 + "asiento REFUND negativo y, en las líneas con restock, devuelve stock según lo que consumió la "
                 + "línea. Devuelve el reintegro.")
-            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -66,8 +65,9 @@ internal static class RefundEndpoints
             .WithName("RequestRefund")
             .WithSummary("Solicita un reintegro")
             .WithDescription(
-                "ADMIN o CASHIER, en una venta COMPLETED (409 en otro caso). Queda PENDING y no toca la caja ni "
-                + "el stock. Cada línea indica cantidad, importe unitario y si repone stock. La cantidad, sumada "
+                "ADMIN o CASHIER, en una venta COMPLETED (409 en otro caso). Si la configuración exige "
+                + "aprobación queda PENDING y no toca la caja ni el stock; si no, se confirma en la misma operación "
+                + "con las devoluciones de payments, con las mismas reglas que al confirmarlo. Cada línea indica cantidad, importe unitario y si repone stock. La cantidad, sumada "
                 + "a la ya anulada, bonificada y reintegrada, no puede superar la vendida; el importe unitario, "
                 + "el precio de la línea neto de descuentos; ni el total, lo cobrado y aún no devuelto (422).")
             .ProducesValidationProblem()
@@ -121,6 +121,8 @@ internal static class RefundEndpoints
                     item.SaleItemId!.Value, item.Quantity!.Value, item.UnitAmount!.Value, item.Restock ?? false)),
             ],
             request.Reason,
+            request.Payments?.Select(payment => new RefundPaymentInput(
+                payment.PaymentMethodId!.Value, payment.Amount!.Value, payment.Reference)).ToList(),
             cancellationToken);
 
         return result.IsSuccess

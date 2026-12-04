@@ -19,6 +19,9 @@ public sealed record SaleFilter
     /// </summary>
     public bool WithDebt { get; init; }
 
+    /// <summary>Solo ventas con alguna cortesía confirmada, de una línea o de toda la venta.</summary>
+    public bool WithCourtesy { get; init; }
+
     /// <summary>Abiertas desde este instante, incluido.</summary>
     public DateTimeOffset? From { get; init; }
 

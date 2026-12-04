@@ -149,6 +149,12 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
             query = query.Where(sale => withDebt.Contains(sale.Id));
         }
 
+        if (filter.WithCourtesy)
+        {
+            query = query.Where(sale => sale.Adjustments.Any(adjustment =>
+                adjustment.AdjustmentType == AdjustmentType.Courtesy && adjustment.Status == AdjustmentStatus.Confirmed));
+        }
+
         // La base solo admite instantes en UTC.
         if (filter.From?.ToUniversalTime() is { } from)
         {

@@ -26,6 +26,7 @@ public sealed class RestaurantSettings : Entity<short>
     {
         Name = DefaultName;
         CurrencyCode = DefaultCurrencyCode;
+        RequiresReversalApproval = true;
         CreatedAt = now;
         UpdatedAt = now;
     }
@@ -40,6 +41,12 @@ public sealed class RestaurantSettings : Entity<short>
 
     /// <summary>Código de 3 letras en mayúsculas (RN-03-02).</summary>
     public string CurrencyCode { get; private set; } = null!;
+
+    /// <summary>
+    /// Si las anulaciones, cortesías y reintegros esperan la aprobación de un ADMIN. Sin ella se confirman al
+    /// crearlas.
+    /// </summary>
+    public bool RequiresReversalApproval { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -62,6 +69,7 @@ public sealed class RestaurantSettings : Entity<short>
         string? phone,
         string? email,
         string currencyCode,
+        bool requiresReversalApproval,
         DateTimeOffset now)
     {
         var newName = name?.Trim() ?? string.Empty;
@@ -101,7 +109,8 @@ public sealed class RestaurantSettings : Entity<short>
             && newAddress == Address
             && newPhone == Phone
             && newEmail == Email
-            && newCurrencyCode == CurrencyCode)
+            && newCurrencyCode == CurrencyCode
+            && requiresReversalApproval == RequiresReversalApproval)
         {
             return false;
         }
@@ -111,6 +120,7 @@ public sealed class RestaurantSettings : Entity<short>
         Phone = newPhone;
         Email = newEmail;
         CurrencyCode = newCurrencyCode;
+        RequiresReversalApproval = requiresReversalApproval;
         UpdatedAt = now;
         return true;
     }

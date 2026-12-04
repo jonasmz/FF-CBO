@@ -16,6 +16,10 @@ public static class AdjustmentErrors
         "adjustments.sale_cancelled",
         "Una venta cancelada no admite ajustes.");
 
+    public static readonly DomainError ConfirmNotAllowed = DomainError.Forbidden(
+        "adjustments.confirm_not_allowed",
+        "La configuración exige la aprobación de un administrador para confirmar.");
+
     public static readonly DomainError CancelNotAllowed = DomainError.Forbidden(
         "adjustments.cancel_not_allowed",
         "Solo un administrador o quien creó la solicitud puede cancelarla.");

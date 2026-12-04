@@ -26,7 +26,9 @@ internal static class SettingsEndpoints
             .WithSummary("Actualiza la configuración del restaurante")
             .WithDescription(
                 "Solo ADMIN. Reemplaza todos los datos: los opcionales omitidos quedan vacíos. Requiere la "
-                + "versión leída: si la configuración cambió desde entonces responde 409.")
+                + "versión leída: si la configuración cambió desde entonces responde 409. requiresReversalApproval: si "
+                + "las anulaciones, cortesías y reintegros esperan la aprobación de un ADMIN; sin ella se confirman al "
+                + "crearlas.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -50,6 +52,7 @@ internal static class SettingsEndpoints
             request.Phone,
             request.Email,
             request.CurrencyCode,
+            request.RequiresReversalApproval!.Value,
             request.Version,
             cancellationToken);
 

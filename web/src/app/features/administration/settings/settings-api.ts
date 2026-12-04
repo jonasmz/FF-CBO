@@ -4,7 +4,7 @@ import { ApiClient } from '@/app/core/api/api-client';
 import { AppSettings, RestaurantSettings } from '@/app/core/settings/app-settings';
 
 /** Datos editables de la configuración, con la versión leída (RU-G-06). */
-export type SettingsChanges = Pick<RestaurantSettings, 'name' | 'address' | 'phone' | 'email' | 'currencyCode' | 'version'>;
+export type SettingsChanges = Pick<RestaurantSettings, 'name' | 'address' | 'phone' | 'email' | 'currencyCode' | 'requiresReversalApproval' | 'version'>;
 
 @Injectable({ providedIn: 'root' })
 export class SettingsApi {

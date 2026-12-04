@@ -29,11 +29,10 @@ internal static class AdjustmentEndpoints
             .WithName("ConfirmAdjustment")
             .WithSummary("Confirma una anulación o cortesía")
             .WithDescription(
-                "Solo ADMIN, sin cuerpo. Solo en PENDING (409). Recalcula el importe y comprueba de nuevo la "
+                "Si la configuración exige aprobación, solo ADMIN (403); si no, ADMIN o CASHIER. Queda auditado, sin cuerpo. Solo en PENDING (409). Recalcula el importe y comprueba de nuevo la "
                 + "cantidad de la línea y el saldo (422). En una venta OPEN, el asiento y el stock se resuelven "
                 + "al completarla. En una COMPLETED exige la caja abierta (409), crea el asiento negativo y, en "
                 + "una anulación con restock, devuelve stock según lo que consumió la línea. Devuelve el ajuste.")
-            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -56,8 +55,9 @@ internal static class AdjustmentEndpoints
             .WithName("RequestAdjustment")
             .WithSummary("Solicita una anulación o cortesía")
             .WithDescription(
-                "ADMIN o CASHIER, en una venta OPEN o COMPLETED (409 si está cancelada). Queda PENDING y no toca "
-                + "la caja ni el stock. PRODUCT_VOID exige saleItemId y quantity; COURTESY admite una línea con "
+                "ADMIN o CASHIER, en una venta OPEN o COMPLETED (409 si está cancelada). Si la configuración exige "
+                + "aprobación queda PENDING y no toca la caja ni el stock; si no, se confirma en la misma operación, "
+                + "con las mismas reglas que al confirmarlo. PRODUCT_VOID exige saleItemId y quantity; COURTESY admite una línea con "
                 + "su cantidad o la venta completa, y no admite restock (400). El importe de línea descuenta la "
                 + "parte proporcional de los descuentos; el de la venta completa es su saldo pendiente. La "
                 + "cantidad, sumada a la ya confirmada, no puede superar la vendida, ni el importe el saldo (422).")

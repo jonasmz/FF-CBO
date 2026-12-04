@@ -114,7 +114,7 @@ Cancelar recibe `reason`, obligatorio, recortado y de hasta 500 caracteres; no p
 
 ### Consultas
 
-`GET /sales` lista las ventas de la abierta más recientemente a la más antigua, paginadas, con sus totales, lo cobrado y el saldo, sin líneas, descuentos ni cobros. Los filtros son opcionales y combinables: `status`, `tableId`, `employeeId`, `withDebt` (`true`: solo las completadas con saldo pendiente, es decir, total menos ajustes confirmados y cobros mayor que cero; con `status` distinto de `COMPLETED` no devuelve nada) y `from` (incluido) y `to` (excluido) sobre la fecha de apertura, en ISO 8601; sin zona se toman como UTC. Un estado desconocido responde 400 `sales.invalid_status`; `from` que no sea anterior a `to`, 400 `sales.invalid_date_range`. Filtrar por una mesa o un empleado inexistente devuelve una lista vacía.
+`GET /sales` lista las ventas de la abierta más recientemente a la más antigua, paginadas, con sus totales, lo cobrado y el saldo, sin líneas, descuentos ni cobros. Los filtros son opcionales y combinables: `status`, `tableId`, `employeeId`, `withDebt` (`true`: solo las completadas con saldo pendiente, es decir, total menos ajustes confirmados y cobros mayor que cero; con `status` distinto de `COMPLETED` no devuelve nada), `withCourtesy` (`true`: solo las que tienen alguna cortesía confirmada) y `from` (incluido) y `to` (excluido) sobre la fecha de apertura, en ISO 8601; sin zona se toman como UTC. Un estado desconocido responde 400 `sales.invalid_status`; `from` que no sea anterior a `to`, 400 `sales.invalid_date_range`. Filtrar por una mesa o un empleado inexistente devuelve una lista vacía.
 
 ## Diseño
 

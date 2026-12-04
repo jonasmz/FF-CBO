@@ -59,7 +59,7 @@ type RefundRow = RequestRow<Refund>;
                     </td>
                     <td>
                         <div class="flex flex-wrap justify-end gap-2">
-                            @if (isAdmin() && row.request.status === 'PENDING') {
+                            @if (canConfirm() && row.request.status === 'PENDING') {
                                 <p-button label="Confirmar" icon="pi pi-check" styleClass="min-h-[44px]" [loading]="busy() === row.request.id" [disabled]="busy() !== null" (onClick)="open(row)" />
                             }
                             @if (cancellable(row)) {
@@ -85,6 +85,9 @@ export class RefundInbox {
     private readonly notifier = inject(Notifier);
     private readonly settings = inject(AppSettings);
 
+    /** Con aprobación obligatoria, solo un ADMIN confirma. */
+    protected readonly canConfirm = computed(() => !this.settings.requiresReversalApproval() || this.session.user()?.role === 'ADMIN');
+
     private readonly table = viewChild(PagedTable);
 
     readonly status = input.required<StatusFilter>();
@@ -94,7 +97,6 @@ export class RefundInbox {
 
     protected readonly confirming = signal<{ row: RefundRow; methods: PaymentMethod[] } | null>(null);
 
-    protected readonly isAdmin = computed(() => this.session.user()?.role === 'ADMIN');
 
     protected readonly source = computed(() => {
         const status = this.status();

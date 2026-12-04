@@ -19,6 +19,8 @@ public sealed record UpdateSettingsRequest(
     [Required(ErrorMessage = "La moneda es obligatoria.")]
     [RegularExpression("^[A-Za-z]{3}$", ErrorMessage = "La moneda es un código de 3 letras.")]
     string CurrencyCode,
+    [Required(ErrorMessage = "Indique si las anulaciones, cortesías y reintegros requieren aprobación.")]
+    bool? RequiresReversalApproval,
     [Required(ErrorMessage = "La versión es obligatoria.")]
     [MaxLength(64, ErrorMessage = "La versión no es válida.")]
     string Version);
@@ -33,6 +35,7 @@ public sealed record SettingsResponse(
     string? Phone,
     string? Email,
     string CurrencyCode,
+    bool RequiresReversalApproval,
     string TimeZone,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
@@ -44,6 +47,7 @@ public sealed record SettingsResponse(
         settings.Phone,
         settings.Email,
         settings.CurrencyCode,
+        settings.RequiresReversalApproval,
         timeZone,
         settings.CreatedAt,
         settings.UpdatedAt,

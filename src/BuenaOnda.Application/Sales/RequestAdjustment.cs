@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
@@ -6,13 +7,16 @@ using BuenaOnda.Domain.Sales;
 namespace BuenaOnda.Application.Sales;
 
 /// <summary>
-/// Solicita una anulación o una cortesía, a nombre del usuario de la solicitud. No toca la caja ni el stock.
+/// Solicita una anulación o una cortesía, a nombre del usuario de la solicitud. Si la configuración no exige
+/// aprobación, la confirma en la misma transacción.
 /// </summary>
 public sealed class RequestAdjustment(
     ISaleRepository sales,
     ICurrentUser currentUser,
     TimeProvider timeProvider,
     IAuditWriter audit,
+    IRestaurantSettingsRepository settingsRepository,
+    ConfirmAdjustment confirm,
     IUnitOfWork unitOfWork)
 {
     public Task<Result<AdjustmentDetails>> ExecuteAsync(
@@ -58,7 +62,12 @@ public sealed class RequestAdjustment(
                     NewValues = AdjustmentAudit.Values(adjustment),
                 });
 
-                return AdjustmentDetails.From(adjustment);
+                var settings = await settingsRepository.GetAsync(token);
+
+                // Sin aprobación se confirma en la misma transacción; las dos acciones quedan auditadas.
+                return settings.RequiresReversalApproval
+                    ? AdjustmentDetails.From(adjustment)
+                    : await confirm.ConfirmPendingAsync(adjustment.Id, token);
             },
             cancellationToken);
 }
