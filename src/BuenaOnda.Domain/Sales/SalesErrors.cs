@@ -151,4 +151,28 @@ public static class SalesErrors
     public static readonly DomainError InvalidNotes = DomainError.Validation(
         "sales.invalid_notes",
         $"Las observaciones no pueden superar los {Sale.NotesMaxLength} caracteres.");
+
+    public static readonly DomainError SaleComboNotFound = DomainError.NotFound(
+        "sales.combo_not_found",
+        "El combo no está en esta venta.");
+
+    public static readonly DomainError ComboNotOffered = DomainError.BusinessRule(
+        "sales.combo_not_offered",
+        "El combo no está disponible para la venta.");
+
+    public static readonly DomainError ComboDiscountExceeds = DomainError.BusinessRule(
+        "sales.combo_discount_exceeds",
+        "El descuento del combo debe ser menor que el total de sus productos.");
+
+    public static readonly DomainError ComboWithDiscounts = DomainError.BusinessRule(
+        "sales.combo_with_discounts",
+        "Los combos y los descuentos de la venta no se combinan.");
+
+    public static readonly DomainError ItemInCombo = DomainError.Conflict(
+        "sales.item_in_combo",
+        "La línea es parte de un combo: se cambia o se quita el combo entero.");
+
+    public static readonly DomainError InvalidComboQuantity = DomainError.Validation(
+        "sales.invalid_combo_quantity",
+        "La cantidad de combos debe ser un entero mayor que 0.");
 }

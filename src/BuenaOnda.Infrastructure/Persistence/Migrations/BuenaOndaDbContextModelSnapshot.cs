@@ -1706,6 +1706,77 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleCombo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ComboId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("combo_id");
+
+                    b.Property<string>("ComboName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("combo_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("discount_amount");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("discount_type");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("discount_value");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<long>("SaleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_id");
+
+                    b.HasKey("Id")
+                        .HasName("sale_combos_pkey");
+
+                    b.HasAlternateKey("Id", "SaleId")
+                        .HasName("uq_sale_combos_id_sale");
+
+                    b.HasIndex("ComboId")
+                        .HasDatabaseName("ix_sale_combos_combo_id");
+
+                    b.HasIndex("SaleId")
+                        .HasDatabaseName("ix_sale_combos_sale_id");
+
+                    b.ToTable("sale_combos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sale_combos_discount", "discount_value > 0 AND discount_amount >= 0");
+
+                            t.HasCheckConstraint("ck_sale_combos_discount_type", "discount_type IN ('PERCENTAGE', 'FIXED_AMOUNT')");
+
+                            t.HasCheckConstraint("ck_sale_combos_quantity", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
                 {
                     b.Property<long>("Id")
@@ -1789,6 +1860,10 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantity");
 
+                    b.Property<long?>("SaleComboId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sale_combo_id");
+
                     b.Property<long>("SaleId")
                         .HasColumnType("bigint")
                         .HasColumnName("sale_id");
@@ -1815,6 +1890,9 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SaleId")
                         .HasDatabaseName("ix_sale_items_sale_id");
+
+                    b.HasIndex("SaleComboId", "SaleId")
+                        .HasDatabaseName("ix_sale_items_sale_combo_id");
 
                     b.ToTable("sale_items", null, t =>
                         {
@@ -2487,6 +2565,23 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_sale_adjustments_sale");
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleCombo", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Catalog.Combo", null)
+                        .WithMany()
+                        .HasForeignKey("ComboId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_combos_combo");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.Sale", null)
+                        .WithMany("Combos")
+                        .HasForeignKey("SaleId")
+                        .OnDelete(DeleteBehavior.ClientCascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_sale_combos_sale");
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Sales.SaleDiscount", b =>
                 {
                     b.HasOne("BuenaOnda.Domain.Sales.Discount", "Discount")
@@ -2521,6 +2616,15 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.ClientCascade)
                         .IsRequired()
                         .HasConstraintName("fk_sale_items_sale");
+
+                    b.HasOne("BuenaOnda.Domain.Sales.SaleCombo", "SaleCombo")
+                        .WithMany()
+                        .HasForeignKey("SaleComboId", "SaleId")
+                        .HasPrincipalKey("Id", "SaleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_sale_items_sale_combo");
+
+                    b.Navigation("SaleCombo");
                 });
 
             modelBuilder.Entity("BuenaOnda.Infrastructure.Audit.AuditEvent", b =>
@@ -2628,6 +2732,8 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("BuenaOnda.Domain.Sales.Sale", b =>
                 {
                     b.Navigation("Adjustments");
+
+                    b.Navigation("Combos");
 
                     b.Navigation("Discounts");
 

@@ -42,9 +42,18 @@ internal sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_sale_items_menu_item");
 
+        // Las líneas de un combo son de su misma venta y se eliminan con él.
+        builder.HasOne(item => item.SaleCombo)
+            .WithMany()
+            .HasForeignKey(item => new { item.SaleComboId, item.SaleId })
+            .HasPrincipalKey(saleCombo => new { saleCombo.Id, saleCombo.SaleId })
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("fk_sale_items_sale_combo");
+
         // Destino de las claves foráneas compuestas de ajustes y reintegros (spec 09).
         builder.HasAlternateKey(item => new { item.Id, item.SaleId }).HasName("uq_sale_items_id_sale");
         builder.HasIndex(item => item.SaleId).HasDatabaseName("ix_sale_items_sale_id");
+        builder.HasIndex(item => new { item.SaleComboId, item.SaleId }).HasDatabaseName("ix_sale_items_sale_combo_id");
         builder.HasIndex(item => item.MenuItemId).HasDatabaseName("ix_sale_items_menu_item_id");
     }
 }

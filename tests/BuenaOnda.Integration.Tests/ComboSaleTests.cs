@@ -1,0 +1,95 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace BuenaOnda.Integration.Tests;
+
+public class ComboSaleTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOndaApiFactory>
+{
+    [Fact]
+    public async Task A_combo_adds_its_lines_with_its_discount_and_is_changed_as_a_whole()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var admin = factory.CreateClient();
+        var login = await ReadAsync(await admin.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new { email = factory.AdminEmail, password = factory.AdminPassword },
+            cancellationToken));
+        admin.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
+
+        var categoryId = await CreateAsync("/api/v1/categories", new { name = "Combos" });
+        var burgerId = await CreateAsync(
+            "/api/v1/menu-items", new { categoryId, name = "Hamburguesa doble", price = 10.05m });
+        var friesId = await CreateAsync(
+            "/api/v1/menu-items", new { categoryId, name = "Papas grandes", price = 3.30m });
+        var comboId = await CreateAsync(
+            "/api/v1/combos",
+            new
+            {
+                name = "Combo doble",
+                discountType = "PERCENTAGE",
+                discountValue = 15m,
+                items = new[] { new { menuItemId = burgerId, quantity = 1m }, new { menuItemId = friesId, quantity = 1m } },
+            });
+        var discountId = await CreateAsync(
+            "/api/v1/discounts", new { name = "Combo diez", discountType = "PERCENTAGE", value = 10m });
+        var saleId = await CreateAsync("/api/v1/sales", new { saleType = "DIRECT" });
+        var salePath = $"/api/v1/sales/{saleId}";
+
+        // Dos combos: líneas al doble y 15 % de 26,70 = 4,005, redondeado a 4,01.
+        var sale = await ReadAsync(await PostAsync($"{salePath}/combos", new { comboId, quantity = 2 }));
+        var combo = sale.GetProperty("combos")[0];
+        var saleComboId = combo.GetProperty("saleComboId").GetInt64();
+        var items = sale.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal([2m, 2m], items.Select(item => item.GetProperty("quantity").GetDecimal()));
+        Assert.All(items, item => Assert.Equal(saleComboId, item.GetProperty("saleComboId").GetInt64()));
+        Assert.Equal((26.70m, 4.01m, 22.69m), (
+            combo.GetProperty("listAmount").GetDecimal(),
+            combo.GetProperty("discountAmount").GetDecimal(),
+            combo.GetProperty("totalAmount").GetDecimal()));
+        Assert.Equal(22.69m, sale.GetProperty("totalAmount").GetDecimal());
+
+        // Sus líneas no se editan solas y no admite descuentos generales.
+        await AssertErrorAsync(
+            await admin.DeleteAsync($"{salePath}/items/{items[0].GetProperty("id").GetInt64()}", cancellationToken),
+            HttpStatusCode.Conflict,
+            "sales.item_in_combo");
+        await AssertErrorAsync(
+            await PostAsync($"{salePath}/discounts", new { discountId }),
+            HttpStatusCode.UnprocessableEntity,
+            "sales.combo_with_discounts");
+
+        // Tres combos: 40,05 − 6,01.
+        sale = await ReadAsync(await admin.PutAsJsonAsync(
+            $"{salePath}/combos/{saleComboId}", new { quantity = 3 }, cancellationToken));
+        Assert.Equal(34.04m, sale.GetProperty("totalAmount").GetDecimal());
+        Assert.Equal(
+            [3m, 3m],
+            sale.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("quantity").GetDecimal()));
+
+        sale = await ReadAsync(await admin.DeleteAsync($"{salePath}/combos/{saleComboId}", cancellationToken));
+        Assert.Empty(sale.GetProperty("items").EnumerateArray());
+        Assert.Empty(sale.GetProperty("combos").EnumerateArray());
+        Assert.Equal(0m, sale.GetProperty("totalAmount").GetDecimal());
+
+        Task<HttpResponseMessage> PostAsync(string path, object body) =>
+            admin.PostAsJsonAsync(path, body, cancellationToken);
+
+        async Task<long> CreateAsync(string path, object body) =>
+            (await ReadAsync(await PostAsync(path, body), HttpStatusCode.Created))
+                .GetProperty("id").GetInt64();
+
+        async Task<JsonElement> ReadAsync(
+            HttpResponseMessage response,
+            HttpStatusCode expected = HttpStatusCode.OK)
+        {
+            Assert.Equal(expected, response.StatusCode);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+        }
+
+        async Task AssertErrorAsync(HttpResponseMessage response, HttpStatusCode expected, string code) =>
+            Assert.Equal(code, (await ReadAsync(response, expected)).GetProperty("code").GetString());
+    }
+}

@@ -41,7 +41,7 @@ El listado se ordena por nombre, se pagina e incluye el precio de lista, el desc
 | RN-10-12 | Combos y descuentos generales no se combinan: con un descuento aplicado no se agrega un combo, y con un combo no se aplica un descuento (422 `sales.combo_with_discounts`) |
 | RN-10-13 | `discount_amount` de la venta = suma de los descuentos de sus combos + los descuentos generales (de los cuales, por RN-10-12, solo hay unos u otros) |
 
-Agregar un combo que no se ofrece responde 422 `sales.combo_not_offered`; un importe fijo que ya no sea menor que el total de sus líneas, por precios que bajaron, 422 `sales.combo_discount_exceeds`. Cada alta crea un combo nuevo en la venta; la pantalla suma uno al existente si lo hay. Un mismo producto puede estar en un combo y además en una línea suelta, a precio de lista.
+Un combo inexistente responde 404 `combos.not_found` y uno que no está en la venta, 404 `sales.combo_not_found`; una cantidad que no sea un entero mayor que 0, 400 `sales.invalid_combo_quantity`. Cambiar o quitar un combo con ajustes en sus líneas responde 422 `sales.item_has_adjustments`. Agregar un combo que no se ofrece responde 422 `sales.combo_not_offered`; un importe fijo que ya no sea menor que el total de sus líneas, por precios que bajaron, 422 `sales.combo_discount_exceeds`. Cada alta crea un combo nuevo en la venta; la pantalla suma uno al existente si lo hay. Un mismo producto puede estar en un combo y además en una línea suelta, a precio de lista.
 
 La venta incluye `combos`, con `saleComboId`, `comboId`, `name`, `quantity`, `listAmount`, `discountAmount` y `totalAmount`, y cada línea, `saleComboId` (nulo si es suelta).
 
@@ -94,7 +94,7 @@ Como las líneas, agregar, cambiar y quitar un combo bloquean la venta, no piden
 
 ### Etapa 2: combos en la venta
 
-- [ ] Agregar, cambiar cantidad y quitar; totales; exclusión con descuentos generales.
+- [x] Agregar, cambiar cantidad y quitar; totales; exclusión con descuentos generales.
 
 **Hecho cuando:** dos combos generan sus líneas al doble, el descuento es el esperado, sus líneas no se editan solas y un descuento general se rechaza.
 

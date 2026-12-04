@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateSale>();
         services.AddScoped<SaleItemOperations>();
         services.AddScoped<SaleDiscountOperations>();
+        services.AddScoped<SaleComboOperations>();
         services.AddScoped<RecordPayment>();
         services.AddScoped<CompleteSale>();
         services.AddScoped<CancelSale>();

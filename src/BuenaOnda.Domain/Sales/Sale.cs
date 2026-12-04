@@ -381,6 +381,11 @@ public sealed partial class Sale : Entity<long>
             return SalesErrors.NotOpen;
         }
 
+        if (_combos.Count > 0)
+        {
+            return SalesErrors.ComboWithDiscounts;
+        }
+
         if (_discounts.Any(applied => applied.DiscountId == discount.Id))
         {
             return SalesErrors.DiscountAlreadyApplied;
@@ -889,7 +894,8 @@ public sealed partial class Sale : Entity<long>
         IReadOnlyList<AdjustableLine> lines,
         Money subtotal,
         IReadOnlyList<Money> discountAmounts,
-        bool discountsChanged = false)
+        bool discountsChanged = false,
+        decimal? comboDiscount = null)
     {
         var amounts = new List<(SaleAdjustment, Money)>();
         var confirmed = ConfirmedAdjustments().ToList();
@@ -899,7 +905,8 @@ public sealed partial class Sale : Entity<long>
             return Result<IReadOnlyList<(SaleAdjustment, Money)>>.Success(amounts);
         }
 
-        var total = Money.From(subtotal.Amount - discountAmounts.Sum(amount => amount.Amount));
+        var total = Money.From(
+            subtotal.Amount - discountAmounts.Sum(amount => amount.Amount) - (comboDiscount ?? ComboDiscount()));
         var tally = new AdjustmentTally(subtotal, total, lines);
 
         foreach (var adjustment in confirmed.Where(candidate => candidate.SaleItemId is not null))
@@ -985,7 +992,13 @@ public sealed partial class Sale : Entity<long>
 
         var item = _items.SingleOrDefault(candidate => candidate.Id == itemId);
 
-        return item is null ? SalesErrors.ItemNotFound : item;
+        if (item is null)
+        {
+            return SalesErrors.ItemNotFound;
+        }
+
+        // Las líneas de un combo cambian con él (RN-10-10).
+        return item.SaleCombo is null ? item : SalesErrors.ItemInCombo;
     }
 
     private static Result<(decimal Quantity, Money Total, string? Notes)> Line(
@@ -1025,12 +1038,19 @@ public sealed partial class Sale : Entity<long>
     /// Importes de los descuentos para un subtotal, o el motivo por el que la venta no los admite: los suyos
     /// o un total por debajo de lo cobrado (RN-08-20).
     /// </summary>
-    private Result<IReadOnlyList<Money>> AmountsFor(IEnumerable<Discount> discounts, Money subtotal)
+    /// <param name="discounts">Descuentos de la venta.</param>
+    /// <param name="subtotal">Subtotal.</param>
+    /// <param name="comboDiscount">Descuentos de los combos; sin valor, los actuales.</param>
+    private Result<IReadOnlyList<Money>> AmountsFor(
+        IEnumerable<Discount> discounts,
+        Money subtotal,
+        decimal? comboDiscount = null)
     {
         var amounts = DiscountAmounts(discounts, subtotal);
 
         if (amounts.IsSuccess
-            && subtotal.Amount - amounts.Value.Sum(amount => amount.Amount) < PaidAmount.Amount)
+            && subtotal.Amount - amounts.Value.Sum(amount => amount.Amount) - (comboDiscount ?? ComboDiscount())
+                < PaidAmount.Amount)
         {
             return Result<IReadOnlyList<Money>>.Failure(SalesErrors.BelowPaid);
         }
@@ -1077,7 +1097,9 @@ public sealed partial class Sale : Entity<long>
     }
 
     /// <param name="subtotal">Suma de los totales de línea.</param>
-    /// <param name="amounts">Importes de los descuentos, en el orden en que están en la lista.</param>
+    /// <param name="amounts">
+    /// Importes de los descuentos, en el orden en que están en la lista. Los combos ya tienen el suyo.
+    /// </param>
     /// <param name="adjustments">Importes nuevos de los ajustes confirmados.</param>
     /// <param name="now">Fecha del cambio.</param>
     private void SetTotals(
@@ -1092,7 +1114,8 @@ public sealed partial class Sale : Entity<long>
         }
 
         SubtotalAmount = subtotal;
-        DiscountAmount = Money.From(amounts.Sum(amount => amount.Amount));
+        // Por RN-10-12 hay descuentos de la venta o combos, no ambos (RN-10-13).
+        DiscountAmount = Money.From(amounts.Sum(amount => amount.Amount) + ComboDiscount());
         TotalAmount = Money.From(subtotal.Amount - DiscountAmount.Amount);
 
         foreach (var (adjustment, amount) in adjustments)
