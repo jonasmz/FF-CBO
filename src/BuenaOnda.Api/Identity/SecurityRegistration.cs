@@ -12,6 +12,9 @@ namespace BuenaOnda.Api.Identity;
 
 internal static class SecurityRegistration
 {
+    /// <summary>Límite por IP de las lecturas públicas: 120 solicitudes por minuto.</summary>
+    public const string PublicRateLimitPolicy = "public";
+
     /// <summary>
     /// Registra autenticación, autorización, usuario actual y limitación de solicitudes.
     /// </summary>
@@ -79,6 +82,10 @@ internal static class SecurityRegistration
 
                 return ValueTask.CompletedTask;
             };
+            limiter.AddPolicy(PublicRateLimitPolicy, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
             limiter.AddPolicy(AuthRateLimitOptions.PolicyName, httpContext =>
             {
                 var settings = httpContext.RequestServices

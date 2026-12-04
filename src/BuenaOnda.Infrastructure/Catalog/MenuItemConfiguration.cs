@@ -20,6 +20,7 @@ internal sealed class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
             .HasConversion(price => price.Amount, amount => Money.From(amount))
             .HasPrecision(12, Money.Decimals);
         builder.Property(item => item.IsAvailable).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(item => item.ImageUpdatedAt);
         builder.Property(item => item.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.Property(item => item.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         // Columna de sistema xmin: no agrega nada a la tabla.

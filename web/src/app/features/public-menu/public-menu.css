@@ -1,0 +1,22 @@
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/playfair-display/latin-700.css';
+@import '@fontsource/playfair-display/latin-900.css';
+@import '@fontsource/dancing-script/latin-600.css';
+
+:host {
+    display: block;
+    --brand: #e8281a;
+    --brand-dark: #c61f13;
+    --accent: #f6a623;
+    font-family: 'Poppins', sans-serif;
+}
+
+.display {
+    font-family: 'Playfair Display', serif !important;
+}
+
+.script {
+    font-family: 'Dancing Script', cursive;
+}

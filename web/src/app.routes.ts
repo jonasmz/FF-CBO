@@ -23,6 +23,7 @@ export const appRoutes: Routes = [
             { path: 'admin', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/administration/administration.routes').then((m) => m.administrationRoutes) }
         ]
     },
+    { path: 'menu', title: 'Carta · Buena Onda', loadComponent: () => import('./app/features/public-menu/public-menu').then((m) => m.PublicMenu) },
     { path: 'auth', loadChildren: () => import('./app/features/identity/identity.routes').then((m) => m.identityRoutes) },
     { path: 'access-denied', title: 'Sin permiso · Buena Onda', loadComponent: () => import('./app/features/errors/access-denied').then((m) => m.AccessDenied) },
     { path: 'error', title: 'Error · Buena Onda', loadComponent: () => import('./app/features/errors/server-error').then((m) => m.ServerError) },

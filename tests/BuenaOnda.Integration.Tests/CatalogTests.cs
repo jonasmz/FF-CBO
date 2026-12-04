@@ -50,6 +50,49 @@ public class CatalogTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnda
         Assert.Equal(1000m, priceChange.GetProperty("oldValues").GetProperty("price").GetDecimal());
         Assert.Equal(1200m, priceChange.GetProperty("newValues").GetProperty("price").GetDecimal());
 
+        // Catálogo público: sin autenticación, solo lo que se ofrece y sin datos internos (SKU).
+        using var visitor = factory.CreateClient();
+        var publicCategories = await ReadAsync(await visitor.GetAsync("/api/v1/public/categories", cancellationToken));
+        Assert.Contains(publicCategories.EnumerateArray(), c => c.GetProperty("id").GetInt64() == categoryId);
+        var found = await ReadAsync(await visitor.GetAsync(
+            $"/api/v1/public/menu-items?categoryId={categoryId}&search=AGU", cancellationToken));
+        var publicItem = Assert.Single(found.GetProperty("items").EnumerateArray());
+        Assert.Equal("Agua", publicItem.GetProperty("name").GetString());
+        Assert.False(publicItem.TryGetProperty("sku", out _));
+        Assert.Empty((await ReadAsync(await visitor.GetAsync(
+            "/api/v1/public/menu-items?search=zzz", cancellationToken))).GetProperty("items").EnumerateArray());
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await visitor.GetAsync("/api/v1/menu-items", cancellationToken)).StatusCode);
+
+        // Imagen ilustrativa: se reconoce por el contenido y el catálogo público la sirve versionada.
+        static MultipartFormDataContent Upload(byte[] bytes, string fileName)
+        {
+            var form = new MultipartFormDataContent();
+            form.Add(new ByteArrayContent(bytes), "file", fileName);
+            return form;
+        }
+
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await admin.PutAsync($"/api/v1/menu-items/{itemId}/image", Upload("no es una imagen"u8.ToArray(), "a.png"), cancellationToken)).StatusCode);
+        var withImage = await ReadAsync(
+            await admin.PutAsync($"/api/v1/menu-items/{itemId}/image", Upload(png, "agua.png"), cancellationToken));
+        var imageUrl = withImage.GetProperty("imageUrl").GetString()!;
+        Assert.StartsWith($"/api/v1/public/menu-items/{itemId}/image?v=", imageUrl);
+        using var image = await visitor.GetAsync(imageUrl, cancellationToken);
+        Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(png, await image.Content.ReadAsByteArrayAsync(cancellationToken));
+        var listed = (await ReadAsync(await visitor.GetAsync(
+            $"/api/v1/public/menu-items?categoryId={categoryId}", cancellationToken)))
+            .GetProperty("items")[0];
+        Assert.Equal(imageUrl, listed.GetProperty("imageUrl").GetString());
+        await ReadAsync(await admin.DeleteAsync($"/api/v1/menu-items/{itemId}/image", cancellationToken));
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await visitor.GetAsync($"/api/v1/public/menu-items/{itemId}/image", cancellationToken)).StatusCode);
+
         var newTable = new { tableNumber = 1, capacity = 4 };
         var table = await ReadAsync(
             await admin.PostAsJsonAsync("/api/v1/tables", newTable, cancellationToken),

@@ -34,6 +34,9 @@ public sealed class MenuItem : Entity<long>
 
     public bool IsAvailable { get; private set; }
 
+    /// <summary>Cuándo se cargó la imagen ilustrativa; <c>null</c> si no tiene. Sirve de versión de la imagen.</summary>
+    public DateTimeOffset? ImageUpdatedAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -125,6 +128,26 @@ public sealed class MenuItem : Entity<long>
         Name = newName;
         Description = newDescription;
         Price = newPrice;
+        UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>Registra que se cargó (o reemplazó) la imagen del producto.</summary>
+    public void SetImage(DateTimeOffset now)
+    {
+        ImageUpdatedAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Registra que se quitó la imagen. Devuelve <c>false</c> si no tenía.</summary>
+    public bool ClearImage(DateTimeOffset now)
+    {
+        if (ImageUpdatedAt is null)
+        {
+            return false;
+        }
+
+        ImageUpdatedAt = null;
         UpdatedAt = now;
         return true;
     }

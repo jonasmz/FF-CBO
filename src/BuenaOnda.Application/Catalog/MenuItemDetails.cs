@@ -14,6 +14,7 @@ public sealed record MenuItemDetails(
     decimal Price,
     bool IsAvailable,
     bool IsOffered,
+    DateTimeOffset? ImageUpdatedAt,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string Version)
@@ -32,6 +33,7 @@ public sealed record MenuItemDetails(
             item.Price.Amount,
             item.IsAvailable,
             item.IsOffered(categoryIsActive),
+            item.ImageUpdatedAt,
             item.CreatedAt,
             item.UpdatedAt,
             item.Version.ToString(CultureInfo.InvariantCulture));
