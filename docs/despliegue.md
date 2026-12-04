@@ -165,6 +165,52 @@ Conviene usar la versión con la que se hizo la copia. Con una más nueva, la AP
 
 No ejecutar `docker compose down -v`: elimina la base y los certificados.
 
+## Servidor de pruebas en una red local
+
+Para probar con PC de la red local, sin DNS público ni servidor de correo. Es el mismo despliegue, con dos opciones en `.env`:
+
+```sh
+CADDY_TLS="tls internal"      # certificado emitido por la CA propia de Caddy
+COMPOSE_PROFILES=mail-test    # Mailpit recibe los correos, sin enviarlos
+EMAIL_HOST=mailpit
+EMAIL_PORT=1025
+EMAIL_SECURITY=None
+```
+
+Los correos se ven en `http://SERVIDOR:8025`.
+
+### Servidor en una VM de LXD
+
+La VM queda detrás del NAT de `lxdbr0`. Se fija su IP y se reenvían los puertos desde la IP del anfitrión en la red local (en modo NAT, LXD no acepta `0.0.0.0`):
+
+```sh
+lxc config device override VM eth0 ipv4.address=IP_VM
+for port in 80 443 8025; do
+    lxc config device add VM bo-$port proxy listen=tcp:IP_ANFITRION:$port connect=tcp:IP_VM:$port nat=true
+done
+```
+
+Conviene reservar la IP del anfitrión en el router: si cambia, hay que volver a crear los reenvíos. Si el anfitrión usa firewalld, debe permitir el tráfico reenviado de su zona hacia `lxdbr0` en esos puertos.
+
+### Cada PC de prueba
+
+1. **Nombre**: agregar `IP_ANFITRION DOMINIO` al archivo `hosts` (`/etc/hosts` en Linux, `C:\Windows\System32\drivers\etc\hosts` en Windows, como administrador).
+2. **Certificado**: confiar en la CA de Caddy. El sitio envía HSTS, así que el navegador no deja continuar con un certificado no confiable. Se obtiene con:
+
+   ```sh
+   docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt > buena-onda-ca.crt
+   ```
+
+   | Sistema | Instalación |
+   |---|---|
+   | Fedora | `sudo cp buena-onda-ca.crt /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust` |
+   | Linux Mint, Ubuntu, Debian | `sudo cp buena-onda-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates` |
+   | Windows | Doble clic en el archivo → **Instalar certificado** → **Equipo local** → **Entidades de certificación raíz de confianza** |
+
+   Chrome usa el almacén del sistema en Windows. En Linux usa su propio almacén (NSS): importar la CA en `chrome://certificate-manager` → **Certificados locales** → **Personalizados** → **Importar**, marcando la confianza para sitios web. Firefox necesita lo mismo en su configuración.
+
+La CA se crea con el volumen `caddy_data`: si se borra, hay que repartir la nueva.
+
 ## Aplicación web
 
 La imagen `buena-onda-web` es Caddy con la compilación de `web/` en `/srv`; las rutas están en `deploy/Caddyfile`.
