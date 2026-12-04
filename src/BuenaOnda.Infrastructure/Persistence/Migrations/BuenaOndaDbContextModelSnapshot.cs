@@ -424,6 +424,101 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                     b.ToTable("categories", (string)null);
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Catalog.Combo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DiscountType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("discount_type");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("discount_value");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("combos_pkey");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_combos_name");
+
+                    b.ToTable("combos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_combos_discount_type", "discount_type IN ('PERCENTAGE', 'FIXED_AMOUNT')");
+
+                            t.HasCheckConstraint("ck_combos_discount_value", "discount_value > 0 AND (discount_type <> 'PERCENTAGE' OR discount_value < 100)");
+                        });
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Catalog.ComboItem", b =>
+                {
+                    b.Property<long>("ComboId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("combo_id");
+
+                    b.Property<long>("MenuItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("menu_item_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("ComboId", "MenuItemId")
+                        .HasName("combo_items_pkey");
+
+                    b.HasIndex("MenuItemId")
+                        .HasDatabaseName("ix_combo_items_menu_item_id");
+
+                    b.ToTable("combo_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_combo_items_quantity", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.DiningTable", b =>
                 {
                     b.Property<long>("Id")
@@ -2182,6 +2277,23 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_cash_entries_refund");
                 });
 
+            modelBuilder.Entity("BuenaOnda.Domain.Catalog.ComboItem", b =>
+                {
+                    b.HasOne("BuenaOnda.Domain.Catalog.Combo", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ComboId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_combo_items_combo");
+
+                    b.HasOne("BuenaOnda.Domain.Catalog.MenuItem", null)
+                        .WithMany()
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_combo_items_menu_item");
+                });
+
             modelBuilder.Entity("BuenaOnda.Domain.Catalog.MenuItem", b =>
                 {
                     b.HasOne("BuenaOnda.Domain.Catalog.Category", null)
@@ -2494,6 +2606,11 @@ namespace BuenaOnda.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_user");
+                });
+
+            modelBuilder.Entity("BuenaOnda.Domain.Catalog.Combo", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("BuenaOnda.Domain.Purchasing.PurchaseOrder", b =>

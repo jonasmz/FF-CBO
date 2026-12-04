@@ -21,6 +21,11 @@ public static class CatalogAudit
     public const string MenuItemDeactivated = "menu_items.deactivated";
     public const string PriceChanged = "catalog.price_changed";
 
+    public const string ComboEntity = "combo";
+
+    public const string ComboCreated = "combos.created";
+    public const string ComboChanged = "combos.changed";
+
     public const string TableEntity = "dining_table";
 
     public const string TableCreated = "tables.created";
@@ -66,4 +71,24 @@ public static class CatalogAudit
     /// <summary>Evento sobre una mesa.</summary>
     internal static AuditEntry OnTable(string eventType, long tableId) =>
         new(eventType, TableEntity, tableId);
+
+    /// <summary>Datos auditables de un combo.</summary>
+    internal static Dictionary<string, object?> Values(Combo combo) => new()
+    {
+        ["name"] = combo.Name,
+        ["description"] = combo.Description,
+        ["discountType"] = combo.DiscountType,
+        ["discountValue"] = combo.DiscountValue,
+        ["isActive"] = combo.IsActive,
+        ["items"] = combo.Items
+            .Select(item => new Dictionary<string, object?>
+            {
+                ["menuItemId"] = item.MenuItemId,
+                ["quantity"] = item.Quantity,
+            })
+            .ToList(),
+    };
+
+    /// <summary>Evento sobre un combo.</summary>
+    internal static AuditEntry OnCombo(string eventType, long comboId) => new(eventType, ComboEntity, comboId);
 }

@@ -88,7 +88,7 @@ Como las líneas, agregar, cambiar y quitar un combo bloquean la venta, no piden
 
 ### Etapa 1: combos en el catálogo
 
-- [ ] Dominio, migración, gestión, consultas y auditoría.
+- [x] Dominio, migración, gestión, consultas y auditoría.
 
 **Hecho cuando:** se crea un combo, el listado muestra precio de lista, descuento y precio final, y un importe fijo mayor que el precio de lista se rechaza.
 

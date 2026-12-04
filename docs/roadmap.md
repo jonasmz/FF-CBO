@@ -111,6 +111,14 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
 - [x] Copia de seguridad y restauración de PostgreSQL probadas
 - [x] Claves de protección de datos persistidas y cifradas en producción
 
+## Posteriores al MVP
+
+- **[10 Combos](specs/10-combos.md)**
+  - [x] Etapa 1: combos en el catálogo
+  - [ ] Etapa 2: combos en la venta
+  - [ ] Etapa 3: reversas y cierre
+  - [ ] Integrada en `main` (rama `spec/10-combos`)
+
 ## Decisiones pendientes antes de cada hito
 
 | Antes de | Validar supuestos |
