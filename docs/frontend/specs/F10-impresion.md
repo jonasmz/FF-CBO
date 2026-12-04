@@ -134,12 +134,13 @@ Se documenta en [`docs/impresora.md`](../../impresora.md): instalar la impresora
 - [x] Cliente del agente, opciones de la PC y página `/printer` en el menú, para ADMIN y CASHIER. Reemplaza la vinculación WebUSB.
 - [x] Vista previa, impresión de prueba y apertura del cajón de prueba.
 - [x] `connect-src` del agente en el Caddyfile.
-- [ ] Validación con la XP-V320N real.
+- [x] Validación con la XP-V320N real: la prueba sale cortada, en 48 columnas y con los acentos correctos con la tabla 19. Falta probar el cajón.
 
 **Hecho cuando:** `/printer` muestra la vista previa de la prueba sin agente; con el agente en modo de prueba elige `Archivo` e imprime. Con la XP-V320N real, la prueba sale cortada, con los acentos correctos, y el cajón se abre.
 
 ### Etapa 4: ticket de venta
 
-- [ ] Botón **Ticket** en la venta completada, con vista previa, **Imprimir**, avisos de RU-10-04 y apertura del cajón de RU-10-06.
+- [x] Botón **Ticket** en la venta completada, con vista previa, **Imprimir**, avisos de RU-10-04 y apertura del cajón de RU-10-06.
+- [ ] Validación con la venta real y la XP-V320N.
 
 **Hecho cuando:** en una venta completada con descuento, una anulación, una cortesía y un reintegro en efectivo, la vista previa y el ticket impreso coinciden con el modelo, y el cajón se abre. Sin agente, la vista previa se ve y **Imprimir** avisa sin cambiar la venta.

@@ -31,6 +31,10 @@ export class AppSettings {
 
     readonly currency = signal('ARS');
 
+    readonly address = signal<string | null>(null);
+
+    readonly phone = signal<string | null>(null);
+
     readonly timeZone = signal('America/Argentina/Buenos_Aires');
 
     /** Sin aprobación, las anulaciones, cortesías y reintegros se confirman al crearlos. */
@@ -44,6 +48,8 @@ export class AppSettings {
     apply(settings: RestaurantSettings): void {
         this.name.set(settings.name);
         this.currency.set(settings.currencyCode);
+        this.address.set(settings.address);
+        this.phone.set(settings.phone);
         this.timeZone.set(settings.timeZone);
         this.requiresReversalApproval.set(settings.requiresReversalApproval);
     }
