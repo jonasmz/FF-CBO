@@ -31,7 +31,7 @@ type Action = 'test' | 'drawer';
             }
             @case ('offline') {
                 <p-message severity="warn">
-                    No se pudo conectar con el agente de impresión. Revise que esté instalado y corriendo en esta PC, y que el navegador tenga permiso para acceder a la red local.
+                    No se pudo conectar con el agente de impresión. Revise que esté instalado y corriendo en esta PC, y que el navegador tenga permiso para acceder a la red local. Un administrador puede descargarlo desde Administración → Agente de impresión.
                 </p-message>
             }
             @case ('ready') {

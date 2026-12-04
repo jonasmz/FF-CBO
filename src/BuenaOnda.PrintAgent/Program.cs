@@ -22,6 +22,10 @@ builder.WebHost.ConfigureKestrel(kestrel =>
     kestrel.Limits.MaxRequestBodySize = options.MaxJobBytes;
 });
 
+// Como servicio de Windows o de systemd, según cómo se inicie; ejecutado a mano, no cambia nada.
+builder.Services.AddWindowsService(service => service.ServiceName = "BuenaOndaPrintAgent");
+builder.Services.AddSystemd();
+
 builder.Services.AddSingleton<IRawPrinter>(services =>
 {
     IRawPrinter system = OperatingSystem.IsWindows()
