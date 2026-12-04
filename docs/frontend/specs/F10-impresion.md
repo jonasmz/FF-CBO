@@ -25,7 +25,7 @@ La API corre en un servidor remoto (`docs/despliegue.md`): no ve la impresora. E
 | Lugar | Contenido |
 |---|---|
 | Venta (`/sales/{id}`) | Botón **Imprimir ticket** en las ventas completadas |
-| `/printer` | Impresora de esta PC: vincular, desvincular, estado, abrir el cajón al imprimir, impresión de prueba y apertura del cajón de prueba |
+| `/printer` (menú Operación) | Impresora de esta PC: vincular, desvincular, estado, impresión de prueba y apertura del cajón de prueba. Opciones de la PC: abrir el cajón al imprimir y tabla de caracteres |
 
 ## Reglas
 
@@ -78,7 +78,7 @@ Los textos largos se cortan en varias líneas sin partir palabras; el importe va
 |---|---|
 | `core/printing/escpos` | Codificador ESC/POS: inicializar, página de códigos, alineación, negrita, doble alto, avance, corte parcial (`GS V 66 n`), pulso al cajón (`ESC p 0`), y armado de columnas de 48 caracteres |
 | `core/printing/usb-printer` | Servicio WebUSB: `requestDevice` con filtro de clase de impresora (7), reconexión a un dispositivo ya autorizado (`getDevices`), envío por el *endpoint* de salida *bulk* y estado de conexión |
-| `core/printing/printer-settings` | Opciones de la PC en `localStorage`: abrir el cajón al imprimir |
+| `core/printing/printer-settings` | Opciones de la PC en `localStorage`: abrir el cajón al imprimir y número de la tabla de caracteres |
 | `features/printing` | Página `/printer` y plantilla del ticket de venta, que recibe los datos y devuelve los bytes |
 | `features/sales` | Botón en la venta; reúne la venta, sus ajustes y reintegros, los medios de pago, la mesa, el empleado y la configuración |
 
@@ -86,11 +86,11 @@ La plantilla es una función pura, de los datos a los bytes, para probarla sin l
 
 ### Página de códigos
 
-Se usa la PC858 (Europa occidental con €), seleccionada con `ESC t n`. El número `n` depende del firmware: el valor se confirma con la impresión de prueba (etapa 2), que imprime `áéíóú ñÑ ü ¿¡ $`, y queda como constante.
+Se usa la PC858 (Europa occidental con €), seleccionada con `ESC t n`. El número `n` depende del firmware: por defecto 19, y se puede cambiar en cada PC desde `/printer` si la impresión de prueba, que imprime `áéíóú ñÑ ü ¿¡ °`, sale mal.
 
 ## Preparación de la PC de caja
 
-WebUSB necesita que ningún driver del sistema ocupe la impresora. Se documenta en `docs/impresora.md`:
+WebUSB necesita que ningún driver del sistema ocupe la impresora. Se documenta en [`docs/impresora.md`](../../impresora.md), que vale también para Fedora:
 
 | Sistema | Pasos |
 |---|---|
@@ -108,11 +108,12 @@ WebUSB necesita que ningún driver del sistema ocupe la impresora. Se documenta 
 
 ### Etapa 2: vinculación e impresión de prueba
 
-- [ ] Servicio WebUSB, opciones de la PC y página `/printer` en el menú, para ADMIN y CASHIER.
-- [ ] Impresión de prueba y apertura del cajón de prueba.
-- [ ] `docs/impresora.md` con la preparación de Debian y Windows.
+- [x] Servicio WebUSB, opciones de la PC y página `/printer` en el menú, para ADMIN y CASHIER.
+- [x] Impresión de prueba y apertura del cajón de prueba.
+- [ ] Validación con la XP-V320N real.
+- [x] `docs/impresora.md` con la preparación de Debian y Windows.
 
-**Hecho cuando:** con la XP-V320N real se vincula, la impresión de prueba sale con los acentos correctos y cortada, y el cajón se abre. Queda fijado el número de la página de códigos.
+**Hecho cuando:** con la XP-V320N real se vincula, la impresión de prueba sale con los acentos correctos y cortada, y el cajón se abre. Queda confirmado el número de la tabla de caracteres por defecto.
 
 ### Etapa 3: ticket de venta
 

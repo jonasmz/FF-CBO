@@ -16,6 +16,7 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
             { label: 'Ventas', icon: 'pi pi-fw pi-receipt', routerLink: ['/sales'] },
             { label: 'Anulaciones y reintegros', icon: 'pi pi-fw pi-undo', routerLink: ['/reversals'] },
             { label: 'Caja actual', icon: 'pi pi-fw pi-wallet', routerLink: ['/cash'] },
+            { label: 'Impresora', icon: 'pi pi-fw pi-print', routerLink: ['/printer'] },
             { label: 'Historial de cajas', icon: 'pi pi-fw pi-history', routerLink: ['/cash/sessions'], roles: ['ADMIN'] }
         ]
     },
