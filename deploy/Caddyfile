@@ -1,6 +1,8 @@
-# Certificado HTTPS automático para DOMAIN; HTTP redirige a HTTPS.
+# Certificado HTTPS automático para DOMAIN; HTTP redirige a HTTPS. Con CADDY_TLS="tls internal" lo emite la CA
+# propia de Caddy, para una red local sin DNS público (docs/despliegue.md#servidor-de-pruebas-en-una-red-local).
 # Un solo origen: /api y /health van a la API; el resto es la aplicación web, en /srv.
 {$DOMAIN} {
+	{$CADDY_TLS}
 	encode zstd gzip
 
 	header {
