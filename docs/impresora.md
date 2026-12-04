@@ -1,70 +1,107 @@
 # Impresora de tickets
 
-Preparación de la PC de caja para imprimir tickets por WebUSB ([SPEC-F10](frontend/specs/F10-impresion.md)). Se hace una vez por PC.
+Instalación de la impresora y del agente local en la PC de caja ([SPEC-F10](frontend/specs/F10-impresion.md)). Se hace una vez por PC.
+
+La aplicación web arma el ticket y se lo envía al **agente**, un programa que corre en la PC de caja y lo pasa sin cambios a la impresora del sistema. La impresora se instala como cualquier otra: **no se modifica el sistema** y el agente no necesita permisos de administrador.
 
 Impresora de referencia: Xprinter XP-V320N, USB, ESC/POS, papel de 80 mm.
 
-## Requisitos
+## 1. Instalar la impresora
 
-- **Chrome.** WebUSB no existe en Firefox. En otros navegadores basados en Chromium (Edge, Brave) puede funcionar: se comprueba en la consola (F12) con `'usb' in navigator`, que debe dar `true`.
-- La aplicación abierta por HTTPS, o en `http://localhost` en desarrollo.
-- Ningún driver del sistema puede estar usando la impresora: WebUSB necesita tomarla en exclusiva.
+### Windows 10
 
-## Linux (Debian, Fedora)
+Instalar el driver de Xprinter (sitio del fabricante o CD de la impresora) y conectarla por USB. Debe figurar en **Configuración → Dispositivos → Impresoras y escáneres**. Anotar su nombre exacto.
 
-El módulo `usblp` del núcleo toma las impresoras USB, y por defecto un usuario común no tiene permiso sobre el dispositivo.
+### Linux (Debian, Fedora)
 
-1. Conectar y encender la impresora, y buscar su identificador:
+Agregarla en CUPS como cola sin filtro, desde `http://localhost:631` → **Administración → Añadir impresora**:
 
-    ```sh
-    lsusb
-    # Bus 001 Device 007: ID 0483:5743 ...   ← VID:PID, por ejemplo
-    ```
+1. Elegir la impresora USB de Xprinter.
+2. En el fabricante, elegir **Raw**, y en el modelo, **Raw Queue**.
+3. Anotar el nombre de la cola, por ejemplo `XP-V320N`.
 
-2. Dar permiso al usuario con sesión iniciada. Reemplazar `0483` y `5743` por los valores de `lsusb`:
+Es lo mismo que agregar cualquier impresora: no afecta a las demás, y se quita borrando la cola.
 
-    ```sh
-    echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5743", TAG+="uaccess"' \
-        | sudo tee /etc/udev/rules.d/70-impresora-tickets.rules
-    sudo udevadm control --reload-rules
-    ```
+## 2. Publicar el agente
 
-3. Evitar que `usblp` tome la impresora, y descargarlo si ya está cargado:
+En una PC de desarrollo, desde la raíz del repositorio:
 
-    ```sh
-    echo 'blacklist usblp' | sudo tee /etc/modprobe.d/impresora-tickets.conf
-    sudo modprobe -r usblp
-    ```
+```sh
+# Windows
+dotnet publish src/BuenaOnda.PrintAgent -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o dist/print-agent-win
+# Linux
+dotnet publish src/BuenaOnda.PrintAgent -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o dist/print-agent-linux
+```
 
-    CUPS sigue funcionando con otras impresoras USB: su *backend* no depende de `usblp`.
+Cada carpeta lleva el ejecutable y `appsettings.json`. No hace falta instalar .NET en la PC de caja.
 
-4. Desconectar y volver a conectar la impresora.
+## 3. Configurar
 
-## Windows 10
+En `appsettings.json`, junto al ejecutable, poner el dominio de la aplicación en `AllowedOrigins`. El agente rechaza los pedidos de cualquier otra página:
 
-El driver de Xprinter, o el genérico de Windows, toma la impresora. Hay que asignarle WinUSB con [Zadig](https://zadig.akeo.ie/):
+```json
+"Agent": {
+  "Port": 17845,
+  "AllowedOrigins": [ "https://DOMINIO" ],
+  "DumpDirectory": null
+}
+```
 
-1. Conectar y encender la impresora.
-2. Abrir Zadig y elegir **Options → List All Devices**.
-3. Elegir la impresora en la lista. Si tiene varias interfaces, la de impresora.
-4. Elegir **WinUSB** como driver y tocar **Replace Driver**.
-5. Desconectar y volver a conectar la impresora.
+El puerto debe seguir siendo 17845: es el que usa la aplicación.
 
-Desde entonces, la impresora deja de figurar en las impresoras de Windows: solo la usa la aplicación. Para revertirlo: Administrador de dispositivos → la impresora → **Desinstalar el dispositivo**, marcando que se borre el driver, y volver a conectarla.
+## 4. Dejarlo arrancando con la sesión
 
-## Vincular y probar
+### Windows 10
 
-1. En la aplicación, abrir **Operación → Impresora**.
-2. Tocar **Vincular impresora** y elegirla en la ventana de Chrome. Si no aparece, usar **Buscar entre todos los dispositivos**: algunas impresoras no se anuncian como tales.
+1. Copiar la carpeta a `%LOCALAPPDATA%\BuenaOnda\PrintAgent`.
+2. Abrir `shell:startup` (Win + R) y crear ahí un acceso directo a `buena-onda-print-agent.exe`.
+3. Ejecutarlo una vez, o cerrar e iniciar sesión. No abre ninguna ventana.
+
+### Linux
+
+```sh
+mkdir -p ~/.local/share/buena-onda ~/.config/systemd/user
+cp -r dist/print-agent-linux ~/.local/share/buena-onda/print-agent
+cat > ~/.config/systemd/user/buena-onda-print-agent.service <<'EOF'
+[Unit]
+Description=Agente de impresión de Buena Onda
+
+[Service]
+ExecStart=%h/.local/share/buena-onda/print-agent/buena-onda-print-agent
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now buena-onda-print-agent
+```
+
+Es un servicio del usuario: no usa `sudo` ni cambia la configuración del sistema.
+
+## 5. Elegir la impresora y probar
+
+1. En la aplicación, abrir **Operación → Impresora**. La primera vez, Chrome pide permiso para acceder a los dispositivos de la red local: aceptarlo.
+2. Elegir la impresora en la lista y guardar.
 3. Tocar **Imprimir prueba**. El ticket debe salir cortado, con la regla de 48 columnas completa en una línea, y con `áéíóú ñÑ ¿¡` bien impresos.
-4. Si los acentos salen mal, cambiar **Tabla de caracteres** por otro número, guardar y repetir la prueba. Valores habituales para PC858: 19 y 16.
+4. Si los acentos salen mal, cambiar **Tabla de caracteres** por otro número, guardar y repetir. Valores habituales para PC858: 19 y 16.
 5. Tocar **Abrir cajón**: el cajón debe abrirse.
+
+## Probar sin impresora
+
+Con `DumpDirectory`, el agente agrega la impresora `Archivo`, que guarda cada trabajo como `.bin` en esa carpeta:
+
+```sh
+dotnet run --project src/BuenaOnda.PrintAgent -- --Agent:DumpDirectory=/tmp/tickets
+```
+
+En desarrollo, `AllowedOrigins` ya incluye `http://localhost:4200`.
 
 ## Problemas frecuentes
 
 | Síntoma | Causa probable |
 |---|---|
-| "El sistema está usando la impresora" | En Linux, `usblp` cargado (paso 3). En Windows, falta WinUSB |
-| La impresora no aparece al vincular | Falta el permiso de udev (paso 2), o el driver de Windows la ocupa |
-| "Este navegador no permite conectar impresoras USB" | Navegador sin WebUSB: usar Chrome |
+| "No se pudo conectar con el agente" | El agente no está corriendo, o Chrome no tiene el permiso de red local |
+| "Origen no permitido" | Falta el dominio de la aplicación en `AllowedOrigins` |
+| Imprime símbolos en lugar del ticket | En Windows, el driver procesa el trabajo: revisar que sea el de Xprinter. En Linux, la cola no es **Raw** |
 | Sale el ticket, pero el cajón no abre | El cajón va conectado al puerto RJ11 de la impresora, no a la PC |
