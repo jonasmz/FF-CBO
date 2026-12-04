@@ -21,6 +21,7 @@ public sealed class UpdateSettings(
         string? phone,
         string? email,
         string currencyCode,
+        bool requiresReversalApproval,
         string version,
         CancellationToken cancellationToken = default) =>
         unitOfWork.ExecuteAsync<RestaurantSettings>(
@@ -34,7 +35,8 @@ public sealed class UpdateSettings(
                 }
 
                 var oldValues = AdministrationAudit.Values(settings);
-                var changed = settings.Update(name, address, phone, email, currencyCode, timeProvider.GetUtcNow());
+                var changed = settings.Update(
+                    name, address, phone, email, currencyCode, requiresReversalApproval, timeProvider.GetUtcNow());
 
                 if (changed.IsFailure)
                 {

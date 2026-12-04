@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Audit;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Domain.Common;
@@ -6,19 +7,23 @@ using BuenaOnda.Domain.Sales;
 namespace BuenaOnda.Application.Sales;
 
 /// <summary>
-/// Solicita un reintegro, a nombre del usuario de la solicitud. No toca la caja ni el stock.
+/// Solicita un reintegro, a nombre del usuario de la solicitud. Si la configuración no exige aprobación, lo
+/// confirma en la misma transacción con las devoluciones indicadas.
 /// </summary>
 public sealed class RequestRefund(
     ISaleRepository sales,
     ICurrentUser currentUser,
     TimeProvider timeProvider,
     IAuditWriter audit,
+    IRestaurantSettingsRepository settingsRepository,
+    ConfirmRefund confirm,
     IUnitOfWork unitOfWork)
 {
     public Task<Result<RefundDetails>> ExecuteAsync(
         long saleId,
         IReadOnlyCollection<RefundLine> lines,
         string reason,
+        IReadOnlyList<RefundPaymentInput>? payments,
         CancellationToken cancellationToken = default) =>
         unitOfWork.ExecuteAsync<RefundDetails>(
             async token =>
@@ -48,7 +53,12 @@ public sealed class RequestRefund(
                     NewValues = RefundAudit.Values(refund),
                 });
 
-                return RefundDetails.From(refund);
+                var settings = await settingsRepository.GetAsync(token);
+
+                // Sin aprobación se confirma en la misma transacción; las dos acciones quedan auditadas.
+                return settings.RequiresReversalApproval
+                    ? RefundDetails.From(refund)
+                    : await confirm.ConfirmPendingAsync(refund.Id, payments ?? [], token);
             },
             cancellationToken);
 }

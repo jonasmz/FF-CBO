@@ -23,6 +23,7 @@ internal sealed class RestaurantSettingsConfiguration : IEntityTypeConfiguration
             .HasMaxLength(RestaurantSettings.CurrencyCodeLength)
             .IsFixedLength()
             .HasDefaultValue(RestaurantSettings.DefaultCurrencyCode);
+        builder.Property(settings => settings.RequiresReversalApproval).HasDefaultValue(true);
         builder.Property(settings => settings.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.Property(settings => settings.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         // Columna de sistema xmin: no agrega nada a la tabla.

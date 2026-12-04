@@ -17,6 +17,7 @@ Incluye configuración única, empleados y su vínculo con usuarios. No incluye 
 |---|---|
 | RN-03-01 | Existe una única configuración (`id = 1`) |
 | RN-03-02 | La moneda es un código de 3 letras; por defecto `ARS` |
+| RN-03-08 | `requiresReversalApproval` (por defecto `true`, obligatorio al editar) indica si las anulaciones, cortesías y reintegros esperan la aprobación de un ADMIN (spec 09, RN-09-02) |
 | RN-03-03 | El código de empleado es opcional y único |
 | RN-03-04 | Los empleados no se eliminan: se desactivan |
 | RN-03-05 | Un empleado se vincula como máximo con un usuario, y un usuario con un empleado |

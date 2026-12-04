@@ -58,7 +58,7 @@ type AdjustmentRow = RequestRow<Adjustment>;
                 </td>
                 <td>
                     <div class="flex flex-wrap justify-end gap-2">
-                        @if (row.request.status === 'PENDING') {
+                        @if (canConfirm() && row.request.status === 'PENDING') {
                             <p-button label="Confirmar" icon="pi pi-check" styleClass="min-h-[44px]" [loading]="busy() === row.request.id" [disabled]="busy() !== null" (onClick)="confirmRequest(row)" />
                         }
                         @if (cancellable(row)) {
@@ -78,6 +78,9 @@ export class AdjustmentInbox {
     private readonly confirm = inject(Confirm);
     private readonly notifier = inject(Notifier);
     private readonly settings = inject(AppSettings);
+
+    /** Con aprobación obligatoria, solo un ADMIN confirma. */
+    protected readonly canConfirm = computed(() => !this.settings.requiresReversalApproval() || this.session.user()?.role === 'ADMIN');
 
     private readonly table = viewChild(PagedTable);
 

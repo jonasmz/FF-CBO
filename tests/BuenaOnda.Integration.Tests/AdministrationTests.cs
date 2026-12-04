@@ -24,7 +24,7 @@ public class AdministrationTests(BuenaOndaApiFactory factory) : IClassFixture<Bu
         Assert.Equal("America/Argentina/Buenos_Aires", settings.GetProperty("timeZone").GetString());
         var updated = await ReadAsync(await client.PutAsJsonAsync(
             "/api/v1/settings",
-            new { name = "Buffet", currencyCode = "usd", version = settings.GetProperty("version").GetString() },
+            new { name = "Buffet", currencyCode = "usd", requiresReversalApproval = true, version = settings.GetProperty("version").GetString() },
             cancellationToken));
         Assert.Equal("USD", updated.GetProperty("currencyCode").GetString());
 

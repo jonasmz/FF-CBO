@@ -26,6 +26,7 @@ public static class AdministrationAudit
         ["phone"] = settings.Phone,
         ["email"] = settings.Email,
         ["currencyCode"] = settings.CurrencyCode,
+        ["requiresReversalApproval"] = settings.RequiresReversalApproval,
     };
 
     /// <summary>Datos auditables de un empleado.</summary>

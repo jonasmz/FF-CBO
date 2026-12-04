@@ -27,6 +27,8 @@ export interface Refund {
 export interface RefundData {
     reason: string;
     items: Pick<RefundItem, 'saleItemId' | 'quantity' | 'unitAmount' | 'restock'>[];
+    /** Solo sin aprobación obligatoria: el reintegro se confirma al crearlo con estas devoluciones. */
+    payments?: RefundPaymentData[] | null;
 }
 
 /** Dinero que se devuelve por un medio de pago; las devoluciones suman el total. */

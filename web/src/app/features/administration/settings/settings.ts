@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
+import { CheckboxModule } from '@openng/optimus-ui/checkbox';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { tap } from 'rxjs';
@@ -15,7 +16,7 @@ import { SettingsApi } from './settings-api';
 
 @Component({
     selector: 'app-settings',
-    imports: [ReactiveFormsModule, ButtonModule, InputTextModule, MessageModule, FieldError, StateView],
+    imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, InputTextModule, MessageModule, FieldError, StateView],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card max-w-3xl">
         <h1 class="text-2xl!">Restaurante</h1>
@@ -63,6 +64,14 @@ import { SettingsApi } from './settings-api';
                     <small class="block mt-1 text-muted-color">Se define en la instalación del sistema.</small>
                 </div>
 
+                <div class="md:col-span-2">
+                    <div class="flex items-center gap-2 min-h-[44px]">
+                        <p-checkbox inputId="settingsReversalApproval" formControlName="requiresReversalApproval" [binary]="true" />
+                        <label for="settingsReversalApproval" class="flex flex-1 self-stretch items-center cursor-pointer font-medium">Las anulaciones, cortesías y reintegros requieren aprobación</label>
+                    </div>
+                    <small class="block mt-1 text-muted-color">Si está activo, quedan pendientes hasta que un administrador las confirme. Si no, se confirman al registrarlas. Siempre quedan auditadas.</small>
+                </div>
+
                 <div class="md:col-span-2 flex justify-end">
                     <p-button type="submit" label="Guardar" [loading]="submitting()" [disabled]="submitting()" />
                 </div>
@@ -79,7 +88,8 @@ export class Settings {
         address: new FormControl('', { nonNullable: true, validators: Validators.maxLength(255) }),
         phone: new FormControl('', { nonNullable: true, validators: Validators.maxLength(30) }),
         email: new FormControl('', { nonNullable: true, validators: [Validators.email, Validators.maxLength(320)] }),
-        currencyCode: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)] })
+        currencyCode: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)] }),
+        requiresReversalApproval: new FormControl(true, { nonNullable: true })
     });
     protected readonly timeZone = signal('');
     protected readonly submitting = signal(false);
@@ -103,9 +113,9 @@ export class Settings {
         this.submitting.set(true);
         this.failure.set(null);
 
-        const { name, address, phone, email, currencyCode } = this.form.getRawValue();
+        const { name, address, phone, email, currencyCode, requiresReversalApproval } = this.form.getRawValue();
 
-        this.settings.update({ name, address: address.trim() || null, phone: phone.trim() || null, email: email.trim() || null, currencyCode, version: this.version }).subscribe({
+        this.settings.update({ name, address: address.trim() || null, phone: phone.trim() || null, email: email.trim() || null, currencyCode, requiresReversalApproval, version: this.version }).subscribe({
             next: (saved) => {
                 this.submitting.set(false);
                 this.fill(saved);
@@ -127,7 +137,8 @@ export class Settings {
             address: settings.address ?? '',
             phone: settings.phone ?? '',
             email: settings.email ?? '',
-            currencyCode: settings.currencyCode
+            currencyCode: settings.currencyCode,
+            requiresReversalApproval: settings.requiresReversalApproval
         });
     }
 

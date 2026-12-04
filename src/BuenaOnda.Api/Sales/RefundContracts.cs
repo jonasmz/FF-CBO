@@ -4,20 +4,33 @@ using BuenaOnda.Domain.Sales;
 
 namespace BuenaOnda.Api.Sales;
 
-/// <summary>Solicitud de un reintegro. El total es la suma de sus líneas.</summary>
+/// <summary>
+/// Solicitud de un reintegro. El total es la suma de sus líneas. <c>payments</c>, las devoluciones, solo se usa
+/// cuando la configuración no exige aprobación y el reintegro se confirma al crearlo.
+/// </summary>
 public sealed record RequestRefundRequest(
     [Required(ErrorMessage = "El motivo es obligatorio.")]
     [MaxLength(500, ErrorMessage = "El motivo no puede superar los 500 caracteres.")]
     string Reason,
     [Required(ErrorMessage = "Las líneas son obligatorias.")]
     [MinLength(1, ErrorMessage = "Un reintegro tiene al menos una línea.")]
-    IReadOnlyList<RefundItemRequest> Items) : IValidatableObject
+    IReadOnlyList<RefundItemRequest> Items,
+    IReadOnlyList<RefundPaymentRequest>? Payments) : IValidatableObject
 {
     // El JSON admite elementos null aunque el tipo no los declare.
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        Items is not null && Items.Any(item => item is null)
-            ? [new ValidationResult("La lista de líneas no admite elementos vacíos.", [nameof(Items)])]
-            : [];
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Items is not null && Items.Any(item => item is null))
+        {
+            yield return new ValidationResult("La lista de líneas no admite elementos vacíos.", [nameof(Items)]);
+        }
+
+        if (Payments is not null && Payments.Any(payment => payment is null))
+        {
+            yield return new ValidationResult(
+                "La lista de devoluciones no admite elementos vacíos.", [nameof(Payments)]);
+        }
+    }
 }
 
 /// <summary>

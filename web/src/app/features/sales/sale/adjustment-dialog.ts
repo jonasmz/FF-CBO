@@ -33,7 +33,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
     selector: 'app-adjustment-dialog',
     imports: [ReactiveFormsModule, ButtonModule, CheckboxModule, ...APP_DIALOG, MessageModule, SelectModule, SelectButtonModule, TextareaModule, FieldError, QuantityInput],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `<p-dialog header="Solicitar ajuste" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
+    template: `<p-dialog [header]="settings.requiresReversalApproval() ? 'Solicitar ajuste' : 'Registrar ajuste'" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
         <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
             @if (failure(); as message) {
                 <p-message severity="error" role="alert">{{ message }}</p-message>
@@ -72,11 +72,11 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
                 <app-field-error [control]="form.controls.reason" />
             </div>
 
-            <small class="text-muted-color">El importe se calcula al solicitarlo. Un administrador debe confirmarlo.</small>
+            <small class="text-muted-color">El importe se calcula al registrarlo. {{ settings.requiresReversalApproval() ? 'Un administrador debe confirmarlo.' : 'Se confirma en el momento.' }}</small>
 
             <div class="flex justify-end gap-2">
                 <p-button label="Volver" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" [disabled]="submitting()" (onClick)="closed.emit()" />
-                <p-button type="submit" label="Solicitar" styleClass="min-h-[44px]" [loading]="submitting()" [disabled]="submitting()" />
+                <p-button type="submit" [label]="settings.requiresReversalApproval() ? 'Solicitar' : 'Confirmar'" styleClass="min-h-[44px]" [loading]="submitting()" [disabled]="submitting()" />
             </div>
         </form>
     </p-dialog>`
@@ -84,7 +84,7 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 export class AdjustmentDialog implements OnInit {
     private readonly store = inject(SaleStore);
     private readonly notifier = inject(Notifier);
-    private readonly settings = inject(AppSettings);
+    protected readonly settings = inject(AppSettings);
 
     /** La venta al abrir el diálogo. */
     readonly sale = input.required<Sale>();
@@ -167,7 +167,13 @@ export class AdjustmentDialog implements OnInit {
             })
             .subscribe({
                 next: (adjustment) => {
-                    this.notifier.success('Ajuste solicitado', `${ADJUSTMENT_TYPES[adjustment.adjustmentType]} por ${formatMoney(adjustment.amount, this.settings.currency())}, pendiente de confirmación.`);
+                    const amount = `${ADJUSTMENT_TYPES[adjustment.adjustmentType]} por ${formatMoney(adjustment.amount, this.settings.currency())}`;
+
+                    if (adjustment.status === 'CONFIRMED') {
+                        this.notifier.success('Ajuste confirmado', `${amount}.`);
+                    } else {
+                        this.notifier.success('Ajuste solicitado', `${amount}, pendiente de confirmación.`);
+                    }
                     this.closed.emit();
                 },
                 error: (error: ApiError) => {
