@@ -3,7 +3,9 @@ import { CODE_PAGE_PC858 } from './escpos';
 
 const KEY = 'buena-onda.printer';
 
-interface StoredSettings {
+export interface PrinterOptions {
+    /** Nombre de la impresora en el sistema, según el agente. */
+    printer: string | null;
     openDrawer: boolean;
     codePage: number;
 }
@@ -11,6 +13,8 @@ interface StoredSettings {
 /** Opciones de impresión de esta PC y este navegador (RU-10-03); se guardan en `localStorage`. */
 @Injectable({ providedIn: 'root' })
 export class PrinterSettings {
+    readonly printer = signal<string | null>(null);
+
     /** Abrir el cajón al imprimir un ticket con cobros que afectan la caja (RU-10-06). */
     readonly openDrawer = signal(true);
 
@@ -19,7 +23,11 @@ export class PrinterSettings {
 
     constructor() {
         try {
-            const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<StoredSettings>;
+            const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<PrinterOptions>;
+
+            if (typeof stored.printer === 'string' && stored.printer) {
+                this.printer.set(stored.printer);
+            }
 
             if (typeof stored.openDrawer === 'boolean') {
                 this.openDrawer.set(stored.openDrawer);
@@ -33,9 +41,10 @@ export class PrinterSettings {
         }
     }
 
-    save(settings: StoredSettings): void {
-        this.openDrawer.set(settings.openDrawer);
-        this.codePage.set(settings.codePage);
-        localStorage.setItem(KEY, JSON.stringify(settings));
+    save(options: PrinterOptions): void {
+        this.printer.set(options.printer);
+        this.openDrawer.set(options.openDrawer);
+        this.codePage.set(options.codePage);
+        localStorage.setItem(KEY, JSON.stringify(options));
     }
 }

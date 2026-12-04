@@ -131,9 +131,10 @@ Se documenta en [`docs/impresora.md`](../../impresora.md): instalar la impresora
 
 ### Etapa 3: pantalla de impresora y vista previa
 
-- [ ] Cliente del agente, opciones de la PC y página `/printer` en el menú, para ADMIN y CASHIER. Reemplaza la vinculación WebUSB.
-- [ ] Vista previa, impresión de prueba y apertura del cajón de prueba.
-- [ ] `connect-src` del agente en el Caddyfile.
+- [x] Cliente del agente, opciones de la PC y página `/printer` en el menú, para ADMIN y CASHIER. Reemplaza la vinculación WebUSB.
+- [x] Vista previa, impresión de prueba y apertura del cajón de prueba.
+- [x] `connect-src` del agente en el Caddyfile.
+- [ ] Validación con la XP-V320N real.
 
 **Hecho cuando:** `/printer` muestra la vista previa de la prueba sin agente; con el agente en modo de prueba elige `Archivo` e imprime. Con la XP-V320N real, la prueba sale cortada, con los acentos correctos, y el cajón se abre.
 
