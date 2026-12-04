@@ -111,7 +111,7 @@ Los [supuestos](guia.md#8-supuestos-a-validar) SF-01 a SF-12 están confirmados.
 
 | Función | Condición |
 |---|---|
-| Impresión de tickets y comandas (SF-04) | Spec propia, a definir; entonces se evalúa si requiere cambios en la API |
+| Impresión de tickets y comandas (SF-04) | Ticket de venta en [F10](specs/F10-impresion.md), con un agente local y sin cambios en la API; las comandas siguen pendientes |
 
 ## Defectos pendientes
 

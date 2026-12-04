@@ -165,7 +165,7 @@ No hay pruebas de componentes ni de extremo a extremo automatizadas: los recorri
 | SF-01 | Confirmado: el access token vive en memoria; el refresh token, en `localStorage`, para mantener la sesión al recargar y entre pestañas | F01 |
 | SF-02 | Confirmado: interfaz solo en español (`es-AR`), sin sistema de traducciones | F00 |
 | SF-03 | Confirmado: no hay modo sin conexión | Todas |
-| SF-04 | Confirmado: la impresión de tickets y comandas no entra en este plan; se implementará en el futuro, en una spec propia | Futura |
+| SF-04 | Ticket de venta en F10 (agente local, ESC/POS, sin cambios en la API); comandas, más adelante | En curso |
 | SF-05 | Confirmado: el salón se actualiza cada 15 segundos y al volver a la pestaña; sin envío en tiempo real | F05 |
 | SF-06 | Confirmado: el vuelto es una calculadora en pantalla; no se guarda | F05 |
 | SF-07 | Confirmado: navegadores: versiones actuales de Chrome, Edge, Firefox y Safari (iPad) | Todas |

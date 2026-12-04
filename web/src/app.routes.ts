@@ -12,6 +12,7 @@ export const appRoutes: Routes = [
             { path: 'floor', title: 'Salón · Buena Onda', loadComponent: () => import('./app/features/sales/floor/floor').then((m) => m.Floor) },
             { path: 'sales', loadChildren: () => import('./app/features/sales/sales.routes').then((m) => m.salesRoutes) },
             { path: 'reversals', loadChildren: () => import('./app/features/reversals/reversals.routes').then((m) => m.reversalsRoutes) },
+            { path: 'printer', title: 'Impresora · Buena Onda', loadComponent: () => import('./app/features/printing/printer-page').then((m) => m.PrinterPage) },
             { path: 'cash', loadChildren: () => import('./app/features/cash/cash.routes').then((m) => m.cashRoutes) },
             { path: 'catalog', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/catalog/catalog.routes').then((m) => m.catalogRoutes) },
             { path: 'inventory', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/inventory/inventory.routes').then((m) => m.inventoryRoutes) },

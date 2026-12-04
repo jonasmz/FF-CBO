@@ -12,6 +12,7 @@ import { EmployeesApi } from '@/app/features/administration/employees/employees-
 import { CategoriesApi } from '@/app/features/catalog/categories/categories-api';
 import { MenuItem, MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
 import { PaymentMethodsApi } from '@/app/features/catalog/payment-methods/payment-methods-api';
+import { TicketDialog, TicketSource } from '@/app/features/printing/ticket-dialog';
 import { TablesApi } from '@/app/features/catalog/tables/tables-api';
 import { Confirm } from '@/app/shared/confirm/confirm';
 import { formatMoney } from '@/app/shared/format/format';
@@ -41,7 +42,7 @@ type Tab = 'products' | 'account';
  */
 @Component({
     selector: 'app-sale',
-    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, AdjustmentDialog, CancelDialog, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, RefundDialog, SaleAccount, SaleCorrections, SaleDetailsDialog],
+    imports: [RouterLink, ButtonModule, TagModule, DateTimePipe, MoneyPipe, StateView, AdjustmentDialog, CancelDialog, DiscountDialog, LineDialog, PaymentDialog, ProductSelector, RefundDialog, SaleAccount, SaleCorrections, SaleDetailsDialog, TicketDialog],
     providers: [SaleStore],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<app-state-view [loading]="!store.error() && (!store.sale() || (lookups.isLoading() && !lookups.hasValue()))" [error]="store.error() ?? lookups.error()" (retry)="retry()">
@@ -59,6 +60,9 @@ type Tab = 'products' | 'account';
                                 <p-button [attr.tabindex]="-1" label="Salón" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" styleClass="min-h-[44px]" routerLink="/floor" />
                                 @if (editable) {
                                     <p-button label="Datos de la venta" icon="pi pi-pencil" [outlined]="true" styleClass="min-h-[44px]" [disabled]="store.busy()" (onClick)="editingDetails.set(sale)" />
+                                }
+                                @if (sale.status === 'COMPLETED') {
+                                    <p-button label="Ticket" icon="pi pi-print" [outlined]="true" styleClass="min-h-[44px]" [disabled]="!ticketSource()" (onClick)="ticketing.set(true)" />
                                 }
                                 @if (editable && sale.payments.length === 0) {
                                     <p-button label="Cancelar venta" icon="pi pi-times" severity="danger" [outlined]="true" styleClass="min-h-[44px]" [disabled]="store.busy() || confirming()" (onClick)="cancelling.set(sale)" />
@@ -161,6 +165,9 @@ type Tab = 'products' | 'account';
         @if (discounting()) {
             <app-discount-dialog (closed)="discounting.set(false)" />
         }
+        @if (ticketing() && ticketSource(); as source) {
+            <app-ticket-dialog [source]="source" (closed)="ticketing.set(false)" />
+        }
         @if (paying()) {
             <app-payment-dialog [methods]="lookups.hasValue() ? lookups.value().paymentMethods : []" (methodRejected)="lookups.reload()" (closed)="paying.set(false)" />
         }`
@@ -197,6 +204,8 @@ export class SaleScreen {
 
     protected readonly paying = signal(false);
 
+    protected readonly ticketing = signal(false);
+
     protected readonly cancelling = signal<Sale | null>(null);
 
     /** Hay una confirmación abierta desde esta pantalla (RU-G-04). */
@@ -218,6 +227,29 @@ export class SaleScreen {
         const table = this.lookups.hasValue() ? this.lookups.value().tables.find((candidate) => candidate.id === sale?.tableId) : undefined;
 
         return table ? `Mesa ${table.tableNumber}` : 'Venta de mesa';
+    });
+
+    /** Lo que lleva el ticket; sin las mesas, los empleados y los medios de pago, todavía no se puede armar. */
+    protected readonly ticketSource = computed<TicketSource | null>(() => {
+        const sale = this.store.sale();
+
+        if (!sale || !this.lookups.hasValue()) {
+            return null;
+        }
+
+        const { tables, employees, paymentMethods } = this.lookups.value();
+
+        return {
+            restaurant: { name: this.settings.name(), address: this.settings.address(), phone: this.settings.phone() },
+            currencyCode: this.settings.currency(),
+            timeZone: this.settings.timeZone(),
+            sale,
+            adjustments: this.store.adjustments(),
+            refunds: this.store.refunds(),
+            paymentMethods,
+            tableNumber: tables.find((table) => table.id === sale.tableId)?.tableNumber ?? null,
+            employeeName: sale.employeeId === null ? null : employeeName(employees, sale.employeeId)
+        };
     });
 
     protected readonly employee = computed(() => {

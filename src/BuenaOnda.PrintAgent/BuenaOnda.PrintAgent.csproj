@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Sin ventana de consola en Windows; en Linux no cambia nada. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>buena-onda-print-agent</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+</Project>
