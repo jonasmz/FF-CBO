@@ -141,6 +141,6 @@ Se documenta en [`docs/impresora.md`](../../impresora.md): instalar la impresora
 ### Etapa 4: ticket de venta
 
 - [x] Botón **Ticket** en la venta completada, con vista previa, **Imprimir**, avisos de RU-10-04 y apertura del cajón de RU-10-06.
-- [ ] Validación con la venta real y la XP-V320N.
+- [x] Validación con la venta real y la XP-V320N.
 
 **Hecho cuando:** en una venta completada con descuento, una anulación, una cortesía y un reintegro en efectivo, la vista previa y el ticket impreso coinciden con el modelo, y el cajón se abre. Sin agente, la vista previa se ve y **Imprimir** avisa sin cambiar la venta.
