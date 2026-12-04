@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
+using BuenaOnda.Api.PrintAgent;
 using BuenaOnda.Application.Common;
 
 namespace BuenaOnda.Api;
@@ -32,6 +33,7 @@ internal static class DependencyInjection
         services.AddApiSecurity();
         services.AddApiNetworking();
         services.AddScoped<IOperationContext, OperationContext>();
+        services.AddSingleton<PrintAgentPackages>();
 
         return services;
     }

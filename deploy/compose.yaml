@@ -85,6 +85,8 @@ services:
       Email__UserName: ${EMAIL_USERNAME:-}
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__Security: ${EMAIL_SECURITY:-StartTls}
+      # Origen que se escribe en la configuración del agente de impresión descargado.
+      PrintAgent__AllowedOrigin: https://${DOMAIN}
       Restaurant__TimeZone: ${RESTAURANT_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Solo actúan si no hay ningún administrador.
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}

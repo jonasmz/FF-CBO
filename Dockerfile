@@ -1,4 +1,4 @@
-# Imágenes de la API (etapa por defecto), de las migraciones (--target migrations) y de Caddy con la
+# Imágenes de la API con los paquetes del agente de impresión (etapa por defecto), de las migraciones (--target migrations) y de Caddy con la
 # aplicación web (--target web).
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -14,6 +14,10 @@ RUN dotnet restore src/BuenaOnda.Api/BuenaOnda.Api.csproj
 
 COPY src/ src/
 RUN dotnet publish src/BuenaOnda.Api -c Release --no-restore -o /app -p:UseAppHost=false
+
+# Agente de impresión autónomo para Windows y Linux; la API arma con él los paquetes descargables.
+FROM build AS print-agent
+RUN sh src/BuenaOnda.PrintAgent/publish.sh /print-agent
 
 FROM build AS migration-script
 RUN dotnet tool restore \
@@ -43,6 +47,7 @@ COPY --from=web-build /web/dist/buena-onda-web/browser /srv
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
 WORKDIR /app
 COPY --from=build /app .
+COPY --from=print-agent /print-agent ./print-agent
 # Usuario sin privilegios que trae la imagen.
 USER $APP_UID
 EXPOSE 8080

@@ -1,0 +1,4 @@
+# Instaladores del agente de impresión: cada uno con los finales de línea de su sistema.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf
