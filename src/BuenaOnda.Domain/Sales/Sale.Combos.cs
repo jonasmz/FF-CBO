@@ -91,7 +91,14 @@ public sealed partial class Sale
         var comboDiscount = ComboDiscount() + discount.Value.Amount;
         var changed = Recalculate(
             Money.From(subtotal),
-            [.. Lines(), .. items.Select(item => new AdjustableLine(item.Id, item.Quantity, item.LineTotalAmount))],
+            [
+                .. Lines(),
+                .. items.Select(item => new AdjustableLine(
+                    item.Id,
+                    item.Quantity,
+                    item.LineTotalAmount,
+                    new ComboShare(linesTotal, discount.Value))),
+            ],
             comboDiscount);
 
         if (changed.IsFailure)
@@ -166,7 +173,11 @@ public sealed partial class Sale
             Money.From(subtotal),
             [
                 .. Lines().Where(other => items.All(item => item.Id != other.ItemId)),
-                .. lines.Select(line => new AdjustableLine(line.Item.Id, line.Quantity, line.Total)),
+                .. lines.Select(line => new AdjustableLine(
+                    line.Item.Id,
+                    line.Quantity,
+                    line.Total,
+                    new ComboShare(Money.From(lines.Sum(other => other.Total.Amount)), discount.Value))),
             ],
             comboDiscount);
 
@@ -213,6 +224,10 @@ public sealed partial class Sale
         SetTotals(subtotal, changed.Value.Amounts, changed.Value.Adjustments, now);
         return Result.Success();
     }
+
+    /// <summary>Total de las líneas de un combo y su descuento, para prorratear sus ajustes (RN-10-15).</summary>
+    private ComboShare ShareOf(SaleCombo saleCombo) =>
+        new(Money.From(ItemsOf(saleCombo).Sum(item => item.LineTotalAmount.Amount)), saleCombo.DiscountAmount);
 
     /// <summary>Suma de los descuentos de los combos.</summary>
     private decimal ComboDiscount() => _combos.Sum(saleCombo => saleCombo.DiscountAmount.Amount);

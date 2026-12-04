@@ -864,7 +864,13 @@ public sealed partial class Sale : Entity<long>
     }
 
     private IReadOnlyList<AdjustableLine> Lines() =>
-        [.. _items.Select(item => new AdjustableLine(item.Id, item.Quantity, item.LineTotalAmount))];
+        [
+            .. _items.Select(item => new AdjustableLine(
+                item.Id,
+                item.Quantity,
+                item.LineTotalAmount,
+                item.SaleCombo is { } saleCombo ? ShareOf(saleCombo) : null)),
+        ];
 
     /// <summary>Ajustes confirmados, en el orden en que se confirmaron.</summary>
     private IEnumerable<SaleAdjustment> ConfirmedAdjustments() =>

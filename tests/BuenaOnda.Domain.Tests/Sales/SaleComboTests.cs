@@ -69,6 +69,27 @@ public class SaleComboTests
         Assert.Equal(SalesErrors.ComboWithDiscounts, Add(sale, combo, 1).Error);
     }
 
+    [Fact]
+    public void A_combo_line_is_prorated_with_its_combo_discount_and_a_loose_line_at_list_price()
+    {
+        var user = new UserId(1);
+        var sale = NewSale();
+        sale.AddItem(_fries, _category, 1m, null, Now);
+        var added = Add(sale, NewCombo(DiscountType.Percentage, 15m), 2).Value;
+        var loose = sale.Items.Single(item => item.SaleCombo is null);
+        var burger = sale.ItemsOf(added).Single(item => item.MenuItemId == _burger.Id);
+
+        // Una de dos hamburguesas: 10,05 × (26,70 − 4,01) / 26,70 = 8,5405…
+        var voided = sale.RequestAdjustment(
+            AdjustmentType.ProductVoid, burger.Id, 1m, false, "Error", user, Now).Value;
+        Assert.Equal(8.54m, voided.Amount.Amount);
+
+        // La línea suelta no comparte el descuento del combo.
+        var free = sale.RequestAdjustment(
+            AdjustmentType.ProductVoid, loose.Id, 1m, false, "Error", user, Now).Value;
+        Assert.Equal(3.30m, free.Amount.Amount);
+    }
+
     private static Sale NewSale() => Sale.Open(SaleType.Direct, null, null, null, new UserId(1), Now).Value;
 
     private Combo NewCombo(DiscountType discountType, decimal value)

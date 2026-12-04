@@ -100,7 +100,7 @@ Como las líneas, agregar, cambiar y quitar un combo bloquean la venta, no piden
 
 ### Etapa 3: reversas y cierre
 
-- [ ] Prorrateo por combo en anulaciones, cortesías y reintegros; completar una venta con combos.
+- [x] Prorrateo por combo en anulaciones, cortesías y reintegros; completar una venta con combos.
 
 **Hecho cuando:** anular un producto de un combo devuelve su parte neta y la venta completa con el asiento y los consumos correctos.
 

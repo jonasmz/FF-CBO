@@ -8,7 +8,7 @@ namespace BuenaOnda.Integration.Tests;
 public class ComboSaleTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOndaApiFactory>
 {
     [Fact]
-    public async Task A_combo_adds_its_lines_with_its_discount_and_is_changed_as_a_whole()
+    public async Task A_combo_adds_its_lines_with_its_discount_is_changed_as_a_whole_and_completes()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var admin = factory.CreateClient();
@@ -73,6 +73,47 @@ public class ComboSaleTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOn
         Assert.Empty(sale.GetProperty("items").EnumerateArray());
         Assert.Empty(sale.GetProperty("combos").EnumerateArray());
         Assert.Equal(0m, sale.GetProperty("totalAmount").GetDecimal());
+
+        // Tres combos de nuevo; se anula una hamburguesa, que devuelve su parte neta del descuento del combo:
+        // 10,05 × 34,04 / 40,05 = 8,5418…
+        var breadId = await CreateAsync(
+            "/api/v1/ingredients", new { name = "Pan de combo", baseUnit = "u", unitPrice = 0.5m });
+        await ReadAsync(await admin.PutAsJsonAsync(
+            $"/api/v1/menu-items/{burgerId}/recipe",
+            new { items = new[] { new { ingredientId = breadId, quantityRequired = 1m } } },
+            cancellationToken));
+        sale = await ReadAsync(await PostAsync($"{salePath}/combos", new { comboId, quantity = 3 }));
+        var burgerItemId = sale.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("menuItemId").GetInt64() == burgerId)
+            .GetProperty("id").GetInt64();
+        var voided = await ReadAsync(
+            await PostAsync(
+                $"{salePath}/adjustments",
+                new { adjustmentType = "PRODUCT_VOID", saleItemId = burgerItemId, quantity = 1m, restock = true, reason = "Error" }),
+            HttpStatusCode.Created);
+        Assert.Equal(8.54m, voided.GetProperty("amount").GetDecimal());
+        await ReadAsync(await admin.PostAsync(
+            $"/api/v1/adjustments/{voided.GetProperty("id").GetInt64()}/confirm", null, cancellationToken));
+
+        // Se cobra el resto y se completa: el asiento es por el total y se consumen dos panes.
+        var cashId = (await GetAsync("/api/v1/payment-methods")).GetProperty("items").EnumerateArray()
+            .First(method => method.GetProperty("affectsCashBalance").GetBoolean())
+            .GetProperty("id").GetInt64();
+        var sessionId = await CreateAsync("/api/v1/cash-sessions", new { openingAmount = 0m });
+        await ReadAsync(await PostAsync($"{salePath}/payments", new { paymentMethodId = cashId, amount = 25.50m }));
+        sale = await ReadAsync(await admin.PostAsync($"{salePath}/complete", null, cancellationToken));
+        Assert.Equal("COMPLETED", sale.GetProperty("status").GetString());
+
+        var result = (await GetAsync($"/api/v1/cash-sessions/{sessionId}/summary")).GetProperty("salesResult");
+        Assert.Equal((34.04m, -8.54m, 25.50m), (
+            result.GetProperty("salesAmount").GetDecimal(),
+            result.GetProperty("productVoidsAmount").GetDecimal(),
+            result.GetProperty("netAmount").GetDecimal()));
+        Assert.Equal(
+            -2m,
+            (await GetAsync($"/api/v1/ingredients/{breadId}")).GetProperty("stockQuantity").GetDecimal());
+
+        Task<JsonElement> GetAsync(string path) => admin.GetFromJsonAsync<JsonElement>(path, cancellationToken);
 
         Task<HttpResponseMessage> PostAsync(string path, object body) =>
             admin.PostAsJsonAsync(path, body, cancellationToken);
