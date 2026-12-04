@@ -13,6 +13,15 @@ export interface RefundItem {
     restock: boolean;
 }
 
+/** Dinero devuelto al confirmar un reintegro; `amount` es positivo. */
+export interface RefundPayment {
+    id: number;
+    paymentMethodId: number;
+    amount: number;
+    reference: string | null;
+    refundedAt: string;
+}
+
 export interface Refund {
     id: number;
     saleId: number;
@@ -22,6 +31,8 @@ export interface Refund {
     createdByUserId: number;
     createdAt: string;
     items: RefundItem[];
+    /** Solo en los confirmados. */
+    payments: RefundPayment[];
 }
 
 export interface RefundData {

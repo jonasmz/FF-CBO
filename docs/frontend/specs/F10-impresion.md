@@ -38,7 +38,7 @@ La API corre en un servidor remoto (`docs/despliegue.md`): no ve la impresora. E
 | RU-10-05 | El ticket muestra solo lo confirmado: los ajustes y reintegros pendientes o cancelados no aparecen |
 | RU-10-06 | Si la venta tiene cobros en un medio que afecta la caja (`affectsCashBalance`) y la opción de la PC está activa (por defecto, sí), se abre el cajón al imprimir |
 | RU-10-07 | Leyenda obligatoria al pie: `NO VÁLIDO COMO FACTURA` |
-| RU-10-08 | Fechas en la zona del restaurante, e importes con la moneda de la configuración |
+| RU-10-08 | Fechas en la zona del restaurante. Importes sin símbolo, con dos decimales; el código de moneda de la configuración acompaña a los totales |
 | RU-10-09 | Mientras imprime, el botón queda ocupado y no se reenvía (RU-G-04) |
 
 ## Contenido del ticket
@@ -57,12 +57,12 @@ Mesa 4 · Atendió: Juan Pérez                     ← o "Venta directa"; sin e
 ------------------------------------------------
 Subtotal                              13.500,00
 Descuento Happy hour                  -1.350,00   ← uno por descuento aplicado
-TOTAL                                 12.150,00   ← negrita, doble alto
+TOTAL ARS                             12.150,00   ← negrita, doble alto
 Anulación 1 x Gaseosa lata            -1.500,00   ← ajustes confirmados
 Cortesía de la venta                    -650,00
-TOTAL A PAGAR                         10.000,00   ← solo si hubo ajustes
+TOTAL A PAGAR ARS                     10.000,00   ← solo si hubo ajustes
 ------------------------------------------------
-Efectivo                              10.000,00   ← cobros por medio
+Efectivo                              10.000,00   ← cobros sumados por medio
 Reintegro (Efectivo)                  -2.000,00   ← devoluciones de reintegros confirmados
 Saldo pendiente                            0,00   ← solo si no es 0
 ------------------------------------------------
@@ -101,8 +101,8 @@ WebUSB necesita que ningún driver del sistema ocupe la impresora. Se documenta 
 
 ### Etapa 1: codificador y plantilla
 
-- [ ] Codificador ESC/POS y plantilla del ticket de venta.
-- [ ] Prueba mínima de la plantilla: columnas, cortes de línea, importes negativos y omisión de lo no confirmado.
+- [x] Codificador ESC/POS y plantilla del ticket de venta.
+- [x] Prueba mínima de la plantilla: columnas, cortes de línea, importes negativos y omisión de lo no confirmado.
 
 **Hecho cuando:** la prueba de la plantilla pasa con una venta con descuento, una anulación, una cortesía y un reintegro.
 
