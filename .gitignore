@@ -500,3 +500,6 @@ deploy/backups/
 web/node_modules/
 web/dist/
 web/.angular/
+
+# Agente de impresión publicado (docs/impresora.md)
+/dist/
