@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of, switchMap } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { FieldError } from '@/app/shared/field-error/field-error';
@@ -58,26 +58,24 @@ import { MenuItem, MenuItemsApi } from './menu-items-api';
                 <app-field-error [control]="form.controls.description" />
             </div>
 
-            @if (item()) {
-                <div>
-                    <span class="block font-medium mb-2">Imagen</span>
-                    <div class="flex items-center gap-4">
-                        @if (imageUrl(); as url) {
-                            <img [src]="url" alt="Imagen actual del producto" class="w-24 h-24 object-cover rounded-border" />
-                        } @else {
-                            <div class="w-24 h-24 rounded-border border border-surface flex items-center justify-center text-muted-color text-sm text-center">Sin imagen</div>
+            <div>
+                <span class="block font-medium mb-2">Imagen</span>
+                <div class="flex items-center gap-4">
+                    @if (imageUrl(); as url) {
+                        <img [src]="url" alt="Imagen actual del producto" class="w-24 h-24 object-cover rounded-border" />
+                    } @else {
+                        <div class="w-24 h-24 rounded-border border border-surface flex items-center justify-center text-muted-color text-sm text-center">Sin imagen</div>
+                    }
+                    <div class="flex flex-col gap-2">
+                        <input #picker type="file" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="Elegir imagen" (change)="upload(picker)" />
+                        <p-button type="button" [label]="imageUrl() ? 'Cambiar imagen' : 'Cargar imagen'" icon="pi pi-upload" severity="secondary" [outlined]="true" [loading]="uploading()" [disabled]="uploading()" (onClick)="picker.click()" />
+                        @if (imageUrl()) {
+                            <p-button type="button" label="Quitar imagen" icon="pi pi-trash" severity="danger" [text]="true" [disabled]="uploading()" (onClick)="removeImage()" />
                         }
-                        <div class="flex flex-col gap-2">
-                            <input #picker type="file" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="Elegir imagen" (change)="upload(picker)" />
-                            <p-button type="button" [label]="imageUrl() ? 'Cambiar imagen' : 'Cargar imagen'" icon="pi pi-upload" severity="secondary" [outlined]="true" [loading]="uploading()" [disabled]="uploading()" (onClick)="picker.click()" />
-                            @if (imageUrl()) {
-                                <p-button type="button" label="Quitar imagen" icon="pi pi-trash" severity="danger" [text]="true" [disabled]="uploading()" (onClick)="removeImage()" />
-                            }
-                        </div>
                     </div>
-                    <small class="block mt-1 text-muted-color">JPEG, PNG o WebP de hasta 2 MB. Se guarda al elegirla.</small>
                 </div>
-            }
+                <small class="block mt-1 text-muted-color">JPEG, PNG o WebP de hasta 2 MB. {{ item() ? 'Se guarda al elegirla.' : 'Se guarda al crear el producto.' }}</small>
+            </div>
         </div>
     </app-entity-dialog>`
 })
@@ -88,7 +86,10 @@ export class MenuItemDialog implements OnInit {
     /** La imagen se guarda al elegirla y cambia la versión del producto: se sigue la última. */
     private readonly current = signal<MenuItem | null>(null);
 
-    protected readonly imageUrl = computed(() => (this.current() ?? this.item())?.imageUrl ?? null);
+    /** En un alta, la imagen elegida espera a que exista el producto; se muestra desde el navegador. */
+    private readonly pending = signal<{ file: File; url: string } | null>(null);
+
+    protected readonly imageUrl = computed(() => this.pending()?.url ?? (this.current() ?? this.item())?.imageUrl ?? null);
     protected readonly uploading = signal(false);
 
     /** `null` para un alta. */
@@ -120,6 +121,10 @@ export class MenuItemDialog implements OnInit {
         description: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) })
     });
 
+    constructor() {
+        inject(DestroyRef).onDestroy(() => this.setPending(null));
+    }
+
     ngOnInit(): void {
         const item = this.item();
 
@@ -136,7 +141,25 @@ export class MenuItemDialog implements OnInit {
         const data = { categoryId: categoryId!, price: price!, name, sku: sku.trim() || null, description: description.trim() || null };
         const item = this.current() ?? this.item();
 
-        return item ? this.menuItems.update(item.id, { ...data, version: item.version }) : this.menuItems.create(data);
+        if (item) {
+            return this.menuItems.update(item.id, { ...data, version: item.version });
+        }
+
+        // El producto queda creado aunque falle la imagen: se avisa y se puede cargar al editarlo.
+        const image = this.pending()?.file;
+
+        return this.menuItems.create(data).pipe(
+            switchMap((created) =>
+                image
+                    ? this.menuItems.setImage(created.id, image).pipe(
+                          catchError((error: unknown) => {
+                              this.notifier.warn('Producto creado sin imagen', error instanceof ApiError ? error.message : 'Puede cargarla al editarlo.');
+                              return of(created);
+                          })
+                      )
+                    : of(created)
+            )
+        );
     };
 
     protected upload(picker: HTMLInputElement): void {
@@ -145,7 +168,7 @@ export class MenuItemDialog implements OnInit {
 
         picker.value = '';
 
-        if (!file || !item) {
+        if (!file) {
             return;
         }
 
@@ -154,7 +177,11 @@ export class MenuItemDialog implements OnInit {
             return;
         }
 
-        this.change(this.menuItems.setImage(item.id, file));
+        if (item) {
+            this.change(this.menuItems.setImage(item.id, file));
+        } else {
+            this.setPending(file);
+        }
     }
 
     protected removeImage(): void {
@@ -162,7 +189,19 @@ export class MenuItemDialog implements OnInit {
 
         if (item) {
             this.change(this.menuItems.removeImage(item.id));
+        } else {
+            this.setPending(null);
         }
+    }
+
+    private setPending(file: File | null): void {
+        const previous = this.pending();
+
+        if (previous) {
+            URL.revokeObjectURL(previous.url);
+        }
+
+        this.pending.set(file ? { file, url: URL.createObjectURL(file) } : null);
     }
 
     private change(request: Observable<MenuItem>): void {
