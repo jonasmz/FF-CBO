@@ -1,7 +1,13 @@
 # Certificado HTTPS automático para DOMAIN; HTTP redirige a HTTPS. Con CADDY_TLS="tls internal" lo emite la CA
 # propia de Caddy, para una red local sin DNS público (docs/despliegue.md#servidor-de-pruebas-en-una-red-local).
 # Un solo origen: /api y /health van a la API; el resto es la aplicación web, en /srv.
-{$DOMAIN} {
+# LAN_HOST (opcional): IP o nombre adicional del servidor de pruebas, para entrar sin tocar el archivo hosts.
+{
+	# Un cliente que entra por IP no envía SNI: sin esto Caddy no sabe qué certificado usar.
+	default_sni {$DEFAULT_SNI}
+}
+
+{$DOMAIN} {$LAN_HOST} {
 	{$CADDY_TLS}
 	encode zstd gzip
 

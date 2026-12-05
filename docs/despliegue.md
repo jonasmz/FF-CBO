@@ -179,6 +179,8 @@ EMAIL_SECURITY=None
 
 Los correos se ven en `http://SERVIDOR:8025`.
 
+Para entrar también por IP, sin tocar el archivo `hosts` (por ejemplo, desde un teléfono), agregar `LAN_HOST=IP_ANFITRION`. Caddy emite un certificado para esa IP con la misma CA y la API acepta ese nombre. El agente de impresión solo acepta el origen `https://DOMINIO`: la impresión necesita entrar por el nombre.
+
 ### Servidor en una VM de LXD
 
 La VM queda detrás del NAT de `lxdbr0`. Se fija su IP y se reenvían los puertos desde la IP del anfitrión en la red local (en modo NAT, LXD no acepta `0.0.0.0`):
@@ -191,6 +193,8 @@ done
 ```
 
 Conviene reservar la IP del anfitrión en el router: si cambia, hay que volver a crear los reenvíos. Si el anfitrión usa firewalld, debe permitir el tráfico reenviado de su zona hacia `lxdbr0` en esos puertos.
+
+Si el anfitrión también tiene Docker, Docker pone la política de `FORWARD` en `DROP` y descarta el tráfico reenviado a la VM: los puertos responden desde el anfitrión pero no desde otro equipo. Se evita con `{ "ip-forward-no-drop": true }` en `/etc/docker/daemon.json` y `sudo systemctl restart docker`.
 
 ### Cada PC de prueba
 
