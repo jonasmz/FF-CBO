@@ -144,15 +144,16 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 ### Etapa 6: Excel integral
 
 - [x] Libro del informe integral, del informe de ventas y cobros y del de deudas, según el diseño (`ReportWorkbooks`). El integral incluye la hoja Ventas y cobros del período completo y por eso también cae en el tope.
-- [x] Endpoints `overview/export`, `sales-payments/export` y `debts/export`, tope de 20 000 ventas (`reports.too_large`) y auditoría `reports.exported`. `format=pdf` responde 422 `reports.format_unavailable` hasta la etapa 7. `GET /reports/sales/export` sigue vivo hasta que el frontend (F13) migre; luego se retira.
+- [x] Endpoints `overview/export`, `sales-payments/export` y `debts/export`, tope de 20 000 ventas (`reports.too_large`) y auditoría `reports.exported`. `GET /reports/sales/export` sigue vivo hasta que el frontend (F13) migre; luego se retira.
 - [ ] Abrir el libro integral en LibreOffice y en Excel (pendiente, ver etapa 1): hoy solo pasa el validador Open XML.
 
 **Hecho cuando:** los tres libros se abren sin avisos, los gráficos y las tablas responden a filtros y los totales coinciden con la pantalla.
 
 ### Etapa 7: PDF
 
-- [ ] Los mismos tres informes en PDF, con gráficos SVG y encabezados repetidos.
-- [ ] Prueba de integración del recorrido: escenario completo, consultas y descarga de ambos formatos (el archivo es un `.xlsx` o un PDF válido).
+- [x] Los mismos tres informes en PDF (`ReportPdfs`), con gráficos SVG y encabezados repetidos. El encabezado indica el restaurante (`Restaurant:Name`, por defecto «Buena Onda») y el correo de quien lo genera. En ventas y cobros el encabezado de columnas va en el de página y cada venta con sus cobros es un bloque indivisible.
+- [x] Prueba de integración del recorrido: escenario completo, consultas y descarga de ambos formatos (el archivo es un `.xlsx` válido o un PDF) y auditoría de las seis descargas.
+- [ ] Revisar a mano un PDF de muestra en el contenedor (pendiente: no se abrió visualmente en esta etapa).
 
 **Hecho cuando:** los PDF no parten una venta entre páginas, muestran número de página y se generan en la imagen de contenedor.
 

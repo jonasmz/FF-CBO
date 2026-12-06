@@ -2,6 +2,7 @@ using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Api.Reports.Rendering;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Application.Identity;
 using BuenaOnda.Application.Reports;
 using BuenaOnda.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -189,15 +190,14 @@ internal static class ReportEndpoints
             $"reporte-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx");
     }
 
-    private static readonly DomainError PdfNotReady = DomainError.BusinessRule(
-        "reports.format_unavailable",
-        "El formato PDF todavía no está disponible; usa xlsx.");
-
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportOverviewAsync(
         DateOnly from,
         DateOnly to,
         string? format,
         ExportReport useCase,
+        IConfiguration configuration,
+        ICurrentUser currentUser,
+        IUserAdministration users,
         CancellationToken cancellationToken)
     {
         var parsed = Format(format);
@@ -209,9 +209,21 @@ internal static class ReportEndpoints
 
         var result = await useCase.OverviewAsync(from, to, parsed.Value, cancellationToken);
 
-        return result.IsSuccess
-            ? TypedResults.File(ReportWorkbooks.Overview(result.Value), ExcelBook.ContentType, $"informe-integral-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx")
-            : result.Error.ToProblem();
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        var name = $"informe-integral-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+
+        if (parsed.Value != ExportReport.PdfFormat)
+        {
+            return TypedResults.File(ReportWorkbooks.Overview(result.Value), ExcelBook.ContentType, $"{name}.xlsx");
+        }
+
+        var (restaurant, user) = await HeaderAsync(configuration, currentUser, users, cancellationToken);
+
+        return TypedResults.File(ReportPdfs.Overview(result.Value, restaurant, user), PdfContentType, $"{name}.pdf");
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesPaymentsAsync(
@@ -223,6 +235,9 @@ internal static class ReportEndpoints
         long? employeeId,
         string? format,
         ExportReport useCase,
+        IConfiguration configuration,
+        ICurrentUser currentUser,
+        IUserAdministration users,
         CancellationToken cancellationToken)
     {
         var parsed = Format(format);
@@ -235,15 +250,30 @@ internal static class ReportEndpoints
         var result = await useCase.SalesPaymentsAsync(
             from, to, new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId), parsed.Value, cancellationToken);
 
-        return result.IsSuccess
-            ? TypedResults.File(ReportWorkbooks.SalesPayments(result.Value), ExcelBook.ContentType, $"ventas-y-cobros-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx")
-            : result.Error.ToProblem();
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        var name = $"ventas-y-cobros-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+
+        if (parsed.Value != ExportReport.PdfFormat)
+        {
+            return TypedResults.File(ReportWorkbooks.SalesPayments(result.Value), ExcelBook.ContentType, $"{name}.xlsx");
+        }
+
+        var (restaurant, user) = await HeaderAsync(configuration, currentUser, users, cancellationToken);
+
+        return TypedResults.File(ReportPdfs.SalesPayments(result.Value, restaurant, user), PdfContentType, $"{name}.pdf");
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportDebtsAsync(
         string? format,
         ExportReport useCase,
         IRestaurantCalendar calendar,
+        IConfiguration configuration,
+        ICurrentUser currentUser,
+        IUserAdministration users,
         CancellationToken cancellationToken)
     {
         var parsed = Format(format);
@@ -255,16 +285,31 @@ internal static class ReportEndpoints
 
         var result = await useCase.DebtsAsync(parsed.Value, cancellationToken);
 
-        return result.IsSuccess
-            ? TypedResults.File(ReportWorkbooks.Debts(result.Value), ExcelBook.ContentType, $"deudas-{calendar.Today:yyyy-MM-dd}.xlsx")
-            : result.Error.ToProblem();
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        if (parsed.Value != ExportReport.PdfFormat)
+        {
+            return TypedResults.File(ReportWorkbooks.Debts(result.Value), ExcelBook.ContentType, $"deudas-{calendar.Today:yyyy-MM-dd}.xlsx");
+        }
+
+        var (restaurant, user) = await HeaderAsync(configuration, currentUser, users, cancellationToken);
+
+        return TypedResults.File(ReportPdfs.Debts(result.Value, restaurant, user), PdfContentType, $"deudas-{calendar.Today:yyyy-MM-dd}.pdf");
     }
 
-    /// <summary>Formato válido y disponible; el PDF llega en la etapa 7.</summary>
-    private static Result<string> Format(string? format)
-    {
-        var parsed = ExportReport.ParseFormat(format ?? ExportReport.XlsxFormat);
+    private static Result<string> Format(string? format) => ExportReport.ParseFormat(format ?? ExportReport.XlsxFormat);
 
-        return parsed.IsSuccess && parsed.Value == ExportReport.PdfFormat ? PdfNotReady : parsed;
+    private const string PdfContentType = PdfDoc.ContentType;
+
+    /// <summary>Nombre del restaurante (configurable) y correo de quien genera el informe, para el encabezado del PDF.</summary>
+    private static async Task<(string Restaurant, string User)> HeaderAsync(
+        IConfiguration configuration, ICurrentUser currentUser, IUserAdministration users, CancellationToken cancellationToken)
+    {
+        var account = currentUser.UserId is { } id ? await users.FindAsync(id, cancellationToken) : null;
+
+        return (configuration["Restaurant:Name"] ?? "Buena Onda", account?.Email ?? "—");
     }
 }

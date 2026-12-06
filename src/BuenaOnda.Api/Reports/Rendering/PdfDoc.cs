@@ -80,6 +80,47 @@ internal sealed class PdfDoc(string restaurant, string title, string period, str
             }
         }));
 
+    private IReadOnlyList<PdfColumn>? pageColumns;
+
+    /// <summary>
+    /// Tabla de grupos que no se parten entre páginas (una venta con sus cobros). El encabezado de columnas va en el
+    /// encabezado de cada página, así se repite aunque cada grupo sea un bloque propio.
+    /// </summary>
+    public void GroupedTable(IReadOnlyList<PdfColumn> columns, IEnumerable<(IReadOnlyList<string> Head, IReadOnlyList<string> Details, bool Highlight)> groups)
+    {
+        pageColumns = columns;
+
+        foreach (var (head, details, highlight) in groups)
+        {
+            blocks.Add(c => c.Item().ShowEntire().Table(table =>
+            {
+                table.ColumnsDefinition(def =>
+                {
+                    foreach (var column in columns)
+                    {
+                        def.RelativeColumn(column.Width);
+                    }
+                });
+
+                for (var i = 0; i < columns.Count; i++)
+                {
+                    var cell = table.Cell().Background(Colors.Grey.Lighten4).BorderTop(0.25f).BorderColor(Colors.Grey.Lighten1).Padding(3);
+                    var text = (columns[i].Right ? cell.AlignRight() : cell).Text(i < head.Count ? head[i] : "").FontSize(8.5f).Bold();
+
+                    if (highlight)
+                    {
+                        text.FontColor(Colors.Red.Darken2);
+                    }
+                }
+
+                foreach (var detail in details)
+                {
+                    table.Cell().ColumnSpan((uint)columns.Count).PaddingLeft(16).PaddingVertical(1).Text(detail).FontSize(8).FontColor(Colors.Grey.Darken2);
+                }
+            }));
+        }
+    }
+
     /// <summary>Bloque que no se parte entre páginas (una venta con sus cobros).</summary>
     public void Block(Action<IContainer> content) => blocks.Add(c => c.Item().ShowEntire().PaddingTop(4).Element(content));
 
@@ -102,6 +143,26 @@ internal sealed class PdfDoc(string restaurant, string title, string period, str
             h.Item().Text(title).FontSize(12);
             h.Item().Text($"{period} · Generado por {generatedBy}").FontSize(8).FontColor(Colors.Grey.Darken1);
             h.Item().PaddingTop(4).LineHorizontal(0.5f);
+
+            if (pageColumns is { } columns)
+            {
+                h.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(def =>
+                    {
+                        foreach (var column in columns)
+                        {
+                            def.RelativeColumn(column.Width);
+                        }
+                    });
+
+                    foreach (var column in columns)
+                    {
+                        var cell = table.Cell().Background("#1F4E79").Padding(3);
+                        (column.Right ? cell.AlignRight() : cell).Text(column.Header).FontColor(Colors.White).Bold().FontSize(8.5f);
+                    }
+                });
+            }
         });
 
         page.Content().Column(content =>
