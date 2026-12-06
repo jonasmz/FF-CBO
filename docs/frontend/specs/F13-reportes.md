@@ -89,8 +89,8 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 ### Etapa 6: gráficos
 
-- [ ] Instalar `chart.js` y crear el envoltorio `chart` con el tema.
-- [ ] Ventas por día, por hora y por día de la semana; por tipo y por categoría; cobrado por medio.
+- [x] Instalar `chart.js` y crear el envoltorio `chart` con el tema.
+- [x] Ventas por día, por hora y por día de la semana; por tipo y por categoría; cobrado por medio.
 
 **Hecho cuando (FX-13-06):** continúa FX-13-01. Los gráficos se ven bien en tema claro y oscuro, cada uno tiene su resumen accesible y el paquete inicial no crece.
 

@@ -8,6 +8,7 @@ import { Notifier } from '@/app/core/notifications/notifier';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { formatMoney } from '@/app/shared/format/format';
 import { LocalDatePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
+import { Chart } from '@/app/shared/chart/chart';
 import { KpiCard } from '@/app/shared/kpi-card/kpi-card';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { ReportFilterState } from './report-filter-state';
@@ -17,7 +18,7 @@ import { ReportsApi } from './reports-api';
 /** Cobros del período y deuda abierta de hoy (por antigüedad y por empleado). Solo ADMIN. */
 @Component({
     selector: 'app-collections',
-    imports: [RouterLink, ButtonModule, MessageModule, MoneyPipe, LocalDatePipe, KpiCard, StateView, ReportFilters],
+    imports: [RouterLink, ButtonModule, MessageModule, MoneyPipe, LocalDatePipe, KpiCard, StateView, ReportFilters, Chart],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -49,6 +50,10 @@ import { ReportsApi } from './reports-api';
                         <app-kpi-card label="Deuda abierta" [value]="money(debt.openAmount)" [help]="'A hoy (' + debt.asOf + '), sin importar el período.'" />
                         <app-kpi-card label="Deuda generada" [value]="money(debt.generatedAmount)" [help]="debt.generatedCount + ' ventas del período con saldo.'" />
                         <app-kpi-card label="Cobro de deuda anterior" [value]="money(debt.debtCollectedAmount)" help="Cobrado en el período de ventas de períodos previos." />
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+                        <app-chart title="Cobrado por medio de pago" type="doughnut" categoryLabel="Medio" [labels]="methodLabels()" [series]="[{ label: 'Cobrado neto', data: methodValues() }]" [format]="fmt" />
                     </div>
 
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
@@ -129,6 +134,10 @@ export class Collections {
 
         return rate === null ? '—' : `${(rate * 100).toLocaleString('es', { maximumFractionDigits: 1 })} %`;
     });
+
+    protected readonly fmt = (value: number) => formatMoney(value, this.settings.currency());
+    protected readonly methodLabels = computed(() => (this.report.hasValue() ? this.report.value().byPaymentMethod.map((m) => m.name) : []));
+    protected readonly methodValues = computed(() => (this.report.hasValue() ? this.report.value().byPaymentMethod.map((m) => m.netAmount) : []));
 
     protected money(value: number): string {
         return formatMoney(value, this.settings.currency());
