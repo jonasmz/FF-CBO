@@ -61,8 +61,8 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 ### Etapa 2: ventas y cobros
 
-- [ ] Tabla paginada en el servidor con filtros (estado, con deuda, medio, empleado) y cobros desplegables; enlace a la venta y copia del id de cobro.
-- [ ] Descarga Excel y PDF de este informe con los filtros activos, con progreso y errores (`reports.too_large` pide acotar el rango).
+- [x] Tabla paginada en el servidor con filtros (estado, con deuda, medio, empleado) y cobros desplegables; enlace a la venta y copia del id de cobro.
+- [x] Descarga Excel y PDF de este informe con los filtros activos, con progreso y errores (`reports.too_large` pide acotar el rango).
 
 **Hecho cuando (FX-13-02):** continúa FX-13-01. Cada venta del escenario muestra los ids de sus cobros; las que no tienen cobros se ven con lista vacía; el filtro de deuda deja solo las que deben; los dos archivos se descargan y sus filas coinciden con la tabla.
 

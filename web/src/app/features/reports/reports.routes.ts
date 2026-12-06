@@ -6,6 +6,9 @@ export const reportsRoutes: Routes = [
     {
         path: '',
         providers: [ReportFilterState],
-        children: [{ path: '', title: 'Reportes · Buena Onda', loadComponent: () => import('./reports-overview').then((m) => m.ReportsOverview) }]
+        children: [
+            { path: '', title: 'Reportes · Buena Onda', loadComponent: () => import('./reports-overview').then((m) => m.ReportsOverview) },
+            { path: 'sales-payments', title: 'Ventas y cobros · Buena Onda', loadComponent: () => import('./sales-payments').then((m) => m.SalesPayments) }
+        ]
     }
 ];

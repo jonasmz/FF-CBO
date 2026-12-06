@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
+import { Page, PageRequest } from '@/app/core/api/page';
 
 export interface SalesReport {
     from: string;
@@ -41,6 +42,44 @@ export interface SalesComparison {
     indicators: SalesIndicator[];
 }
 
+export interface SalePaymentLine {
+    id: number;
+    paidAt: string;
+    paymentMethodId: number;
+    paymentMethodName: string;
+    amount: number;
+    reference: string | null;
+    userId: number;
+    userName: string;
+    cashRegisterSessionId: number;
+}
+
+export interface SalePaymentsEntry {
+    id: number;
+    number: number;
+    date: string;
+    saleType: string;
+    tableNumber: number | null;
+    employeeId: number | null;
+    employeeName: string | null;
+    status: 'OPEN' | 'COMPLETED' | 'CANCELLED';
+    totalAmount: number;
+    adjustedAmount: number;
+    paidAmount: number;
+    refundedAmount: number;
+    balanceAmount: number;
+    hasDebt: boolean;
+    payments: SalePaymentLine[];
+}
+
+/** Filtros del informe de ventas y cobros, además del rango. */
+export interface SalesPaymentsFilter {
+    status: string | null;
+    withDebt: boolean;
+    paymentMethodId: number | null;
+    employeeId: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReportsApi {
     private readonly api = inject(ApiClient);
@@ -52,4 +91,16 @@ export class ReportsApi {
     exportSales(from: string, to: string): Observable<Blob> {
         return this.api.getBlob('/reports/sales/export', { from, to });
     }
+
+    salesPayments(range: { from: string; to: string }, filter: SalesPaymentsFilter, request: PageRequest): Observable<Page<SalePaymentsEntry>> {
+        return this.api.getPage<SalePaymentsEntry>('/reports/sales-payments', request, { ...range, ...salesPaymentsQuery(filter) });
+    }
+
+    exportSalesPayments(range: { from: string; to: string }, filter: SalesPaymentsFilter, format: 'xlsx' | 'pdf'): Observable<Blob> {
+        return this.api.getBlob('/reports/sales-payments/export', { ...range, ...salesPaymentsQuery(filter), format });
+    }
+}
+
+function salesPaymentsQuery(filter: SalesPaymentsFilter) {
+    return { status: filter.status, withDebt: filter.withDebt ? true : null, paymentMethodId: filter.paymentMethodId, employeeId: filter.employeeId };
 }

@@ -36,7 +36,7 @@ const CARDS: Card[] = [
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <h1 class="text-2xl! m-0!">Reportes</h1>
-            <a routerLink="/reports/sales" class="underline">Detalle de ventas y exportación a Excel</a>
+            <nav class="flex flex-wrap gap-4"><a routerLink="sales-payments" queryParamsHandling="preserve" class="underline">Ventas y cobros</a><a routerLink="/reports/sales" class="underline">Detalle de ventas</a></nav>
         </div>
 
         <app-report-filters />
