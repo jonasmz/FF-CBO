@@ -123,9 +123,9 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 3: cobros y deudas
 
-- [ ] Fragmento SQL compartido del saldo; el filtro de ventas con deuda lo usa.
-- [ ] Cobrado por medio y por día, deuda por antigüedad y por empleado, tasa de cobro.
-- [ ] Prueba de dominio de los tramos de antigüedad.
+- [x] Fragmento SQL compartido del saldo (`SaleBalanceSql`); el filtro de ventas con deuda lo usa.
+- [x] Cobrado por medio y por día, deuda por antigüedad y por empleado, tasa de cobro (`GET /reports/collections`). La tasa usa los cobros menos devoluciones de las ventas del período entre su total menos anulaciones de producto y cortesías confirmadas.
+- [x] Prueba de dominio de los tramos de antigüedad.
 
 **Hecho cuando:** un escenario con cobro parcial, cobro posterior en otro día, ajuste y reintegro cuadra con `Sale.BalanceAmount` y el filtro de ventas con deuda.
 

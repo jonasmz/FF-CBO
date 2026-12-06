@@ -29,6 +29,16 @@ internal static class ReportEndpoints
                 + "hora y día de la semana (cada uno suma la venta neta) y las ventas por categoría (netas de "
                 + "anulaciones de producto, antes de descuentos y cortesías).");
 
+        reports.MapGet("/collections", GetCollectionsAsync)
+            .WithName("GetCollectionsReport")
+            .WithSummary("Cobros del período y deuda abierta")
+            .WithDescription(
+                "Solo ADMIN. Cobrado en el período (por fecha de cobro, menos devoluciones de dinero confirmadas en él) "
+                + "por medio de pago y por día. La deuda es una foto de hoy y no depende del período: ventas completadas "
+                + "con saldo positivo, por antigüedad (0-7, 8-30, 31-60, más de 60 días) y por empleado; además la deuda "
+                + "generada en el período, el cobro de deuda anterior y la tasa de cobro (cobrado de las ventas "
+                + "completadas en el período entre su venta neta; null si es 0).");
+
         reports.MapGet("/sales/export", ExportSalesAsync)
             .WithName("ExportSalesReport")
             .WithSummary("Exporta el reporte de ventas a Excel")
@@ -48,6 +58,17 @@ internal static class ReportEndpoints
         return result.IsSuccess
             ? TypedResults.Ok(SalesReportResponse.Of(result.Value))
             : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<CollectionsReport>, ProblemHttpResult>> GetCollectionsAsync(
+        DateOnly from,
+        DateOnly to,
+        GetCollectionsReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesAsync(

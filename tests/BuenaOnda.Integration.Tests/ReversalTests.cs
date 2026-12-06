@@ -147,6 +147,33 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
         Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(
             (await export.Content.ReadAsByteArrayAsync(cancellationToken))[..2]));
 
+        // Cobros y deuda: la primera venta quedó saldada (50 − 20 de ajustes − 30 cobrados); se cobró 30 y se
+        // devolvieron 10. Una segunda venta de 10 con 4 cobrados deja 6 de deuda, que el filtro también ve.
+        var debtSaleId = await CreateAsync("/api/v1/sales", new { saleType = "DIRECT" });
+        await ReadAsync(await PostAsync(
+            $"/api/v1/sales/{debtSaleId}/items", new { menuItemId = burgerId, quantity = 1m }));
+        await ReadAsync(await PostAsync(
+            $"/api/v1/sales/{debtSaleId}/payments", new { paymentMethodId = cardId, amount = 4m }));
+        await ReadAsync(await admin.PostAsync($"/api/v1/sales/{debtSaleId}/complete", null, cancellationToken));
+
+        var collections = await GetAsync($"/api/v1/reports/collections?{reportQuery}");
+        AssertAmounts(
+            collections.GetProperty("collected"),
+            ("paidAmount", 34m),
+            ("refundedAmount", 10m),
+            ("netAmount", 24m));
+        Assert.Equal(24m, collections.GetProperty("byPaymentMethod").EnumerateArray()
+            .Sum(m => m.GetProperty("netAmount").GetDecimal()));
+        Assert.Equal(24m, collections.GetProperty("byDay").EnumerateArray()
+            .Sum(d => d.GetProperty("netAmount").GetDecimal()));
+        var debt = collections.GetProperty("debt");
+        AssertAmounts(debt, ("openCount", 1m), ("openAmount", 6m), ("generatedAmount", 6m));
+        Assert.Equal(6m, debt.GetProperty("byAge")[0].GetProperty("amount").GetDecimal());
+        Assert.Equal(6m, debt.GetProperty("byEmployee")[0].GetProperty("amount").GetDecimal());
+        var debtSales = (await GetAsync("/api/v1/sales?withDebt=true")).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(debtSaleId, Assert.Single(debtSales).GetProperty("id").GetInt64());
+        Assert.Equal(6m, debtSales[0].GetProperty("balanceAmount").GetDecimal());
+
         var closed = await ReadAsync(
             await PostAsync($"/api/v1/cash-sessions/{sessionId}/close", new { countedAmount = 1316m }));
         Assert.Equal(1316m, closed.GetProperty("expectedClosingAmount").GetDecimal());

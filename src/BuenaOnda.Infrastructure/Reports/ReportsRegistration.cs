@@ -8,6 +8,7 @@ internal static class ReportsRegistration
     public static IServiceCollection AddReportsAdapters(this IServiceCollection services)
     {
         services.AddScoped<ISalesReportQuery, SalesReportQuery>();
+        services.AddScoped<ICollectionsQuery, CollectionsQuery>();
 
         return services;
     }
