@@ -75,8 +75,8 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 ### Etapa 4: ventas ampliadas y descarga integral
 
-- [ ] Sección Ventas: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos, en tablas.
-- [ ] Descarga Excel y PDF del informe integral. Se retira la llamada a `/reports/sales/export` (y se puede quitar el endpoint en la API).
+- [x] Sección Ventas: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos, en tablas.
+- [x] Descarga Excel y PDF del informe integral. Se retira la llamada a `/reports/sales/export` (y se puede quitar el endpoint en la API).
 
 **Hecho cuando (FX-13-04):** continúa FX-13-01. Los seis archivos de las etapas 2 a 4 se descargan con el nombre del período, se abren sin avisos y sus totales coinciden con la pantalla.
 

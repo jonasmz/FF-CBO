@@ -24,7 +24,24 @@ export interface SalesReport {
     };
     topProducts: { menuItemId: number; name: string; quantity: number; amount: number }[];
     dailySales: { date: string; salesCount: number; totalAmount: number }[];
+    breakdowns: SalesBreakdowns;
     comparison: SalesComparison | null;
+}
+
+export interface BreakdownLine {
+    key: string;
+    label: string;
+    salesCount: number;
+    netAmount: number;
+}
+
+export interface SalesBreakdowns {
+    bySaleType: BreakdownLine[];
+    byEmployee: BreakdownLine[];
+    byPaymentMethod: BreakdownLine[];
+    byHour: BreakdownLine[];
+    byWeekday: BreakdownLine[];
+    byCategory: { categoryId: number; name: string; quantity: number; amount: number }[];
 }
 
 export interface SalesIndicator {
@@ -111,8 +128,8 @@ export class ReportsApi {
         return this.api.get<SalesReport>('/reports/sales', { from, to, compare: compare ? 'true' : undefined });
     }
 
-    exportSales(from: string, to: string): Observable<Blob> {
-        return this.api.getBlob('/reports/sales/export', { from, to });
+    exportOverview(range: { from: string; to: string }, format: 'xlsx' | 'pdf'): Observable<Blob> {
+        return this.api.getBlob('/reports/overview/export', { ...range, format });
     }
 
     collections(from: string, to: string): Observable<CollectionsReport> {
