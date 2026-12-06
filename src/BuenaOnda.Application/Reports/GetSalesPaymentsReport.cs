@@ -13,6 +13,9 @@ public sealed class GetSalesPaymentsReport(
     IRestaurantCalendar calendar,
     ICurrentUser currentUser)
 {
+    /// <summary>Tope de ventas de una exportación (RN-11-20).</summary>
+    public const int MaxExportSales = 20_000;
+
     private static readonly string[] Statuses = ["OPEN", "COMPLETED", "CANCELLED"];
 
     public async Task<Result<Page<SalePaymentsEntry>>> ExecuteAsync(
@@ -21,6 +24,56 @@ public sealed class GetSalesPaymentsReport(
         SalesPaymentsFilter filter,
         PageRequest page,
         CancellationToken cancellationToken = default)
+    {
+        var error = Validate(from, to, ref filter);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
+        var start = ReportPeriod.StartOfDay(from, zone);
+        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
+
+        var sales = await query.ListSalesAsync(start, end, filter, page, cancellationToken);
+
+        return new Page<SalePaymentsEntry>(await AssembleAsync(sales.Items, cancellationToken), sales.Total);
+    }
+
+    /// <summary>Todas las ventas del informe para exportar, con tope de <see cref="MaxExportSales"/>.</summary>
+    public async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ExportAsync(
+        DateOnly from,
+        DateOnly to,
+        SalesPaymentsFilter filter,
+        CancellationToken cancellationToken = default)
+    {
+        var error = Validate(from, to, ref filter);
+
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
+
+        return await ListAllAsync(
+            ReportPeriod.StartOfDay(from, zone), ReportPeriod.StartOfDay(to.AddDays(1), zone), filter, cancellationToken);
+    }
+
+    /// <summary>Ventas completadas con saldo hoy, de cualquier fecha (foto de hoy), con tope de exportación.</summary>
+    public async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ListOpenDebtsAsync(CancellationToken cancellationToken = default)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
+
+        return await ListAllAsync(
+            DateTimeOffset.UnixEpoch,
+            ReportPeriod.StartOfDay(calendar.Today.AddDays(1), zone),
+            new SalesPaymentsFilter("COMPLETED", true, null, null),
+            cancellationToken);
+    }
+
+    private DomainError? Validate(DateOnly from, DateOnly to, ref SalesPaymentsFilter filter)
     {
         if (currentUser.Role != Role.Admin)
         {
@@ -42,15 +95,33 @@ public sealed class GetSalesPaymentsReport(
             }
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = StartOfDay(from, zone);
-        var end = StartOfDay(to.AddDays(1), zone);
+        return null;
+    }
 
-        var sales = await query.ListSalesAsync(start, end, filter, page, cancellationToken);
-        var payments = (await query.GetPaymentsAsync([.. sales.Items.Select(s => s.Id)], cancellationToken))
+    private async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ListAllAsync(
+        DateTimeOffset start,
+        DateTimeOffset end,
+        SalesPaymentsFilter filter,
+        CancellationToken cancellationToken)
+    {
+        var sales = await query.ListSalesAsync(start, end, filter, PageRequest.ForExport(MaxExportSales), cancellationToken);
+
+        if (sales.Total > MaxExportSales)
+        {
+            return ReportErrors.TooLarge;
+        }
+
+        return Result<IReadOnlyList<SalePaymentsEntry>>.Success(await AssembleAsync(sales.Items, cancellationToken));
+    }
+
+    private async Task<IReadOnlyList<SalePaymentsEntry>> AssembleAsync(
+        IReadOnlyList<SalePaymentsSaleRow> sales,
+        CancellationToken cancellationToken)
+    {
+        var payments = (await query.GetPaymentsAsync([.. sales.Select(s => s.Id)], cancellationToken))
             .ToLookup(p => p.SaleId);
 
-        var entries = sales.Items.Select(s =>
+        return [.. sales.Select(s =>
         {
             var balance = s.TotalAmount - s.AdjustedAmount - s.PaidAmount;
 
@@ -61,15 +132,6 @@ public sealed class GetSalesPaymentsReport(
                 [.. payments[s.Id].OrderBy(p => p.PaidAt).ThenBy(p => p.Id).Select(p => new SalePaymentLine(
                     p.Id, p.PaidAt, p.PaymentMethodId, p.PaymentMethodName, p.Amount, p.Reference,
                     p.UserId, p.UserName, p.CashRegisterSessionId))]);
-        });
-
-        return new Page<SalePaymentsEntry>([.. entries], sales.Total);
-    }
-
-    private static DateTimeOffset StartOfDay(DateOnly date, TimeZoneInfo zone)
-    {
-        var local = date.ToDateTime(TimeOnly.MinValue);
-
-        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
+        })];
     }
 }

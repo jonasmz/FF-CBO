@@ -24,6 +24,9 @@ public sealed record PageRequest
     /// <summary>Elementos anteriores a la página pedida.</summary>
     public int Skip => (Page - 1) * PageSize;
 
+    /// <summary>Página única y grande para exportar; no pasa por el tope de los listados.</summary>
+    internal static PageRequest ForExport(int size) => new(1, size);
+
     public static Result<PageRequest> Create(int? page = null, int? pageSize = null)
     {
         var number = page ?? DefaultPage;

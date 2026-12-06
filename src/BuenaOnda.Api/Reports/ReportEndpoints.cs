@@ -3,6 +3,7 @@ using BuenaOnda.Api.Identity;
 using BuenaOnda.Api.Reports.Rendering;
 using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Reports;
+using BuenaOnda.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Reports;
@@ -63,6 +64,28 @@ internal static class ReportEndpoints
                 "Solo ADMIN. Órdenes recibidas en el período por proveedor, ranking de ingredientes por gasto y margen "
                 + "teórico actual por producto (precio menos costo de su receta; null sin receta o con un ingrediente "
                 + "sin costo). El margen es informativo y no depende del período.");
+
+        reports.MapGet("/overview/export", ExportOverviewAsync)
+            .WithName("ExportOverviewReport")
+            .WithSummary("Exporta el informe integral")
+            .WithDescription(
+                "Solo ADMIN. from, to y format (xlsx o pdf). Hojas: Resumen con tendencia, Ventas, Cobros y deudas, "
+                + "Ventas y cobros, Caja y Compras. Tope de 20 000 ventas: si se supera, 422 reports.too_large.")
+            .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
+
+        reports.MapGet("/sales-payments/export", ExportSalesPaymentsAsync)
+            .WithName("ExportSalesPaymentsReport")
+            .WithSummary("Exporta el informe de ventas y cobros")
+            .WithDescription(
+                "Solo ADMIN. Mismos filtros que /reports/sales-payments, sin paginar; una fila por cobro repitiendo los "
+                + "datos de la venta. Tope de 20 000 ventas: si se supera, 422 reports.too_large.")
+            .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
+
+        reports.MapGet("/debts/export", ExportDebtsAsync)
+            .WithName("ExportDebtsReport")
+            .WithSummary("Exporta las deudas abiertas")
+            .WithDescription("Solo ADMIN. Foto de hoy: deuda por antigüedad y empleado, y las ventas con saldo.")
+            .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
 
         reports.MapGet("/sales/export", ExportSalesAsync)
             .WithName("ExportSalesReport")
@@ -164,5 +187,84 @@ internal static class ReportEndpoints
             SalesReportSheets.Build(result.Value),
             ExcelBook.ContentType,
             $"reporte-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx");
+    }
+
+    private static readonly DomainError PdfNotReady = DomainError.BusinessRule(
+        "reports.format_unavailable",
+        "El formato PDF todavía no está disponible; usa xlsx.");
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportOverviewAsync(
+        DateOnly from,
+        DateOnly to,
+        string? format,
+        ExportReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var parsed = Format(format);
+
+        if (parsed.IsFailure)
+        {
+            return parsed.Error.ToProblem();
+        }
+
+        var result = await useCase.OverviewAsync(from, to, parsed.Value, cancellationToken);
+
+        return result.IsSuccess
+            ? TypedResults.File(ReportWorkbooks.Overview(result.Value), ExcelBook.ContentType, $"informe-integral-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx")
+            : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesPaymentsAsync(
+        DateOnly from,
+        DateOnly to,
+        string? status,
+        bool? withDebt,
+        long? paymentMethodId,
+        long? employeeId,
+        string? format,
+        ExportReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var parsed = Format(format);
+
+        if (parsed.IsFailure)
+        {
+            return parsed.Error.ToProblem();
+        }
+
+        var result = await useCase.SalesPaymentsAsync(
+            from, to, new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId), parsed.Value, cancellationToken);
+
+        return result.IsSuccess
+            ? TypedResults.File(ReportWorkbooks.SalesPayments(result.Value), ExcelBook.ContentType, $"ventas-y-cobros-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx")
+            : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportDebtsAsync(
+        string? format,
+        ExportReport useCase,
+        IRestaurantCalendar calendar,
+        CancellationToken cancellationToken)
+    {
+        var parsed = Format(format);
+
+        if (parsed.IsFailure)
+        {
+            return parsed.Error.ToProblem();
+        }
+
+        var result = await useCase.DebtsAsync(parsed.Value, cancellationToken);
+
+        return result.IsSuccess
+            ? TypedResults.File(ReportWorkbooks.Debts(result.Value), ExcelBook.ContentType, $"deudas-{calendar.Today:yyyy-MM-dd}.xlsx")
+            : result.Error.ToProblem();
+    }
+
+    /// <summary>Formato válido y disponible; el PDF llega en la etapa 7.</summary>
+    private static Result<string> Format(string? format)
+    {
+        var parsed = ExportReport.ParseFormat(format ?? ExportReport.XlsxFormat);
+
+        return parsed.IsSuccess && parsed.Value == ExportReport.PdfFormat ? PdfNotReady : parsed;
     }
 }

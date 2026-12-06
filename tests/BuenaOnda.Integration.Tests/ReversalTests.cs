@@ -215,6 +215,29 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
         var purchases = await GetAsync($"/api/v1/reports/purchases?{reportQuery}");
         Assert.Equal(0, purchases.GetProperty("orderCount").GetInt32());
 
+        // Exportación Excel: los tres libros son un .xlsx, el formato inválido da 400, y cada descarga se audita.
+        foreach (var path in new[]
+        {
+            $"/api/v1/reports/overview/export?{reportQuery}&format=xlsx",
+            $"/api/v1/reports/sales-payments/export?{reportQuery}&format=xlsx&withDebt=true",
+            "/api/v1/reports/debts/export?format=xlsx",
+        })
+        {
+            var file = await admin.GetAsync(path, cancellationToken);
+            Assert.Equal(HttpStatusCode.OK, file.StatusCode);
+            using var book = new MemoryStream(await file.Content.ReadAsByteArrayAsync(cancellationToken));
+            using var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(book, false);
+            var errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(package, cancellationToken).ToList();
+            Assert.True(errors.Count == 0, string.Join("; ", errors.Take(5).Select(e => $"{e.Path?.XPath}: {e.Description}")));
+        }
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await admin.GetAsync($"/api/v1/reports/overview/export?{reportQuery}&format=csv", cancellationToken)).StatusCode);
+        Assert.Equal(
+            3,
+            (await GetAsync("/api/v1/audit-events?eventType=reports.exported")).GetProperty("items").GetArrayLength());
+
         async Task ConfirmAdjustmentAsync(string adjustmentType, bool restock)
         {
             var adjustmentId = await CreateAsync(
