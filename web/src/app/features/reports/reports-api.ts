@@ -120,6 +120,38 @@ export interface CollectionsReport {
     };
 }
 
+export interface CashReport {
+    from: string;
+    to: string;
+    sessionCount: number;
+    shortageAmount: number;
+    surplusAmount: number;
+    netDifferenceAmount: number;
+    sessions: {
+        id: number;
+        openedAt: string;
+        closedAt: string;
+        openedByUserName: string;
+        closedByUserName: string;
+        openingAmount: number;
+        expectedClosingAmount: number;
+        countedClosingAmount: number;
+        differenceAmount: number;
+    }[];
+    manualMovements: { userId: number; userName: string; cashInCount: number; cashInAmount: number; cashOutCount: number; cashOutAmount: number }[];
+}
+
+export interface PurchasesReport {
+    from: string;
+    to: string;
+    orderCount: number;
+    totalAmount: number;
+    suppliers: { supplierId: number; name: string; orderCount: number; amount: number }[];
+    ingredients: { ingredientId: number; name: string; baseUnit: string; quantity: number; amount: number }[];
+    /** `marginPercent` ya viene en porcentaje (65,5 = 65,5 %); null sin receta o con un ingrediente sin costo. */
+    margins: { menuItemId: number; name: string; price: number; costAmount: number | null; marginAmount: number | null; marginPercent: number | null }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReportsApi {
     private readonly api = inject(ApiClient);
@@ -134,6 +166,14 @@ export class ReportsApi {
 
     collections(from: string, to: string): Observable<CollectionsReport> {
         return this.api.get<CollectionsReport>('/reports/collections', { from, to });
+    }
+
+    cash(from: string, to: string): Observable<CashReport> {
+        return this.api.get<CashReport>('/reports/cash', { from, to });
+    }
+
+    purchases(from: string, to: string): Observable<PurchasesReport> {
+        return this.api.get<PurchasesReport>('/reports/purchases', { from, to });
     }
 
     exportDebts(format: 'xlsx' | 'pdf'): Observable<Blob> {

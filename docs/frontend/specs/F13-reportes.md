@@ -82,8 +82,8 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 ### Etapa 5: caja y compras
 
-- [ ] Sesiones con esperado, contado y diferencia resaltada.
-- [ ] Compras por proveedor, gasto por ingrediente y margen por producto.
+- [x] Sesiones con esperado, contado y diferencia resaltada.
+- [x] Compras por proveedor, gasto por ingrediente y margen por producto.
 
 **Hecho cuando (FX-13-05):** continúa FX-13-01. La diferencia de caja del escenario aparece resaltada y los totales coinciden con el resumen de la sesión.
 
