@@ -55,7 +55,7 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 - [x] Rutas por sección (`/reports` resumen; las demás se añaden en su etapa), barra de filtros con atajos y comparación, y estado en la URL. El menú apunta a `/reports`; `/reports/sales` (pantalla anterior) sigue vivo hasta que la etapa 4 lo reemplace por la sección Ventas.
 - [x] `kpi-card` y `trend-badge`; resumen con los indicadores de ventas y su tendencia, y el estado vacío con ceros y guiones.
-- [ ] Conjunto de datos `reportes` en la herramienta de fixtures: ventas con cobro parcial y posterior, deuda antigua, anulación, reintegro y una sesión de caja con diferencia.
+- [x] Conjunto de datos `reportes` en la herramienta de fixtures: ventas con cobro parcial y posterior, deuda, anulación, reintegro y una sesión de caja con diferencia. La deuda antigua no se puede crear por la API (no retrasa fechas): toda la deuda queda en el tramo de 0 a 7 días.
 
 **Hecho cuando (FX-13-01):** `reportes`. El resumen muestra los indicadores; con la comparación activa aparecen las tendencias y un rango sin ventas muestra ceros y guiones.
 
