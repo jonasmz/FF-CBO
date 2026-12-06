@@ -12,6 +12,7 @@ El orden respeta las dependencias y deja primero lo que permite vender. Cada spe
 | **W4. Reversas** | Corregir ventas con control | F06 | Solicitud y aprobación |
 | **W5. Gestión** | Abastecimiento y control | F07, F08 | Inventario, compras, auditoría y panel |
 | **W6. Cierre** | Producción | F09 | Versión desplegable |
+| **W7. Reportes** | Panel de gestión | F13 | Indicadores, gráficos, cobros y deudas, descargas |
 
 ## Dependencias
 
@@ -103,6 +104,18 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☑ | F09 3: recorrido final | FX-09-03 | `maestros` | Manual |
 | ☑ | **F09 integrada en `main`** (`spec/f09-cierre-web`) | | | |
 
+### W7. Reportes
+
+| Hecha | Etapa | Fixture | Datos | Verificación |
+|---|---|---|---|---|
+| ☐ | [F13](specs/F13-reportes.md) 1: estructura, filtros e indicadores | FX-13-01 | `reportes` | Manual |
+| ☐ | F13 2: gráficos | FX-13-02 | `reportes` | Manual |
+| ☐ | F13 3: cobros y deudas | FX-13-03 | `reportes` | Manual |
+| ☐ | F13 4: ventas y cobros | FX-13-04 | `reportes` | Manual |
+| ☐ | F13 5: caja y compras | FX-13-05 | `reportes` | Manual |
+| ☐ | F13 6: descargas | FX-13-06 | `reportes` | Manual |
+| ☐ | **F13 integrada en `main`** (`spec/f13-reportes-web`) | | | |
+
 ## Decisiones
 
 Los [supuestos](guia.md#8-supuestos-a-validar) SF-01 a SF-12 están confirmados.
@@ -121,4 +134,4 @@ Ninguno.
 
 ## Fuera de este plan
 
-Modo sin conexión, pantalla de cocina, reportes históricos, actualización en tiempo real, otros idiomas, diseño optimizado para teléfono y pruebas automatizadas de extremo a extremo.
+Modo sin conexión, pantalla de cocina, reportes programados, actualización en tiempo real, otros idiomas, diseño optimizado para teléfono y pruebas automatizadas de extremo a extremo.

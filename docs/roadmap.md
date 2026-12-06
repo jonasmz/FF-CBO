@@ -12,6 +12,7 @@ El orden respeta las dependencias entre módulos. Cada spec se desarrolla en su 
 | **H4. Operación** | Vender y cobrar | 07, 08 | Jornada completa: abrir caja, vender, cobrar, cerrar |
 | **H5. Reversas** | Corregir ventas con control | 09 | Anulaciones, cortesías y reintegros aprobados por ADMIN |
 | **H6. Cierre del MVP** | Dejarlo listo para producción | — | Versión desplegable |
+| **H7. Reportes** | Informes de la operación | 11 | Ventas, cobros y deudas con tendencias, exportables a Excel y PDF |
 
 ## Dependencias
 
@@ -111,6 +112,18 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
 - [x] Copia de seguridad y restauración de PostgreSQL probadas
 - [x] Claves de protección de datos persistidas y cifradas en producción
 
+### H7. Reportes
+
+- **[11 Reportes operativos](specs/11-reportes.md)**
+  - [ ] Etapa 1: herramientas y generadores base
+  - [ ] Etapa 2: ventas ampliadas y tendencias
+  - [ ] Etapa 3: cobros y deudas
+  - [ ] Etapa 4: ventas y cobros
+  - [ ] Etapa 5: caja, compras y margen
+  - [ ] Etapa 6: Excel integral
+  - [ ] Etapa 7: PDF
+  - [ ] Integrada en `main` (rama `spec/11-reportes`)
+
 ## Decisiones pendientes antes de cada hito
 
 | Antes de | Validar supuestos |
@@ -118,6 +131,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
 | H3 | S-01 (S-03 confirmado) |
 | H4 | Confirmados: S-02, S-04, S-05 y S-06 |
 | H5 | Confirmados: S-07 a S-10 |
+| H7 | S-11 a S-15 |
 
 El detalle está en la [guía de desarrollo](guia-desarrollo.md#9-supuestos-a-validar).
 
