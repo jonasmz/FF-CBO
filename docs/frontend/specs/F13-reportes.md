@@ -68,8 +68,8 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 ### Etapa 3: cobros y deudas
 
-- [ ] Cobrado por medio y por día, tasa de cobro, deuda abierta por antigüedad y por empleado.
-- [ ] Aviso y enlace al listado de ventas con deuda; descarga Excel y PDF de deudas.
+- [x] Cobrado por medio y por día, tasa de cobro, deuda abierta por antigüedad y por empleado.
+- [x] Aviso y enlace al listado de ventas con deuda; descarga Excel y PDF de deudas.
 
 **Hecho cuando (FX-13-03):** continúa FX-13-01. La deuda del escenario aparece en su tramo de antigüedad, coincide con el filtro de ventas con deuda y el enlace lleva a ese listado.
 

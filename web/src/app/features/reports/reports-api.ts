@@ -80,6 +80,29 @@ export interface SalesPaymentsFilter {
     employeeId: number | null;
 }
 
+export interface CollectionsReport {
+    from: string;
+    to: string;
+    days: number;
+    collected: { paidAmount: number; refundedAmount: number; netAmount: number };
+    byPaymentMethod: { paymentMethodId: number; name: string; paidAmount: number; refundedAmount: number; netAmount: number }[];
+    byDay: { date: string; paidAmount: number; refundedAmount: number; netAmount: number }[];
+    debt: {
+        asOf: string;
+        openCount: number;
+        openAmount: number;
+        byAge: { key: string; label: string; count: number; amount: number }[];
+        byEmployee: { key: string; label: string; count: number; amount: number }[];
+        generatedCount: number;
+        generatedAmount: number;
+        debtCollectedAmount: number;
+        collectedFromPeriodSales: number;
+        periodNetSales: number;
+        /** Fracción (0,85 = 85 %); null si la venta neta es 0. */
+        collectionRate: number | null;
+    };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReportsApi {
     private readonly api = inject(ApiClient);
@@ -90,6 +113,14 @@ export class ReportsApi {
 
     exportSales(from: string, to: string): Observable<Blob> {
         return this.api.getBlob('/reports/sales/export', { from, to });
+    }
+
+    collections(from: string, to: string): Observable<CollectionsReport> {
+        return this.api.get<CollectionsReport>('/reports/collections', { from, to });
+    }
+
+    exportDebts(format: 'xlsx' | 'pdf'): Observable<Blob> {
+        return this.api.getBlob('/reports/debts/export', { format });
     }
 
     salesPayments(range: { from: string; to: string }, filter: SalesPaymentsFilter, request: PageRequest): Observable<Page<SalePaymentsEntry>> {
