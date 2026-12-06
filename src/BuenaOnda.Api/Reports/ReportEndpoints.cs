@@ -1,6 +1,7 @@
 using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Api.Reports.Rendering;
+using BuenaOnda.Application.Common;
 using BuenaOnda.Application.Reports;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -39,6 +40,15 @@ internal static class ReportEndpoints
                 + "generada en el período, el cobro de deuda anterior y la tasa de cobro (cobrado de las ventas "
                 + "completadas en el período entre su venta neta; null si es 0).");
 
+        reports.MapGet("/sales-payments", GetSalesPaymentsAsync)
+            .WithName("GetSalesPaymentsReport")
+            .WithSummary("Ventas con el detalle de sus cobros")
+            .WithDescription(
+                "Solo ADMIN. Ventas completadas en el período y las que recibieron un cobro en él, cada una con sus "
+                + "cobros (id, fecha, medio, importe, referencia, usuario y sesión de caja); una venta sin cobros trae la "
+                + "lista vacía. Filtros combinables: status (OPEN, COMPLETED, CANCELLED), withDebt, paymentMethodId y "
+                + "employeeId. Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.");
+
         reports.MapGet("/sales/export", ExportSalesAsync)
             .WithName("ExportSalesReport")
             .WithSummary("Exporta el reporte de ventas a Excel")
@@ -67,6 +77,35 @@ internal static class ReportEndpoints
         CancellationToken cancellationToken)
     {
         var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<Page<SalePaymentsEntry>>, ProblemHttpResult>> GetSalesPaymentsAsync(
+        DateOnly from,
+        DateOnly to,
+        string? status,
+        bool? withDebt,
+        long? paymentMethodId,
+        long? employeeId,
+        int? page,
+        int? pageSize,
+        GetSalesPaymentsReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var request = PageRequest.Create(page, pageSize);
+
+        if (request.IsFailure)
+        {
+            return request.Error.ToProblem();
+        }
+
+        var result = await useCase.ExecuteAsync(
+            from,
+            to,
+            new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId),
+            request.Value,
+            cancellationToken);
 
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }

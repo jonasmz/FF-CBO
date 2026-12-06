@@ -131,7 +131,7 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 4: ventas y cobros
 
-- [ ] Consulta paginada con filtros y cobros anidados.
+- [x] Consulta paginada con filtros y cobros anidados (`GET /reports/sales-payments`; el número de venta es su id; orden por fecha descendente).
 
 **Hecho cuando:** cada venta del escenario muestra sus ids de cobro, las ventas sin cobro salen con lista vacía y la suma de cobros coincide con el reporte de cobros.
 

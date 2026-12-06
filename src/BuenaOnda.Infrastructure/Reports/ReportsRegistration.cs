@@ -9,6 +9,7 @@ internal static class ReportsRegistration
     {
         services.AddScoped<ISalesReportQuery, SalesReportQuery>();
         services.AddScoped<ICollectionsQuery, CollectionsQuery>();
+        services.AddScoped<ISalesPaymentsQuery, SalesPaymentsQuery>();
 
         return services;
     }

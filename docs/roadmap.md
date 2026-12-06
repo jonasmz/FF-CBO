@@ -118,7 +118,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
   - [x] Etapa 1: herramientas y generadores base (falta confirmar la apertura en LibreOffice con el libro de la etapa 6)
   - [x] Etapa 2: ventas ampliadas y tendencias
   - [x] Etapa 3: cobros y deudas
-  - [ ] Etapa 4: ventas y cobros
+  - [x] Etapa 4: ventas y cobros
   - [ ] Etapa 5: caja, compras y margen
   - [ ] Etapa 6: Excel integral
   - [ ] Etapa 7: PDF

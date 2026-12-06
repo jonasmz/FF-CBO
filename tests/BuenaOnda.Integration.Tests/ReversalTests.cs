@@ -174,6 +174,29 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
         Assert.Equal(debtSaleId, Assert.Single(debtSales).GetProperty("id").GetInt64());
         Assert.Equal(6m, debtSales[0].GetProperty("balanceAmount").GetDecimal());
 
+        // Ventas y cobros: cada venta trae sus cobros y la suma coincide con lo cobrado del reporte de cobros.
+        var salesPayments = await GetAsync($"/api/v1/reports/sales-payments?{reportQuery}");
+        var entries = salesPayments.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, salesPayments.GetProperty("total").GetInt32());
+        Assert.Equal(
+            [debtSaleId, saleId],
+            entries.Select(e => e.GetProperty("id").GetInt64()));
+        Assert.Equal(
+            [1, 2],
+            entries.Select(e => e.GetProperty("payments").GetArrayLength()));
+        Assert.Equal(34m, entries.Sum(e => e.GetProperty("payments").EnumerateArray()
+            .Sum(p => p.GetProperty("amount").GetDecimal())));
+        Assert.Equal(10m, entries[1].GetProperty("refundedAmount").GetDecimal());
+        Assert.Equal(6m, entries[0].GetProperty("balanceAmount").GetDecimal());
+        Assert.True(entries[0].GetProperty("hasDebt").GetBoolean());
+        Assert.False(entries[1].GetProperty("hasDebt").GetBoolean());
+        var onlyDebt = await GetAsync($"/api/v1/reports/sales-payments?{reportQuery}&withDebt=true");
+        Assert.Equal(debtSaleId, Assert.Single(onlyDebt.GetProperty("items").EnumerateArray())
+            .GetProperty("id").GetInt64());
+        var byCash = await GetAsync($"/api/v1/reports/sales-payments?{reportQuery}&paymentMethodId={cashId}&status=completed");
+        Assert.Equal(saleId, Assert.Single(byCash.GetProperty("items").EnumerateArray())
+            .GetProperty("id").GetInt64());
+
         var closed = await ReadAsync(
             await PostAsync($"/api/v1/cash-sessions/{sessionId}/close", new { countedAmount = 1316m }));
         Assert.Equal(1316m, closed.GetProperty("expectedClosingAmount").GetDecimal());
