@@ -21,4 +21,20 @@ public interface ISalesReportQuery
         DateTimeOffset to,
         string timeZone,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Venta neta del período agrupada por dimensiones: total de las ventas completadas en [from, to) menos las
+    /// anulaciones de producto y cortesías confirmadas en él, atribuidas a la venta de origen.
+    /// </summary>
+    Task<IReadOnlyList<NetSalesCell>> GetNetSalesCellsAsync(
+        DateTimeOffset from,
+        DateTimeOffset to,
+        string timeZone,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Ventas por categoría del período, netas de anulaciones de producto.</summary>
+    Task<IReadOnlyList<CategorySales>> GetCategorySalesAsync(
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken = default);
 }

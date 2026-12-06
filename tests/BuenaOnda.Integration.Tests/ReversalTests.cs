@@ -126,6 +126,18 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
             ("refundAmount", 10m),
             ("netSalesAmount", 30m),
             ("averageTicketAmount", 30m));
+        var detailed = await GetAsync($"/api/v1/reports/sales?{reportQuery}&compare=true");
+        var breakdowns = detailed.GetProperty("breakdowns");
+        foreach (var name in new[] { "bySaleType", "byEmployee", "byPaymentMethod", "byHour", "byWeekday" })
+        {
+            Assert.Equal(30m, breakdowns.GetProperty(name).EnumerateArray().Sum(l => l.GetProperty("netAmount").GetDecimal()));
+        }
+
+        var net = detailed.GetProperty("comparison").GetProperty("indicators").EnumerateArray()
+            .Single(i => i.GetProperty("key").GetString() == "netSalesAmount");
+        Assert.Equal(30m, net.GetProperty("current").GetDecimal());
+        Assert.Equal(0m, net.GetProperty("previous").GetDecimal());
+        Assert.Equal(JsonValueKind.Null, net.GetProperty("deltaPercent").ValueKind);
         var topProduct = (await GetAsync($"/api/v1/reports/sales?{reportQuery}"))
             .GetProperty("topProducts")[0];
         Assert.Equal("Hamburguesa", topProduct.GetProperty("name").GetString());

@@ -116,8 +116,8 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 2: ventas ampliadas y tendencias
 
-- [ ] `Variation` y `compare`; desgloses por tipo, categoría, empleado, medio de pago, hora y día de la semana.
-- [ ] Prueba de dominio de `Variation` (cero previo, negativos, redondeo).
+- [x] `Variation` y `compare`; desgloses por tipo, categoría, empleado, medio de pago, hora y día de la semana. La categoría suma líneas netas de anulaciones de producto (RN-11-08), antes de descuentos y cortesías: no cuadra con la venta neta; los otros cinco sí. Hora y día salen completos, con ceros.
+- [x] Prueba de dominio de `Variation` (cero previo, negativos, redondeo).
 
 **Hecho cuando:** `compare=true` devuelve actual, previo y variación; los desgloses suman la venta neta del período.
 

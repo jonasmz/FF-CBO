@@ -24,7 +24,10 @@ internal static class ReportEndpoints
                 "Solo ADMIN. from y to son fechas (AAAA-MM-DD) del restaurante, ambas incluidas; máximo 366 días. "
                 + "Incluye ventas completadas, producto más vendido (top 10 por cantidad, neto de anulaciones), "
                 + "promedio por venta y por día, anulaciones, cortesías y reintegros confirmados en el período, "
-                + "y ventas por día.");
+                + "y ventas por día. Con compare=true agrega el período anterior (igual longitud, inmediatamente previo) "
+                + "y la variación de cada indicador. Desglosa la venta neta por tipo, empleado, medio de pago principal, "
+                + "hora y día de la semana (cada uno suma la venta neta) y las ventas por categoría (netas de "
+                + "anulaciones de producto, antes de descuentos y cortesías).");
 
         reports.MapGet("/sales/export", ExportSalesAsync)
             .WithName("ExportSalesReport")
@@ -37,9 +40,10 @@ internal static class ReportEndpoints
         DateOnly from,
         DateOnly to,
         GetSalesReport useCase,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool compare = false)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+        var result = await useCase.ExecuteAsync(from, to, compare, cancellationToken);
 
         return result.IsSuccess
             ? TypedResults.Ok(SalesReportResponse.Of(result.Value))
@@ -52,7 +56,7 @@ internal static class ReportEndpoints
         GetSalesReport useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+        var result = await useCase.ExecuteAsync(from, to, cancellationToken: cancellationToken);
 
         if (result.IsFailure)
         {
