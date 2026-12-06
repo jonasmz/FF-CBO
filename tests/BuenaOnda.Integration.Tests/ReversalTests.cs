@@ -202,6 +202,19 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
         Assert.Equal(1316m, closed.GetProperty("expectedClosingAmount").GetDecimal());
         Assert.Equal(0m, closed.GetProperty("differenceAmount").GetDecimal());
 
+        // Caja: la sesión cerrada y sus movimientos manuales coinciden con el resumen de la sesión.
+        var cashReport = await GetAsync($"/api/v1/reports/cash?{reportQuery}");
+        var cashSession = Assert.Single(cashReport.GetProperty("sessions").EnumerateArray());
+        Assert.Equal(sessionId, cashSession.GetProperty("id").GetInt64());
+        Assert.Equal(1316m, cashSession.GetProperty("expectedClosingAmount").GetDecimal());
+        Assert.Equal(0m, cashSession.GetProperty("differenceAmount").GetDecimal());
+        Assert.Equal(0m, cashReport.GetProperty("shortageAmount").GetDecimal());
+        var manual = Assert.Single(cashReport.GetProperty("manualMovements").EnumerateArray());
+        Assert.Equal(500m, manual.GetProperty("cashInAmount").GetDecimal());
+        Assert.Equal(200m, manual.GetProperty("cashOutAmount").GetDecimal());
+        var purchases = await GetAsync($"/api/v1/reports/purchases?{reportQuery}");
+        Assert.Equal(0, purchases.GetProperty("orderCount").GetInt32());
+
         async Task ConfirmAdjustmentAsync(string adjustmentType, bool restock)
         {
             var adjustmentId = await CreateAsync(

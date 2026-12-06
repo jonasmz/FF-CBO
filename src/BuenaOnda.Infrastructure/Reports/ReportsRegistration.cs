@@ -10,6 +10,8 @@ internal static class ReportsRegistration
         services.AddScoped<ISalesReportQuery, SalesReportQuery>();
         services.AddScoped<ICollectionsQuery, CollectionsQuery>();
         services.AddScoped<ISalesPaymentsQuery, SalesPaymentsQuery>();
+        services.AddScoped<ICashReportQuery, CashReportQuery>();
+        services.AddScoped<IPurchasesReportQuery, PurchasesReportQuery>();
 
         return services;
     }

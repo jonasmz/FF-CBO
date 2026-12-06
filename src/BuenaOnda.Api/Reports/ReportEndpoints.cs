@@ -49,6 +49,21 @@ internal static class ReportEndpoints
                 + "lista vacía. Filtros combinables: status (OPEN, COMPLETED, CANCELLED), withDebt, paymentMethodId y "
                 + "employeeId. Paginado: page desde 1; pageSize 20 por defecto y 100 como máximo.");
 
+        reports.MapGet("/cash", GetCashAsync)
+            .WithName("GetCashReport")
+            .WithSummary("Caja del período")
+            .WithDescription(
+                "Solo ADMIN. Sesiones cerradas en el período con apertura, esperado, contado y diferencia (contado "
+                + "menos esperado), totales de faltantes y sobrantes, y entradas y salidas manuales por usuario.");
+
+        reports.MapGet("/purchases", GetPurchasesAsync)
+            .WithName("GetPurchasesReport")
+            .WithSummary("Compras y margen teórico")
+            .WithDescription(
+                "Solo ADMIN. Órdenes recibidas en el período por proveedor, ranking de ingredientes por gasto y margen "
+                + "teórico actual por producto (precio menos costo de su receta; null sin receta o con un ingrediente "
+                + "sin costo). El margen es informativo y no depende del período.");
+
         reports.MapGet("/sales/export", ExportSalesAsync)
             .WithName("ExportSalesReport")
             .WithSummary("Exporta el reporte de ventas a Excel")
@@ -106,6 +121,28 @@ internal static class ReportEndpoints
             new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId),
             request.Value,
             cancellationToken);
+
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<CashReport>, ProblemHttpResult>> GetCashAsync(
+        DateOnly from,
+        DateOnly to,
+        GetCashReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<PurchasesReport>, ProblemHttpResult>> GetPurchasesAsync(
+        DateOnly from,
+        DateOnly to,
+        GetPurchasesReport useCase,
+        CancellationToken cancellationToken)
+    {
+        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
 
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }

@@ -119,7 +119,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
   - [x] Etapa 2: ventas ampliadas y tendencias
   - [x] Etapa 3: cobros y deudas
   - [x] Etapa 4: ventas y cobros
-  - [ ] Etapa 5: caja, compras y margen
+  - [x] Etapa 5: caja, compras y margen
   - [ ] Etapa 6: Excel integral
   - [ ] Etapa 7: PDF
   - [ ] Integrada en `main` (rama `spec/11-reportes`)

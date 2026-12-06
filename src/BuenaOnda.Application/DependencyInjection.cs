@@ -73,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<GetSalesReport>();
         services.AddScoped<GetCollectionsReport>();
         services.AddScoped<GetSalesPaymentsReport>();
+        services.AddScoped<GetCashReport>();
+        services.AddScoped<GetPurchasesReport>();
         services.AddScoped<CashEntryQueries>();
         services.AddScoped<RecordCashMovement>();
         services.AddScoped<SaleQueries>();

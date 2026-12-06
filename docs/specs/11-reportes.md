@@ -137,7 +137,7 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 5: caja, compras y margen
 
-- [ ] Caja del período, compras por proveedor, ranking de gasto y margen teórico.
+- [x] Caja del período (`GET /reports/cash`), compras por proveedor, ranking de gasto y margen teórico (`GET /reports/purchases`). Faltante y sobrante salen de la diferencia de cada sesión cerrada; las entradas y salidas manuales son las de esas sesiones. El margen usa `unit_price` actual y trata un costo 0 como ingrediente sin costo.
 
 **Hecho cuando:** diferencias, entradas y salidas manuales coinciden con el resumen de cada sesión (`cash-sessions/{id}/summary`) y las compras con las órdenes recibidas.
 
