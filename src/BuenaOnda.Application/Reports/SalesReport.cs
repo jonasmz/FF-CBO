@@ -27,7 +27,11 @@ public sealed record SalesReportTotals(
     /// <summary>Venta neta por venta completada.</summary>
     decimal AverageTicketAmount,
     /// <summary>Venta neta por día del período.</summary>
-    decimal AverageDailyAmount);
+    decimal AverageDailyAmount,
+    /// <summary>Días del período con al menos una venta completada.</summary>
+    int ActiveDays,
+    /// <summary>Venta neta por día con ventas; 0 si no hubo ninguno.</summary>
+    decimal AverageActiveDayAmount);
 
 /// <summary>Producto vendido: cantidad y monto netos de anulaciones de producto.</summary>
 public sealed record TopProduct(long MenuItemId, string Name, decimal Quantity, decimal Amount);

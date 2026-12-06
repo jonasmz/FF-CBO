@@ -58,6 +58,7 @@ Hoy existe `GET /reports/sales` (totales, productos, ventas por día) y `GET /re
 - **RN-11-20:** el informe de ventas y cobros exporta una fila por cobro y repite los datos de la venta; la venta sin cobros ocupa una fila con las columnas de cobro vacías. Tope de 20 000 ventas: si se supera, 422 `reports.too_large` y se pide acotar el rango.
 - **RN-11-21:** cada exportación se audita (`reports.exported`) con tipo, formato, rango y filtros, sin los datos.
 - **RN-11-22:** los archivos nombran el período y no incluyen datos de acceso. Fechas y horas en la zona del restaurante; importes con el formato numérico del archivo, no como texto.
+- **RN-11-23:** el informe de ventas devuelve dos promedios diarios de la venta neta: `averageDailyAmount`, entre todos los días del período (con o sin ventas), y `averageActiveDayAmount`, solo entre los `activeDays` con al menos una venta completada (0 si no hubo ninguno). Ambos tienen tendencia con `compare=true` y salen en el resumen de Excel y PDF.
 
 ## Diseño
 

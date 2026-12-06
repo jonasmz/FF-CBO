@@ -40,7 +40,8 @@ public sealed class GetSalesReport(
         var end = StartOfDay(to.AddDays(1), zone);
         var days = to.DayNumber - from.DayNumber + 1;
 
-        var totals = BuildTotals(await query.GetTotalsAsync(start, end, cancellationToken), days);
+        var dailySales = await query.GetDailySalesAsync(start, end, calendar.TimeZone, cancellationToken);
+        var totals = BuildTotals(await query.GetTotalsAsync(start, end, cancellationToken), days, ActiveDays(dailySales));
         var cells = await query.GetNetSalesCellsAsync(start, end, calendar.TimeZone, cancellationToken);
         var breakdowns = new SalesBreakdowns(
             Group(cells, c => (c.SaleType, c.SaleType == "TABLE" ? "Mesa" : "Directa")),
@@ -62,9 +63,11 @@ public sealed class GetSalesReport(
         {
             var previousFrom = from.AddDays(-days);
             var previousTo = from.AddDays(-1);
+            var previousStart = StartOfDay(previousFrom, zone);
             var previous = BuildTotals(
-                await query.GetTotalsAsync(StartOfDay(previousFrom, zone), start, cancellationToken),
-                days);
+                await query.GetTotalsAsync(previousStart, start, cancellationToken),
+                days,
+                ActiveDays(await query.GetDailySalesAsync(previousStart, start, calendar.TimeZone, cancellationToken)));
             comparison = new SalesComparison(previousFrom, previousTo, Indicators(totals, previous));
         }
 
@@ -74,12 +77,14 @@ public sealed class GetSalesReport(
             days,
             totals,
             await query.GetTopProductsAsync(start, end, TopProductsLimit, cancellationToken),
-            await query.GetDailySalesAsync(start, end, calendar.TimeZone, cancellationToken),
+            dailySales,
             breakdowns,
             comparison);
     }
 
-    private static SalesReportTotals BuildTotals(SalesReportRaw raw, int days)
+    private static int ActiveDays(IReadOnlyList<DailySales> daily) => daily.Count(d => d.SalesCount > 0);
+
+    private static SalesReportTotals BuildTotals(SalesReportRaw raw, int days, int activeDays)
     {
         var net = raw.TotalAmount - raw.VoidAmount - raw.CourtesyAmount;
 
@@ -96,7 +101,9 @@ public sealed class GetSalesReport(
             raw.RefundAmount,
             net,
             raw.SalesCount == 0 ? 0 : Round(net / raw.SalesCount),
-            Round(net / days));
+            Round(net / days),
+            activeDays,
+            activeDays == 0 ? 0 : Round(net / activeDays));
     }
 
     private static List<SalesIndicator> Indicators(SalesReportTotals current, SalesReportTotals previous)
@@ -108,6 +115,7 @@ public sealed class GetSalesReport(
             Indicator("netSalesAmount", true, current.NetSalesAmount, previous.NetSalesAmount),
             Indicator("averageTicketAmount", true, current.AverageTicketAmount, previous.AverageTicketAmount),
             Indicator("averageDailyAmount", true, current.AverageDailyAmount, previous.AverageDailyAmount),
+            Indicator("averageActiveDayAmount", true, current.AverageActiveDayAmount, previous.AverageActiveDayAmount),
             Indicator("voidAmount", false, current.VoidAmount, previous.VoidAmount),
             Indicator("courtesyAmount", false, current.CourtesyAmount, previous.CourtesyAmount),
             Indicator("refundAmount", false, current.RefundAmount, previous.RefundAmount),

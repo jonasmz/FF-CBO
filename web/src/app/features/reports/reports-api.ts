@@ -21,6 +21,8 @@ export interface SalesReport {
         netSalesAmount: number;
         averageTicketAmount: number;
         averageDailyAmount: number;
+        activeDays: number;
+        averageActiveDayAmount: number;
     };
     topProducts: { menuItemId: number; name: string; quantity: number; amount: number }[];
     dailySales: { date: string; salesCount: number; totalAmount: number }[];

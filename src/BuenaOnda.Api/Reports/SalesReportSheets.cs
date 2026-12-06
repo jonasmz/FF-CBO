@@ -27,7 +27,8 @@ internal static class SalesReportSheets
             ["Venta neta", null, t.NetSalesAmount],
             ["Reintegros", t.RefundCount, t.RefundAmount],
             ["Promedio por venta", null, t.AverageTicketAmount],
-            ["Promedio por día", null, t.AverageDailyAmount],
+            ["Promedio por día del período", report.Days, t.AverageDailyAmount],
+            ["Promedio por día con ventas", t.ActiveDays, t.AverageActiveDayAmount],
         ]);
 
         var products = book.AddSheet("Más vendidos");

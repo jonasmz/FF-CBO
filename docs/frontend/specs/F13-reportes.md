@@ -94,9 +94,25 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 **Hecho cuando (FX-13-06):** continúa FX-13-01. Los gráficos se ven bien en tema claro y oscuro, cada uno tiene su resumen accesible y el paquete inicial no crece.
 
+### Etapa 7: paneles movibles y redimensionables
+
+Hoy los paneles de `/reports` están en una grilla fija. Esta etapa permite organizarlos como en Grafana.
+
+- [ ] Cada widget, gráfico y tabla del resumen es un panel con posición y tamaño propios sobre una grilla de 12 columnas. Se usa una librería de grilla arrastrable (`angular-gridster2` o equivalente), que se instala solo en las rutas de reportes.
+- [ ] Botón **Editar disposición**: solo en ese modo los paneles se arrastran y se redimensionan; fuera de él la vista es de solo lectura, para no mover nada por accidente en tablet.
+- [ ] La disposición se guarda por usuario en `localStorage` (clave con el id de usuario) y se restaura al volver. **Restaurar disposición original** vuelve a la predeterminada. Un panel que ya no existe o uno nuevo se resuelve con la predeterminada, sin romper la guardada.
+- [ ] Teclado: en modo edición, un panel enfocado se mueve con las flechas y se redimensiona con Mayús + flechas; los cambios se anuncian en una región `aria-live`.
+- [ ] Táctil: el arrastre funciona con el dedo desde un asa de 44 px y no bloquea el desplazamiento de la página fuera del asa.
+- [ ] Tamaños mínimos por tipo de panel (un widget no baja de 2 columnas por 2 filas; un gráfico, de 4 por 4) y los gráficos se redibujan al cambiar de tamaño.
+- [ ] En pantallas estrechas (menos de 768 px) la grilla pasa a una columna en el orden guardado y no se edita.
+
+No incluye guardar la disposición en el servidor ni compartirla entre usuarios; si se pide, sería una spec aparte con endpoint.
+
+**Hecho cuando (FX-13-07):** continúa FX-13-01. Con **Editar disposición** se mueve y redimensiona un panel con ratón, con dedo y con teclado; al recargar la disposición se conserva; **Restaurar** vuelve a la original; fuera del modo edición no se puede arrastrar nada.
+
 ## Criterios de aceptación
 
 - Ningún importe de la pantalla difiere del de la venta, la caja o el listado de deudas.
 - Todas las secciones se usan en tablet y en PC, con objetivos táctiles de 44 px como el resto de la interfaz.
 - CASHIER no ve el menú ni accede por URL.
-- El paquete inicial de la aplicación no crece por los gráficos (carga diferida de las rutas de reportes).
+- El paquete inicial de la aplicación no crece por los gráficos ni por la grilla (carga diferida de las rutas de reportes).

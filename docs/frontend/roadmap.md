@@ -114,6 +114,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☐ | F13 4: ventas ampliadas y descarga integral | FX-13-04 | `reportes` | Manual |
 | ☐ | F13 5: caja y compras | FX-13-05 | `reportes` | Manual |
 | ☐ | F13 6: gráficos | FX-13-06 | `reportes` | Manual |
+| ☐ | F13 7: paneles movibles y redimensionables | FX-13-07 | `reportes` | Manual |
 | ☐ | **F13 integrada en `main`** (`spec/f13-reportes-web`) | | | |
 
 ## Decisiones
