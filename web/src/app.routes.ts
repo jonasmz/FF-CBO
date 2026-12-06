@@ -17,6 +17,7 @@ export const appRoutes: Routes = [
             { path: 'catalog', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/catalog/catalog.routes').then((m) => m.catalogRoutes) },
             { path: 'inventory', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/inventory/inventory.routes').then((m) => m.inventoryRoutes) },
             { path: 'purchasing', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/purchasing/purchasing.routes').then((m) => m.purchasingRoutes) },
+            { path: 'reports', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/reports/reports.routes').then((m) => m.reportsRoutes) },
             { path: 'reports/sales', title: 'Reportes de ventas · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/reports/sales-report').then((m) => m.SalesReportPage) },
             { path: 'audit', canActivate: [roleGuard('ADMIN')], loadChildren: () => import('./app/features/audit/audit.routes').then((m) => m.auditRoutes) },
             { path: 'admin/users', title: 'Usuarios · Buena Onda', canActivate: [roleGuard('ADMIN')], loadComponent: () => import('./app/features/identity/users/users').then((m) => m.Users) },

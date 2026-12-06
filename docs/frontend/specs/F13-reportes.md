@@ -49,34 +49,36 @@ Las secciones comparten una barra de filtros: rango de fechas con atajos (hoy, a
 
 ## Etapas
 
+El orden pone antes lo que permite revisar la operación real (ventas con sus cobros y las descargas) y deja al final los gráficos, que son lo único que añade una dependencia. Cada etapa deja la aplicación usable.
+
 ### Etapa 1: estructura, filtros e indicadores
 
-- [ ] Rutas por sección, barra de filtros con atajos y comparación, y estado en la URL.
-- [ ] `kpi-card` y `trend-badge`; resumen con los indicadores de ventas y su tendencia.
+- [x] Rutas por sección (`/reports` resumen; las demás se añaden en su etapa), barra de filtros con atajos y comparación, y estado en la URL. El menú apunta a `/reports`; `/reports/sales` (pantalla anterior) sigue vivo hasta que la etapa 4 lo reemplace por la sección Ventas.
+- [x] `kpi-card` y `trend-badge`; resumen con los indicadores de ventas y su tendencia, y el estado vacío con ceros y guiones.
 - [ ] Conjunto de datos `reportes` en la herramienta de fixtures: ventas con cobro parcial y posterior, deuda antigua, anulación, reintegro y una sesión de caja con diferencia.
 
 **Hecho cuando (FX-13-01):** `reportes`. El resumen muestra los indicadores; con la comparación activa aparecen las tendencias y un rango sin ventas muestra ceros y guiones.
 
-### Etapa 2: gráficos
+### Etapa 2: ventas y cobros
 
-- [ ] Instalar `chart.js` y crear el envoltorio `chart` con el tema.
-- [ ] Ventas por día, por hora y por día de la semana; ventas por tipo y por categoría.
+- [ ] Tabla paginada en el servidor con filtros (estado, con deuda, medio, empleado) y cobros desplegables; enlace a la venta y copia del id de cobro.
+- [ ] Descarga Excel y PDF de este informe con los filtros activos, con progreso y errores (`reports.too_large` pide acotar el rango).
 
-**Hecho cuando (FX-13-02):** continúa FX-13-01. Los gráficos se ven bien en tema claro y oscuro, y cada uno tiene su resumen accesible.
+**Hecho cuando (FX-13-02):** continúa FX-13-01. Cada venta del escenario muestra los ids de sus cobros; las que no tienen cobros se ven con lista vacía; el filtro de deuda deja solo las que deben; los dos archivos se descargan y sus filas coinciden con la tabla.
 
 ### Etapa 3: cobros y deudas
 
 - [ ] Cobrado por medio y por día, tasa de cobro, deuda abierta por antigüedad y por empleado.
-- [ ] Aviso y enlace al listado de ventas con deuda.
+- [ ] Aviso y enlace al listado de ventas con deuda; descarga Excel y PDF de deudas.
 
 **Hecho cuando (FX-13-03):** continúa FX-13-01. La deuda del escenario aparece en su tramo de antigüedad, coincide con el filtro de ventas con deuda y el enlace lleva a ese listado.
 
-### Etapa 4: ventas y cobros
+### Etapa 4: ventas ampliadas y descarga integral
 
-- [ ] Tabla paginada con filtros (estado, con deuda, medio, empleado) y cobros desplegables.
-- [ ] Enlace a la venta y copia del id de cobro.
+- [ ] Sección Ventas: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos, en tablas.
+- [ ] Descarga Excel y PDF del informe integral. Se retira la llamada a `/reports/sales/export` (y se puede quitar el endpoint en la API).
 
-**Hecho cuando (FX-13-04):** continúa FX-13-01. Cada venta del escenario muestra los ids de sus cobros; las que no tienen cobros se ven con lista vacía; el filtro de deuda deja solo las que deben.
+**Hecho cuando (FX-13-04):** continúa FX-13-01. Los seis archivos de las etapas 2 a 4 se descargan con el nombre del período, se abren sin avisos y sus totales coinciden con la pantalla.
 
 ### Etapa 5: caja y compras
 
@@ -85,12 +87,12 @@ Las secciones comparten una barra de filtros: rango de fechas con atajos (hoy, a
 
 **Hecho cuando (FX-13-05):** continúa FX-13-01. La diferencia de caja del escenario aparece resaltada y los totales coinciden con el resumen de la sesión.
 
-### Etapa 6: descargas
+### Etapa 6: gráficos
 
-- [ ] Botones de Excel y PDF del informe integral, de ventas y cobros (con los filtros activos) y de deudas.
-- [ ] Reemplazar la llamada a `/reports/sales/export` y mostrar progreso y errores.
+- [ ] Instalar `chart.js` y crear el envoltorio `chart` con el tema.
+- [ ] Ventas por día, por hora y por día de la semana; por tipo y por categoría; cobrado por medio.
 
-**Hecho cuando (FX-13-06):** continúa FX-13-01. Los seis archivos se descargan con el nombre del período, se abren sin avisos y sus totales coinciden con la pantalla.
+**Hecho cuando (FX-13-06):** continúa FX-13-01. Los gráficos se ven bien en tema claro y oscuro, cada uno tiene su resumen accesible y el paquete inicial no crece.
 
 ## Criterios de aceptación
 

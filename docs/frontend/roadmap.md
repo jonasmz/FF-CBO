@@ -109,11 +109,11 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | Hecha | Etapa | Fixture | Datos | Verificación |
 |---|---|---|---|---|
 | ☐ | [F13](specs/F13-reportes.md) 1: estructura, filtros e indicadores | FX-13-01 | `reportes` | Manual |
-| ☐ | F13 2: gráficos | FX-13-02 | `reportes` | Manual |
+| ☐ | F13 2: ventas y cobros | FX-13-02 | `reportes` | Manual |
 | ☐ | F13 3: cobros y deudas | FX-13-03 | `reportes` | Manual |
-| ☐ | F13 4: ventas y cobros | FX-13-04 | `reportes` | Manual |
+| ☐ | F13 4: ventas ampliadas y descarga integral | FX-13-04 | `reportes` | Manual |
 | ☐ | F13 5: caja y compras | FX-13-05 | `reportes` | Manual |
-| ☐ | F13 6: descargas | FX-13-06 | `reportes` | Manual |
+| ☐ | F13 6: gráficos | FX-13-06 | `reportes` | Manual |
 | ☐ | **F13 integrada en `main`** (`spec/f13-reportes-web`) | | | |
 
 ## Decisiones

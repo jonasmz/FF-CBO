@@ -23,14 +23,30 @@ export interface SalesReport {
     };
     topProducts: { menuItemId: number; name: string; quantity: number; amount: number }[];
     dailySales: { date: string; salesCount: number; totalAmount: number }[];
+    comparison: SalesComparison | null;
+}
+
+export interface SalesIndicator {
+    key: string;
+    higherIsBetter: boolean;
+    current: number;
+    previous: number;
+    delta: number;
+    deltaPercent: number | null;
+}
+
+export interface SalesComparison {
+    previousFrom: string;
+    previousTo: string;
+    indicators: SalesIndicator[];
 }
 
 @Injectable({ providedIn: 'root' })
 export class ReportsApi {
     private readonly api = inject(ApiClient);
 
-    sales(from: string, to: string): Observable<SalesReport> {
-        return this.api.get<SalesReport>('/reports/sales', { from, to });
+    sales(from: string, to: string, compare = false): Observable<SalesReport> {
+        return this.api.get<SalesReport>('/reports/sales', { from, to, compare: compare ? 'true' : undefined });
     }
 
     exportSales(from: string, to: string): Observable<Blob> {
