@@ -101,7 +101,9 @@ export class Chart {
                 data: s.data,
                 backgroundColor: doughnut ? s.data.map((_, j) => PALETTE[j % PALETTE.length]) : PALETTE[i % PALETTE.length],
                 borderColor: this.type() === 'line' ? PALETTE[i % PALETTE.length] : doughnut ? this.css('--p-content-background', '#fff') : undefined,
-                tension: 0.2
+                tension: 0.2,
+                maxBarThickness: 56,
+                borderRadius: 4
             }))
         };
     });

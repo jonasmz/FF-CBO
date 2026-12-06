@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
-import { KpiCard } from '@/app/shared/kpi-card/kpi-card';
+import { IconWidget } from '@/app/shared/widgets/icon-widget';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { formatMoney } from '@/app/shared/format/format';
@@ -13,7 +13,7 @@ import { ReportsApi } from './reports-api';
 /** Caja (sesiones cerradas en el período y diferencias) y compras (proveedores, gasto y margen). Solo ADMIN. */
 @Component({
     selector: 'app-operations',
-    imports: [RouterLink, MoneyPipe, QuantityPipe, DateTimePipe, KpiCard, StateView, ReportFilters],
+    imports: [RouterLink, MoneyPipe, QuantityPipe, DateTimePipe, IconWidget, StateView, ReportFilters],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -29,10 +29,10 @@ import { ReportsApi } from './reports-api';
                 @if (cash.hasValue()) {
                     @let c = cash.value();
                     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
-                        <app-kpi-card label="Sesiones cerradas" [value]="'' + c.sessionCount" help="Por fecha de cierre." />
-                        <app-kpi-card label="Faltante" [value]="money(c.shortageAmount)" help="Suma de las sesiones con contado menor al esperado." />
-                        <app-kpi-card label="Sobrante" [value]="money(c.surplusAmount)" help="Suma de las sesiones con contado mayor al esperado." />
-                        <app-kpi-card label="Diferencia neta" [value]="money(c.netDifferenceAmount)" help="Sobrante menos faltante." />
+                        <app-icon-widget icon="pi pi-lock" color="primary" label="Sesiones cerradas" [value]="'' + c.sessionCount" help="Por fecha de cierre." />
+                        <app-icon-widget icon="pi pi-arrow-down" color="danger" label="Faltante" [value]="money(c.shortageAmount)" help="Suma de las sesiones con contado menor al esperado." />
+                        <app-icon-widget icon="pi pi-arrow-up" color="warning" label="Sobrante" [value]="money(c.surplusAmount)" help="Suma de las sesiones con contado mayor al esperado." />
+                        <app-icon-widget icon="pi pi-equals" color="info" label="Diferencia neta" [value]="money(c.netDifferenceAmount)" help="Sobrante menos faltante." />
                     </div>
                     <div class="overflow-x-auto mb-4">
                         <table class="w-full">
@@ -72,8 +72,8 @@ import { ReportsApi } from './reports-api';
                 @if (purchases.hasValue()) {
                     @let p = purchases.value();
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
-                        <app-kpi-card label="Órdenes recibidas" [value]="'' + p.orderCount" help="Por fecha de recepción." />
-                        <app-kpi-card label="Gasto en compras" [value]="money(p.totalAmount)" help="Total de las órdenes recibidas en el período." />
+                        <app-icon-widget icon="pi pi-inbox" color="primary" label="Órdenes recibidas" [value]="'' + p.orderCount" help="Por fecha de recepción." />
+                        <app-icon-widget icon="pi pi-shopping-bag" color="warning" label="Gasto en compras" [value]="money(p.totalAmount)" help="Total de las órdenes recibidas en el período." />
                     </div>
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
                         <section>
