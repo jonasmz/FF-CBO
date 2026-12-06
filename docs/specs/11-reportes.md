@@ -105,9 +105,12 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 1: herramientas y generadores base
 
-- [ ] Validar S-14: un libro con tabla, estilos y un gráfico nativo, y un PDF de una página con un gráfico SVG, generados en la imagen de contenedor de la API (fuentes y bibliotecas nativas incluidas).
-- [ ] Abrir el Excel en LibreOffice sin aviso de reparación y revisar el PDF.
-- [ ] Capa mínima de escritura de Excel (hoja, tabla, estilos, gráfico) y de PDF (encabezado, pie, tabla, SVG). Se retira `XlsxWriter`.
+- [x] Validar S-14: un libro con tabla, estilos y dos gráficos nativos, y un PDF con gráficos SVG, generados en la imagen `mcr.microsoft.com/dotnet/aspnet:10.0` sin paquetes adicionales (QuestPDF trae su fuente; no hace falta instalar fuentes ni bibliotecas nativas).
+- [x] El Excel pasa el validador Open XML del SDK sin errores y el PDF se revisó a mano (A4, gráficos, encabezado repetido, número de página).
+- [ ] Abrir el Excel en LibreOffice sin aviso de reparación: pendiente, no hay LibreOffice en el entorno de desarrollo. Abrir el libro de muestra del informe integral (etapa 6) en LibreOffice y en Excel.
+- [x] Capa mínima de escritura de Excel (`ExcelBook`: hoja, tabla con filtros y totales, estilos, formato condicional, gráfico) y de PDF (`PdfDoc`: encabezado, pie, tabla, SVG). Se retira `XlsxWriter`; el export actual de ventas ya usa la capa nueva.
+
+**Decisión de licencia:** QuestPDF con licencia Community (gratuita por debajo de 1 M USD anuales de ingresos de la empresa); si el negocio la supera, hay que comprar licencia o cambiar de biblioteca. Queda fijada en `PdfDoc`.
 
 **Hecho cuando:** ambos archivos de muestra se generan en el contenedor y se abren sin avisos; queda decidida la licencia de QuestPDF.
 

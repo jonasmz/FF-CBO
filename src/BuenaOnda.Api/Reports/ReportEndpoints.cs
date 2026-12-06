@@ -1,5 +1,6 @@
 using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
+using BuenaOnda.Api.Reports.Rendering;
 using BuenaOnda.Application.Reports;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -29,7 +30,7 @@ internal static class ReportEndpoints
             .WithName("ExportSalesReport")
             .WithSummary("Exporta el reporte de ventas a Excel")
             .WithDescription("Solo ADMIN. Mismos parámetros que el reporte; devuelve un archivo .xlsx.")
-            .Produces(StatusCodes.Status200OK, contentType: XlsxWriter.ContentType);
+            .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
     }
 
     private static async Task<Results<Ok<SalesReportResponse>, ProblemHttpResult>> GetSalesAsync(
@@ -59,8 +60,8 @@ internal static class ReportEndpoints
         }
 
         return TypedResults.File(
-            XlsxWriter.Write(SalesReportSheets.From(result.Value)),
-            XlsxWriter.ContentType,
+            SalesReportSheets.Build(result.Value),
+            ExcelBook.ContentType,
             $"reporte-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx");
     }
 }

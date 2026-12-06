@@ -115,7 +115,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
 ### H7. Reportes
 
 - **[11 Reportes operativos](specs/11-reportes.md)**
-  - [ ] Etapa 1: herramientas y generadores base
+  - [x] Etapa 1: herramientas y generadores base (falta confirmar la apertura en LibreOffice con el libro de la etapa 6)
   - [ ] Etapa 2: ventas ampliadas y tendencias
   - [ ] Etapa 3: cobros y deudas
   - [ ] Etapa 4: ventas y cobros
