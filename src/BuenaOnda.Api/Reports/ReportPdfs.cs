@@ -90,12 +90,12 @@ internal static class ReportPdfs
             ]);
 
         doc.Heading("Ventas");
-        doc.Chart(ChartKind.Line, "Total vendido por día", [.. sales.DailySales.Select(d => d.Date.ToString("dd/MM", CultureInfo.InvariantCulture))], [.. sales.DailySales.Select(d => d.TotalAmount)]);
-        doc.Chart(ChartKind.Bars, "Venta neta por hora", [.. sales.Breakdowns.ByHour.Select(l => l.Label)], [.. sales.Breakdowns.ByHour.Select(l => l.NetAmount)]);
+        doc.Chart(ChartKind.Line, "Total vendido por día", "Total vendido ($)", "día del período (dd/MM)", "importe vendido en pesos", [.. sales.DailySales.Select(d => d.Date.ToString("dd/MM", CultureInfo.InvariantCulture))], [.. sales.DailySales.Select(d => d.TotalAmount)]);
+        doc.Chart(ChartKind.Bars, "Venta neta por hora", "Venta neta ($)", "hora del día", "venta neta en pesos", [.. sales.Breakdowns.ByHour.Select(l => l.Label)], [.. sales.Breakdowns.ByHour.Select(l => l.NetAmount)]);
         Breakdown(doc, "Día de la semana", sales.Breakdowns.ByWeekday);
         Breakdown(doc, "Tipo de venta", sales.Breakdowns.BySaleType);
         Breakdown(doc, "Empleado", sales.Breakdowns.ByEmployee);
-        Breakdown(doc, "Medio de pago principal", sales.Breakdowns.ByPaymentMethod);
+        Breakdown(doc, "Medio de pago principal", [.. sales.Breakdowns.ByPaymentMethod.Where(l => l.NetAmount != 0)]);
         doc.Table(
             [new("Categoría", 3), new("Cantidad", 1.5f, true), new("Importe", 2, true)],
             [.. sales.Breakdowns.ByCategory.Select(c => (IReadOnlyList<string>)Row(c.Name, N(c.Quantity), M(c.Amount)))]);
@@ -104,7 +104,7 @@ internal static class ReportPdfs
             [.. sales.TopProducts.Select(p => (IReadOnlyList<string>)Row(p.Name, N(p.Quantity), M(p.Amount)))]);
 
         doc.Heading("Cobros y deudas");
-        doc.Chart(ChartKind.Bars, "Cobrado por medio de pago (neto)",
+        doc.Chart(ChartKind.Bars, "Cobrado por medio de pago (neto)", "Cobrado neto ($)", "medio de pago", "cobrado menos devuelto, en pesos",
             [.. data.Collections.ByPaymentMethod.Select(m => m.Name)], [.. data.Collections.ByPaymentMethod.Select(m => m.NetAmount)]);
         doc.Table(
             [new("Medio de pago", 3), new("Cobrado", 2, true), new("Devuelto", 2, true), new("Neto", 2, true)],
