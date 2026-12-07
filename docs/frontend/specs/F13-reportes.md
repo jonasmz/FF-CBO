@@ -22,7 +22,7 @@ No incluye reportes programados, envío por correo ni acceso de CASHIER (solo AD
 | `/reports/sales-payments` | Ventas y cobros: tabla paginada con filtros; cada venta se abre con sus cobros |
 | `/reports/operations` | Caja (sesiones y diferencias) y compras (proveedores, gasto y margen) |
 
-Las secciones comparten una barra de filtros: rango de fechas con atajos (hoy, ayer, últimos 7 días, mes actual, mes anterior) y, opcionalmente, hora de inicio y de fin (etapa 8), interruptor **Comparar con el período anterior** y botones de descarga. El rango y el filtro viajan en la URL, como en el listado de ventas.
+Las secciones comparten una barra de filtros: rango con fecha y hora de inicio y de fin en un mismo campo, con atajos (hoy, ayer, últimos 7 días, mes actual, mes anterior) (etapa 7), interruptor **Comparar con el período anterior** y botones de descarga. El rango y el filtro viajan en la URL, como en el listado de ventas.
 
 ## Reglas
 
@@ -94,36 +94,20 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 **Hecho cuando (FX-13-06):** continúa FX-13-01. Los gráficos se ven bien en tema claro y oscuro, cada uno tiene su resumen accesible y el paquete inicial no crece.
 
-### Etapa 7: paneles movibles y redimensionables
-
-Hoy los paneles de `/reports` están en una grilla fija. Esta etapa permite organizarlos como en Grafana.
-
-- [ ] Cada widget, gráfico y tabla del resumen es un panel con posición y tamaño propios sobre una grilla de 12 columnas. Se usa una librería de grilla arrastrable (`angular-gridster2` o equivalente), que se instala solo en las rutas de reportes.
-- [ ] Botón **Editar disposición**: solo en ese modo los paneles se arrastran y se redimensionan; fuera de él la vista es de solo lectura, para no mover nada por accidente en tablet.
-- [ ] La disposición se guarda por usuario en `localStorage` (clave con el id de usuario) y se restaura al volver. **Restaurar disposición original** vuelve a la predeterminada. Un panel que ya no existe o uno nuevo se resuelve con la predeterminada, sin romper la guardada.
-- [ ] Teclado: en modo edición, un panel enfocado se mueve con las flechas y se redimensiona con Mayús + flechas; los cambios se anuncian en una región `aria-live`.
-- [ ] Táctil: el arrastre funciona con el dedo desde un asa de 44 px y no bloquea el desplazamiento de la página fuera del asa.
-- [ ] Tamaños mínimos por tipo de panel (un widget no baja de 2 columnas por 2 filas; un gráfico, de 4 por 4) y los gráficos se redibujan al cambiar de tamaño.
-- [ ] En pantallas estrechas (menos de 768 px) la grilla pasa a una columna en el orden guardado y no se edita.
-
-No incluye guardar la disposición en el servidor ni compartirla entre usuarios; si se pide, sería una spec aparte con endpoint.
-
-**Hecho cuando (FX-13-07):** continúa FX-13-01. Con **Editar disposición** se mueve y redimensiona un panel con ratón, con dedo y con teclado; al recargar la disposición se conserva; **Restaurar** vuelve a la original; fuera del modo edición no se puede arrastrar nada.
-
-### Etapa 8: rango con hora
+### Etapa 7: rango con fecha y hora
 
 Depende de la etapa 8 de la [SPEC-11](../../specs/11-reportes.md).
 
-- [x] En la barra de filtros, el interruptor **Indicar hora** muestra dos campos `HH:mm` junto a las fechas: **Desde** (vacío = 00:00) y **Hasta** (vacío = fin del día). Apagado, se comporta como hoy.
-- [x] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos siguen sin hora.
+- [x] En la barra de filtros, **Desde** y **Hasta** son campos de fecha y hora (`datetime-local`), siempre visibles, sin interruptor. El fin no se incluye: **Hasta** `02/12 00:00` equivale al fin del día 01/12, y el rango de un día completo se escribe de `00:00` a `00:00` del día siguiente.
+- [x] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos fijan días completos y no llevan hora en la URL; una hora `00:00` en **Desde**, o `00:00` en **Hasta** (que equivale al fin del día anterior), tampoco se envía.
 - [x] Un rango con hora rotula las tarjetas y los gráficos con fecha y hora; el desglose por día marca como parciales los extremos y los promedios diarios muestran un guion con una nota ("no aplica con horas").
 - [x] Un rango con inicio no anterior al fin muestra el error en el campo, sin llamar a la API; `reports.invalid_date_range` usa el avisador común.
 
-**Hecho cuando (FX-13-08):** continúa FX-13-01. Con 01/12 17:00 a 02/12 02:00 las tarjetas muestran solo ese tramo, el rango y las horas sobreviven a recargar la página y los tres archivos se descargan con el rango rotulado.
+**Hecho cuando (FX-13-07):** continúa FX-13-01. Con 01/12 17:00 a 02/12 02:00 las tarjetas muestran solo ese tramo, el rango y las horas sobreviven a recargar la página y los tres archivos se descargan con el rango rotulado.
 
 ## Criterios de aceptación
 
 - Ningún importe de la pantalla difiere del de la venta, la caja o el listado de deudas.
 - Todas las secciones se usan en tablet y en PC, con objetivos táctiles de 44 px como el resto de la interfaz.
 - CASHIER no ve el menú ni accede por URL.
-- El paquete inicial de la aplicación no crece por los gráficos ni por la grilla (carga diferida de las rutas de reportes).
+- El paquete inicial de la aplicación no crece por los gráficos (carga diferida de las rutas de reportes).

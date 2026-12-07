@@ -1,17 +1,9 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { localDateIn } from '@/app/shared/format/format';
-import { ReportRange, rangeError } from './report-range';
-
-export function addDays(date: string, days: number): string {
-    const moment = new Date(`${date}T00:00:00Z`);
-
-    moment.setUTCDate(moment.getUTCDate() + days);
-
-    return moment.toISOString().slice(0, 10);
-}
+import { ReportRange, addDays, rangeError } from './report-range';
 
 /** Rango y comparación de los reportes. Viajan en la URL (`from`, `fromTime`, `to`, `toTime`, `compare`) y los comparten todas las secciones. */
 @Injectable()
@@ -25,8 +17,6 @@ export class ReportFilterState {
     readonly from = computed(() => this.params().get('from') ?? this.today().slice(0, 8) + '01');
     readonly to = computed(() => this.params().get('to') ?? this.today());
     readonly compare = computed(() => this.params().get('compare') === 'true');
-    /** Interruptor **Indicar hora**: muestra los campos de hora. Apagado, el rango se comporta por días completos. */
-    readonly timed = signal(!!(this.params().get('fromTime') || this.params().get('toTime')));
     readonly fromTime = computed(() => this.time('fromTime'));
     readonly toTime = computed(() => this.time('toTime'));
 
@@ -63,23 +53,13 @@ export class ReportFilterState {
         });
     }
 
-    /** Una hora mal escrita en la URL no se descarta: llega al validador para mostrar el error en su campo. */
-    setTimed(on: boolean): void {
-        this.timed.set(on);
-
-        if (!on) {
-            this.set({ fromTime: null, toTime: null });
-        }
-    }
-
+    /** Una hora mal escrita en la URL no se descarta: llega al validador para mostrar el error. */
     private time(name: 'fromTime' | 'toTime'): string | null {
         return this.params().get(name) || null;
     }
 
     /** Atajos del rango: hoy, ayer, últimos 7 días, mes actual y mes anterior. */
     shortcut(kind: 'today' | 'yesterday' | 'last7' | 'month' | 'previousMonth'): void {
-        this.timed.set(false);
-
         const today = this.today();
         const monthStart = today.slice(0, 8) + '01';
 

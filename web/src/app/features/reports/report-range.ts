@@ -13,33 +13,52 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const DAY_MS = 86_400_000;
 
-/** Valida el rango como lo hace la API: el inicio es anterior al fin y dura como máximo 366 días. Devuelve el motivo, o null si es válido. */
-export function rangeError(range: ReportRange): { field: 'from' | 'to' | 'fromTime' | 'toTime'; message: string } | null {
-    if (!DATE.test(range.from) || !DATE.test(range.to)) {
-        return { field: 'from', message: 'Indique fechas válidas.' };
-    }
-
-    if (range.fromTime && !TIME.test(range.fromTime)) {
-        return { field: 'fromTime', message: 'La hora debe tener el formato HH:mm.' };
-    }
-
-    if (range.toTime && !TIME.test(range.toTime)) {
-        return { field: 'toTime', message: 'La hora debe tener el formato HH:mm.' };
+/** Valida el rango como lo hace la API: el inicio es anterior al fin y dura como máximo 366 días. Devuelve el motivo y el campo (Desde o Hasta), o null si es válido. */
+export function rangeError(range: ReportRange): { field: 'from' | 'to'; message: string } | null {
+    if (!DATE.test(range.from) || !DATE.test(range.to) || (range.fromTime && !TIME.test(range.fromTime)) || (range.toTime && !TIME.test(range.toTime))) {
+        return { field: 'from', message: 'Indique fechas y horas válidas.' };
     }
 
     const start = Date.parse(`${range.from}T${range.fromTime ?? '00:00'}:00Z`);
     const end = range.toTime ? Date.parse(`${range.to}T${range.toTime}:00Z`) : Date.parse(`${range.to}T00:00:00Z`) + DAY_MS;
 
     if (end <= start) {
-        const timed = !!range.fromTime || !!range.toTime;
-
-        return {
-            field: timed && range.from === range.to ? 'toTime' : 'to',
-            message: timed ? 'El inicio debe ser anterior al fin.' : 'La fecha inicial no puede ser posterior a la final.'
-        };
+        return { field: 'to', message: 'El inicio debe ser anterior al fin.' };
     }
 
     return end - start > 366 * DAY_MS ? { field: 'to', message: 'El máximo es de 366 días.' } : null;
+}
+
+/** Valor del campo **Desde** (`yyyy-MM-ddTHH:mm`). */
+export function fromFieldValue(range: ReportRange): string {
+    return `${range.from}T${range.fromTime ?? '00:00'}`;
+}
+
+/** Valor del campo **Hasta**: sin hora, el fin es el inicio del día siguiente a `to` (el fin no se incluye). */
+export function toFieldValue(range: ReportRange): string {
+    return range.toTime ? `${range.to}T${range.toTime}` : DATE.test(range.to) ? `${addDays(range.to, 1)}T00:00` : '';
+}
+
+/** Del campo **Desde** al rango: la hora `00:00` no se envía. */
+export function fromOfField(value: string): { from: string; fromTime: string | null } {
+    const [from, time] = value.split('T');
+
+    return { from, fromTime: time === '00:00' ? null : time };
+}
+
+/** Del campo **Hasta** al rango: `00:00` es el fin del día anterior, que se pide sin hora. */
+export function toOfField(value: string): { to: string; toTime: string | null } {
+    const [to, time] = value.split('T');
+
+    return time === '00:00' ? { to: addDays(to, -1), toTime: null } : { to, toTime: time };
+}
+
+export function addDays(date: string, days: number): string {
+    const moment = new Date(`${date}T00:00:00Z`);
+
+    moment.setUTCDate(moment.getUTCDate() + days);
+
+    return moment.toISOString().slice(0, 10);
 }
 
 export function hasTime(range: { fromTime?: string | null; toTime?: string | null }): boolean {
