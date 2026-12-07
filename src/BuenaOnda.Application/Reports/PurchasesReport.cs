@@ -8,7 +8,9 @@ public sealed record PurchasesReport(
     decimal TotalAmount,
     IReadOnlyList<PurchasesBySupplier> Suppliers,
     IReadOnlyList<PurchasesByIngredient> Ingredients,
-    IReadOnlyList<ProductMargin> Margins);
+    IReadOnlyList<ProductMargin> Margins,
+    string? FromTime = null,
+    string? ToTime = null);
 
 public sealed record PurchasesBySupplier(long SupplierId, string Name, int OrderCount, decimal Amount);
 

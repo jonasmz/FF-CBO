@@ -11,9 +11,11 @@ public sealed record SalesReportResponse(
     IReadOnlyList<TopProduct> TopProducts,
     IReadOnlyList<DailySales> DailySales,
     SalesBreakdowns Breakdowns,
-    SalesComparison? Comparison)
+    SalesComparison? Comparison,
+    string? FromTime = null,
+    string? ToTime = null)
 {
     internal static SalesReportResponse Of(SalesReport report) => new(
         report.From, report.To, report.Days, report.Totals, report.TopProducts, report.DailySales,
-        report.Breakdowns, report.Comparison);
+        report.Breakdowns, report.Comparison, report.FromTime, report.ToTime);
 }

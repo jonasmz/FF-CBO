@@ -14,6 +14,7 @@ import { IconWidget } from '@/app/shared/widgets/icon-widget';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { ReportFilterState } from './report-filter-state';
 import { ReportFilters } from './report-filters';
+import { isPartialDay } from './report-range';
 import { ReportsApi } from './reports-api';
 
 /** Cobros del período y deuda abierta de hoy (por antigüedad y por empleado). Solo ADMIN. */
@@ -70,7 +71,7 @@ import { ReportsApi } from './reports-api';
                             <h2 class="text-xl! mb-2!">Cobrado por día</h2>
                             <p-table [value]="data.byDay">
 <ng-template #header><tr><th>Fecha</th><th class="text-right!">Cobrado</th><th class="text-right!">Devuelto</th><th class="text-right!">Neto</th></tr></ng-template>
-<ng-template #body let-row><tr><td>{{ row.date | localDate }}</td><td class="text-right!">{{ row.paidAmount | money }}</td><td class="text-right!">{{ row.refundedAmount | money }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.date | localDate }}@if (isPartial(row.date)) { <span class="text-muted-color"> (parcial)</span> }</td><td class="text-right!">{{ row.paidAmount | money }}</td><td class="text-right!">{{ row.refundedAmount | money }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
 <ng-template #emptymessage><tr><td colspan="4" class="text-center! text-muted-color">Sin cobros en el período.</td></tr></ng-template>
 </p-table>
                         </section>
@@ -106,7 +107,7 @@ export class Collections {
 
     protected readonly report = rxResource({
         params: () => this.state.range() ?? undefined,
-        stream: ({ params }) => this.api.collections(params.from, params.to)
+        stream: ({ params }) => this.api.collections(params)
     });
 
     /** Sin venta neta no hay tasa: guion, no un porcentaje inventado. */
@@ -119,6 +120,13 @@ export class Collections {
     protected readonly fmt = (value: number) => formatMoney(value, this.settings.currency());
     protected readonly methodLabels = computed(() => (this.report.hasValue() ? this.report.value().byPaymentMethod.map((m) => m.name) : []));
     protected readonly methodValues = computed(() => (this.report.hasValue() ? this.report.value().byPaymentMethod.map((m) => m.netAmount) : []));
+
+    /** Un día de un extremo con hora cubre solo parte del día (RN-11-29). */
+    protected isPartial(date: string): boolean {
+        const range = this.state.range();
+
+        return !!range && isPartialDay(date, range);
+    }
 
     protected money(value: number): string {
         return formatMoney(value, this.settings.currency());

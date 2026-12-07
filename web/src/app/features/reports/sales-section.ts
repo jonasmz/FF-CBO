@@ -12,6 +12,7 @@ import { Chart } from '@/app/shared/chart/chart';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { ReportFilterState } from './report-filter-state';
 import { ReportFilters } from './report-filters';
+import { isPartialDay, rangeFileName, rangeLabel } from './report-range';
 import { BreakdownLine, ReportsApi } from './reports-api';
 
 /** Ventas del período: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos. Solo ADMIN. */
@@ -34,6 +35,7 @@ import { BreakdownLine, ReportsApi } from './reports-api';
             <app-state-view [loading]="report.isLoading()" [error]="report.error()" (retry)="report.reload()">
                 @if (report.hasValue()) {
                     @let b = report.value().breakdowns;
+                    <p class="font-medium mb-2">Período: {{ period() }}</p>
                     <p class="text-muted-color mb-4">Venta neta por fecha de completado. Cada desglose suma la venta neta del período, salvo categorías y productos, que van antes de descuentos y cortesías.</p>
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
                         <app-chart title="Ventas por día" type="line" categoryLabel="Fecha" [labels]="dayLabels()" [series]="[{ label: 'Total vendido', data: dayValues() }]" [format]="fmt" />
@@ -84,13 +86,26 @@ export class SalesSection {
 
     protected readonly report = rxResource({
         params: () => this.state.range() ?? undefined,
-        stream: ({ params }) => this.api.sales(params.from, params.to)
+        stream: ({ params }) => this.api.sales(params)
     });
 
     protected readonly downloading = signal<'xlsx' | 'pdf' | null>(null);
 
     protected readonly fmt = (value: number) => formatMoney(value, this.settings.currency());
-    protected readonly dayLabels = computed(() => (this.report.hasValue() ? this.report.value().dailySales.map((d) => formatLocalDate(d.date)) : []));
+    protected readonly period = computed(() => {
+        const range = this.state.range();
+
+        return range ? rangeLabel(range) : '';
+    });
+
+    /** Un día de un extremo con hora cubre solo parte del día (RN-11-29). */
+    private dayLabel(date: string): string {
+        const range = this.state.range();
+
+        return formatLocalDate(date) + (range && isPartialDay(date, range) ? ' (parcial)' : '');
+    }
+
+    protected readonly dayLabels = computed(() => (this.report.hasValue() ? this.report.value().dailySales.map((d) => this.dayLabel(d.date)) : []));
     protected readonly dayValues = computed(() => (this.report.hasValue() ? this.report.value().dailySales.map((d) => d.totalAmount) : []));
     protected readonly categoryLabels = computed(() => (this.report.hasValue() ? this.report.value().breakdowns.byCategory.map((c) => c.name) : []));
     protected readonly categoryValues = computed(() => (this.report.hasValue() ? this.report.value().breakdowns.byCategory.map((c) => c.amount) : []));
@@ -127,7 +142,7 @@ export class SalesSection {
                 const link = document.createElement('a');
 
                 link.href = URL.createObjectURL(blob);
-                link.download = `resumen-ventas-${range.from}_${range.to}.${format}`;
+                link.download = `resumen-ventas-${rangeFileName(range)}.${format}`;
                 link.click();
                 URL.revokeObjectURL(link.href);
                 this.downloading.set(null);

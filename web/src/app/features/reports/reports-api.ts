@@ -2,10 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '@/app/core/api/api-client';
 import { Page, PageRequest } from '@/app/core/api/page';
+import { ReportRange } from './report-range';
 
 export interface SalesReport {
     from: string;
     to: string;
+    fromTime: string | null;
+    toTime: string | null;
     days: number;
     totals: {
         salesCount: number;
@@ -20,9 +23,10 @@ export interface SalesReport {
         refundAmount: number;
         netSalesAmount: number;
         averageTicketAmount: number;
-        averageDailyAmount: number;
+        /** `null` con horas en el rango: un día parcial no es comparable con uno completo (RN-11-30). */
+        averageDailyAmount: number | null;
         activeDays: number;
-        averageActiveDayAmount: number;
+        averageActiveDayAmount: number | null;
     };
     topProducts: { menuItemId: number; name: string; quantity: number; amount: number }[];
     dailySales: { date: string; salesCount: number; totalAmount: number }[];
@@ -58,6 +62,8 @@ export interface SalesIndicator {
 export interface SalesComparison {
     previousFrom: string;
     previousTo: string;
+    previousFromTime: string | null;
+    previousToTime: string | null;
     indicators: SalesIndicator[];
 }
 
@@ -158,39 +164,39 @@ export interface PurchasesReport {
 export class ReportsApi {
     private readonly api = inject(ApiClient);
 
-    sales(from: string, to: string, compare = false): Observable<SalesReport> {
-        return this.api.get<SalesReport>('/reports/sales', { from, to, compare: compare ? 'true' : undefined });
+    sales(range: ReportRange, compare = false): Observable<SalesReport> {
+        return this.api.get<SalesReport>('/reports/sales', { ...range, compare: compare ? 'true' : undefined });
     }
 
-    exportOverview(range: { from: string; to: string }, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    exportOverview(range: ReportRange, format: 'xlsx' | 'pdf'): Observable<Blob> {
         return this.api.getBlob('/reports/overview/export', { ...range, format });
     }
 
-    exportSalesSummary(range: { from: string; to: string }, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    exportSalesSummary(range: ReportRange, format: 'xlsx' | 'pdf'): Observable<Blob> {
         return this.api.getBlob('/reports/sales-summary/export', { ...range, format });
     }
 
-    collections(from: string, to: string): Observable<CollectionsReport> {
-        return this.api.get<CollectionsReport>('/reports/collections', { from, to });
+    collections(range: ReportRange): Observable<CollectionsReport> {
+        return this.api.get<CollectionsReport>('/reports/collections', { ...range });
     }
 
-    cash(from: string, to: string): Observable<CashReport> {
-        return this.api.get<CashReport>('/reports/cash', { from, to });
+    cash(range: ReportRange): Observable<CashReport> {
+        return this.api.get<CashReport>('/reports/cash', { ...range });
     }
 
-    purchases(from: string, to: string): Observable<PurchasesReport> {
-        return this.api.get<PurchasesReport>('/reports/purchases', { from, to });
+    purchases(range: ReportRange): Observable<PurchasesReport> {
+        return this.api.get<PurchasesReport>('/reports/purchases', { ...range });
     }
 
     exportDebts(format: 'xlsx' | 'pdf'): Observable<Blob> {
         return this.api.getBlob('/reports/debts/export', { format });
     }
 
-    salesPayments(range: { from: string; to: string }, filter: SalesPaymentsFilter, request: PageRequest): Observable<Page<SalePaymentsEntry>> {
+    salesPayments(range: ReportRange, filter: SalesPaymentsFilter, request: PageRequest): Observable<Page<SalePaymentsEntry>> {
         return this.api.getPage<SalePaymentsEntry>('/reports/sales-payments', request, { ...range, ...salesPaymentsQuery(filter) });
     }
 
-    exportSalesPayments(range: { from: string; to: string }, filter: SalesPaymentsFilter, format: 'xlsx' | 'pdf'): Observable<Blob> {
+    exportSalesPayments(range: ReportRange, filter: SalesPaymentsFilter, format: 'xlsx' | 'pdf'): Observable<Blob> {
         return this.api.getBlob('/reports/sales-payments/export', { ...range, ...salesPaymentsQuery(filter), format });
     }
 }

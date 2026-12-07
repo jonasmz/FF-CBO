@@ -110,12 +110,12 @@ export class Operations {
 
     protected readonly cash = rxResource({
         params: () => this.state.range() ?? undefined,
-        stream: ({ params }) => this.api.cash(params.from, params.to)
+        stream: ({ params }) => this.api.cash(params)
     });
 
     protected readonly purchases = rxResource({
         params: () => this.state.range() ?? undefined,
-        stream: ({ params }) => this.api.purchases(params.from, params.to)
+        stream: ({ params }) => this.api.purchases(params)
     });
 
     protected money(value: number): string {

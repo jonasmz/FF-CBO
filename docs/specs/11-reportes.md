@@ -176,11 +176,11 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 ### Etapa 8: rango con fecha y hora
 
-- [ ] `ReportRange`: construye `[inicio, fin)` desde `from`, `fromTime`, `to` y `toTime`, valida (RN-11-25 y RN-11-26) y calcula el período anterior (RN-11-28). Las consultas dejan de recibir fechas y reciben instantes; se eliminan las copias de `StartOfDay`.
-- [ ] Parámetros `fromTime` y `toTime` en los endpoints de reportes y de exportación; el contrato sin ellos queda idéntico.
-- [ ] Desgloses por día y por hora sobre el rango, con días parciales en los extremos (RN-11-29), y promedios `null` cuando hay horas (RN-11-30).
-- [ ] Nombre de archivo, encabezado de PDF, hoja Resumen y auditoría con fecha y hora (RN-11-32).
-- [ ] Prueba mínima: `ReportRange` (fin excluido, sin horas igual al comportamiento actual, inicio posterior al fin, período anterior) y un escenario con ventas a las 23:30 y a las 00:30 que entran o salen según el rango.
+- [x] `ReportRange`: construye `[inicio, fin)` desde `from`, `fromTime`, `to` y `toTime`, valida (RN-11-25 y RN-11-26) y calcula el período anterior (RN-11-28). Las consultas dejan de recibir fechas y reciben instantes; se eliminan las copias de `StartOfDay`.
+- [x] Parámetros `fromTime` y `toTime` en los endpoints de reportes y de exportación; el contrato sin ellos queda idéntico.
+- [x] Desgloses por día y por hora sobre el rango, con días parciales en los extremos (RN-11-29), y promedios `null` cuando hay horas (RN-11-30).
+- [x] Nombre de archivo, encabezado de PDF, hoja Resumen y auditoría con fecha y hora (RN-11-32).
+- [x] Prueba mínima: `ReportRange` (fin excluido, sin horas igual al comportamiento actual, inicio posterior al fin, período anterior) y un escenario con ventas a las 23:30 y a las 00:30 que entran o salen según el rango.
 
 **Hecho cuando:** `from=01/12&fromTime=17:00&to=02/12&toTime=02:00` devuelve solo las ventas y cobros de ese tramo, el resumen y los tres informes se descargan con el rango rotulado, y sin `fromTime` ni `toTime` los resultados son idénticos a los de antes.
 

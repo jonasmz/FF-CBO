@@ -16,7 +16,8 @@ import { ProgressWidget } from '@/app/shared/widgets/progress-widget';
 import { StatWidget } from '@/app/shared/widgets/stat-widget';
 import { ReportFilterState } from './report-filter-state';
 import { ReportFilters } from './report-filters';
-import { ReportsApi, SalesIndicator, SalesReport } from './reports-api';
+import { isPartialDay, rangeFileName, rangeLabel } from './report-range';
+import { ReportsApi, SalesComparison, SalesIndicator, SalesReport } from './reports-api';
 
 const SECTIONS = [
     { path: 'sales', label: 'Ventas', icon: 'pi pi-shopping-cart' },
@@ -55,9 +56,9 @@ const SECTIONS = [
                     @let cobros = collections.value();
                     @let debt = cobros.debt;
                     <div class="flex flex-col gap-6">
-
+                    <p class="font-medium m-0">Período: {{ period() }}</p>
                     @if (data.comparison; as comparison) {
-                        <p class="text-muted-color m-0">Comparado con {{ comparison.previousFrom }} a {{ comparison.previousTo }}.</p>
+                        <p class="text-muted-color m-0">Comparado con {{ previousPeriod(comparison) }}.</p>
                     }
 
                     @if (debt.openCount > 0) {
@@ -76,8 +77,8 @@ const SECTIONS = [
 
                     <section aria-label="Otros indicadores" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                         <app-icon-widget label="Promedio por venta" icon="pi pi-receipt" color="primary" [value]="money(data.totals.averageTicketAmount)" [trend]="!!ind('averageTicketAmount')" [deltaPercent]="ind('averageTicketAmount')?.deltaPercent ?? null" />
-                        <app-icon-widget label="Promedio por día del período" icon="pi pi-calendar" color="info" [value]="money(data.totals.averageDailyAmount)" [help]="'Entre los ' + data.days + ' días del rango, con o sin ventas.'" [trend]="!!ind('averageDailyAmount')" [deltaPercent]="ind('averageDailyAmount')?.deltaPercent ?? null" />
-                        <app-icon-widget label="Promedio por día con ventas" icon="pi pi-calendar-plus" color="info" [value]="money(data.totals.averageActiveDayAmount)" [help]="'Solo los ' + data.totals.activeDays + (data.totals.activeDays === 1 ? ' día' : ' días') + ' con ventas.'" [trend]="!!ind('averageActiveDayAmount')" [deltaPercent]="ind('averageActiveDayAmount')?.deltaPercent ?? null" />
+                        <app-icon-widget label="Promedio por día del período" icon="pi pi-calendar" color="info" [value]="averageMoney(data.totals.averageDailyAmount)" [help]="data.totals.averageDailyAmount === null ? 'No aplica con horas.' : 'Entre los ' + data.days + ' días del rango, con o sin ventas.'" [trend]="!!ind('averageDailyAmount')" [deltaPercent]="ind('averageDailyAmount')?.deltaPercent ?? null" />
+                        <app-icon-widget label="Promedio por día con ventas" icon="pi pi-calendar-plus" color="info" [value]="averageMoney(data.totals.averageActiveDayAmount)" [help]="(data.totals.averageActiveDayAmount === null ? 'No aplica con horas. ' : '') + 'Solo los ' + data.totals.activeDays + (data.totals.activeDays === 1 ? ' día' : ' días') + ' con ventas.'" [trend]="!!ind('averageActiveDayAmount')" [deltaPercent]="ind('averageActiveDayAmount')?.deltaPercent ?? null" />
                         <app-icon-widget label="Total vendido" icon="pi pi-chart-bar" color="success" [value]="money(data.totals.totalAmount)" help="Antes de anulaciones y cortesías." [trend]="!!ind('totalAmount')" [deltaPercent]="ind('totalAmount')?.deltaPercent ?? null" />
                         <app-icon-widget label="Anulaciones" icon="pi pi-times-circle" color="danger" [value]="money(data.totals.voidAmount)" [help]="data.totals.voidCount + ' confirmadas'" [trend]="!!ind('voidAmount')" [deltaPercent]="ind('voidAmount')?.deltaPercent ?? null" [higherIsBetter]="false" />
                         <app-icon-widget label="Cortesías" icon="pi pi-gift" color="warning" [value]="money(data.totals.courtesyAmount)" [help]="data.totals.courtesyCount + ' confirmadas'" [trend]="!!ind('courtesyAmount')" [deltaPercent]="ind('courtesyAmount')?.deltaPercent ?? null" [higherIsBetter]="false" />
@@ -144,20 +145,20 @@ export class ReportsOverview {
         params: () => {
             const range = this.state.range();
 
-            return range ? { ...range, compare: this.state.compare() } : undefined;
+            return range ? { range, compare: this.state.compare() } : undefined;
         },
-        stream: ({ params }) => this.api.sales(params.from, params.to, params.compare)
+        stream: ({ params }) => this.api.sales(params.range, params.compare)
     });
 
     protected readonly collections = rxResource({
         params: () => this.state.range() ?? undefined,
-        stream: ({ params }) => this.api.collections(params.from, params.to)
+        stream: ({ params }) => this.api.collections(params)
     });
 
     protected readonly fmt = (value: number) => formatMoney(value, this.settings.currency());
 
     private readonly daily = computed(() => (this.report.hasValue() ? this.report.value().dailySales : []));
-    protected readonly dayLabels = computed(() => this.daily().map((d) => formatLocalDate(d.date)));
+    protected readonly dayLabels = computed(() => this.daily().map((d) => this.dayLabel(d.date)));
     protected readonly totalByDay = computed(() => this.daily().map((d) => d.totalAmount));
     protected readonly netByDay = this.totalByDay;
     protected readonly countByDay = computed(() => this.daily().map((d) => d.salesCount));
@@ -177,6 +178,29 @@ export class ReportsOverview {
 
         return percent === null ? '—' : `${formatQuantity(percent, 1)} %`;
     });
+
+    /** Rótulo del rango pedido, con hora si la lleva. */
+    protected readonly period = computed(() => {
+        const range = this.state.range();
+
+        return range ? rangeLabel(range) : '';
+    });
+
+    /** Un día de un extremo con hora cubre solo parte del día (RN-11-29). */
+    private dayLabel(date: string): string {
+        const range = this.state.range();
+
+        return formatLocalDate(date) + (range && isPartialDay(date, range) ? ' (parcial)' : '');
+    }
+
+    protected previousPeriod(comparison: SalesComparison): string {
+        return rangeLabel({ from: comparison.previousFrom, to: comparison.previousTo, fromTime: comparison.previousFromTime ?? undefined, toTime: comparison.previousToTime ?? undefined });
+    }
+
+    /** Con horas los promedios diarios no aplican: guion, no un cero (RN-11-30). */
+    protected averageMoney(value: number | null): string {
+        return value === null ? '—' : this.money(value);
+    }
 
     protected money(value: number): string {
         return formatMoney(value, this.settings.currency());
@@ -214,7 +238,7 @@ export class ReportsOverview {
                 const link = document.createElement('a');
 
                 link.href = URL.createObjectURL(blob);
-                link.download = `informe-integral-${range.from}_${range.to}.${format}`;
+                link.download = `informe-integral-${rangeFileName(range)}.${format}`;
                 link.click();
                 URL.revokeObjectURL(link.href);
                 this.downloading.set(null);

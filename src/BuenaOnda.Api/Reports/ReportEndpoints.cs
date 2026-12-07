@@ -25,6 +25,9 @@ internal static class ReportEndpoints
             .WithSummary("Reporte de ventas por rango de fechas")
             .WithDescription(
                 "Solo ADMIN. from y to son fechas (AAAA-MM-DD) del restaurante, ambas incluidas; máximo 366 días. "
+                + "fromTime y toTime (HH:mm) son opcionales: el rango pasa a ser [from fromTime, to toTime), con el fin excluido; "
+                + "sin toTime llega al fin del día de to. Con horas los promedios diarios son null y el período anterior es el "
+                + "tramo inmediatamente previo de igual duración. "
                 + "Incluye ventas completadas, producto más vendido (top 10 por cantidad, neto de anulaciones), "
                 + "promedio por venta y por día, anulaciones, cortesías y reintegros confirmados en el período, "
                 + "y ventas por día. Con compare=true agrega el período anterior (igual longitud, inmediatamente previo) "
@@ -106,12 +109,14 @@ internal static class ReportEndpoints
 
     private static async Task<Results<Ok<SalesReportResponse>, ProblemHttpResult>> GetSalesAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         GetSalesReport useCase,
         CancellationToken cancellationToken,
         bool compare = false)
     {
-        var result = await useCase.ExecuteAsync(from, to, compare, cancellationToken);
+        var result = await useCase.ExecuteAsync(new ReportRangeInput(from, fromTime, to, toTime), compare, cancellationToken);
 
         return result.IsSuccess
             ? TypedResults.Ok(SalesReportResponse.Of(result.Value))
@@ -120,18 +125,22 @@ internal static class ReportEndpoints
 
     private static async Task<Results<Ok<CollectionsReport>, ProblemHttpResult>> GetCollectionsAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         GetCollectionsReport useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+        var result = await useCase.ExecuteAsync(new ReportRangeInput(from, fromTime, to, toTime), cancellationToken);
 
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 
     private static async Task<Results<Ok<Page<SalePaymentsEntry>>, ProblemHttpResult>> GetSalesPaymentsAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         string? status,
         bool? withDebt,
         long? paymentMethodId,
@@ -149,8 +158,7 @@ internal static class ReportEndpoints
         }
 
         var result = await useCase.ExecuteAsync(
-            from,
-            to,
+            new ReportRangeInput(from, fromTime, to, toTime),
             new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId),
             request.Value,
             cancellationToken);
@@ -160,33 +168,39 @@ internal static class ReportEndpoints
 
     private static async Task<Results<Ok<CashReport>, ProblemHttpResult>> GetCashAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         GetCashReport useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+        var result = await useCase.ExecuteAsync(new ReportRangeInput(from, fromTime, to, toTime), cancellationToken);
 
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 
     private static async Task<Results<Ok<PurchasesReport>, ProblemHttpResult>> GetPurchasesAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         GetPurchasesReport useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken);
+        var result = await useCase.ExecuteAsync(new ReportRangeInput(from, fromTime, to, toTime), cancellationToken);
 
         return result.IsSuccess ? TypedResults.Ok(result.Value) : result.Error.ToProblem();
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         GetSalesReport useCase,
         CancellationToken cancellationToken)
     {
-        var result = await useCase.ExecuteAsync(from, to, cancellationToken: cancellationToken);
+        var result = await useCase.ExecuteAsync(new ReportRangeInput(from, fromTime, to, toTime), cancellationToken: cancellationToken);
 
         if (result.IsFailure)
         {
@@ -196,12 +210,14 @@ internal static class ReportEndpoints
         return TypedResults.File(
             SalesReportSheets.Build(result.Value),
             ExcelBook.ContentType,
-            $"reporte-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}.xlsx");
+            $"reporte-ventas-{ReportLabels.FileRange(from, fromTime, to, toTime)}.xlsx");
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportOverviewAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         string? format,
         ExportReport useCase,
         IConfiguration configuration,
@@ -216,14 +232,14 @@ internal static class ReportEndpoints
             return parsed.Error.ToProblem();
         }
 
-        var result = await useCase.OverviewAsync(from, to, parsed.Value, cancellationToken);
+        var result = await useCase.OverviewAsync(new ReportRangeInput(from, fromTime, to, toTime), parsed.Value, cancellationToken);
 
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
         }
 
-        var name = $"informe-integral-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+        var name = $"informe-integral-{ReportLabels.FileRange(from, fromTime, to, toTime)}";
 
         if (parsed.Value != ExportReport.PdfFormat)
         {
@@ -237,7 +253,9 @@ internal static class ReportEndpoints
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesSummaryAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         string? format,
         ExportReport useCase,
         IConfiguration configuration,
@@ -252,14 +270,14 @@ internal static class ReportEndpoints
             return parsed.Error.ToProblem();
         }
 
-        var result = await useCase.SalesSummaryAsync(from, to, parsed.Value, cancellationToken);
+        var result = await useCase.SalesSummaryAsync(new ReportRangeInput(from, fromTime, to, toTime), parsed.Value, cancellationToken);
 
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
         }
 
-        var name = $"resumen-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+        var name = $"resumen-ventas-{ReportLabels.FileRange(from, fromTime, to, toTime)}";
 
         if (parsed.Value != ExportReport.PdfFormat)
         {
@@ -273,7 +291,9 @@ internal static class ReportEndpoints
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesPaymentsAsync(
         DateOnly from,
+        TimeOnly? fromTime,
         DateOnly to,
+        TimeOnly? toTime,
         string? status,
         bool? withDebt,
         long? paymentMethodId,
@@ -293,14 +313,14 @@ internal static class ReportEndpoints
         }
 
         var result = await useCase.SalesPaymentsAsync(
-            from, to, new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId), parsed.Value, cancellationToken);
+            new ReportRangeInput(from, fromTime, to, toTime), new SalesPaymentsFilter(status, withDebt == true, paymentMethodId, employeeId), parsed.Value, cancellationToken);
 
         if (result.IsFailure)
         {
             return result.Error.ToProblem();
         }
 
-        var name = $"ventas-y-cobros-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+        var name = $"ventas-y-cobros-{ReportLabels.FileRange(from, fromTime, to, toTime)}";
 
         if (parsed.Value != ExportReport.PdfFormat)
         {

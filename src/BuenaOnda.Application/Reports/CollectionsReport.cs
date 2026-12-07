@@ -10,7 +10,9 @@ public sealed record CollectionsReport(
     CollectedTotals Collected,
     IReadOnlyList<CollectedByMethod> ByPaymentMethod,
     IReadOnlyList<CollectedByDay> ByDay,
-    DebtSummary Debt);
+    DebtSummary Debt,
+    string? FromTime = null,
+    string? ToTime = null);
 
 public sealed record CollectedTotals(decimal PaidAmount, decimal RefundedAmount, decimal NetAmount);
 

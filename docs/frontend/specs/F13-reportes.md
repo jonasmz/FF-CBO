@@ -114,10 +114,10 @@ No incluye guardar la disposición en el servidor ni compartirla entre usuarios;
 
 Depende de la etapa 8 de la [SPEC-11](../../specs/11-reportes.md).
 
-- [ ] En la barra de filtros, el interruptor **Indicar hora** muestra dos campos `HH:mm` junto a las fechas: **Desde** (vacío = 00:00) y **Hasta** (vacío = fin del día). Apagado, se comporta como hoy.
-- [ ] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos siguen sin hora.
-- [ ] Un rango con hora rotula las tarjetas y los gráficos con fecha y hora; el desglose por día marca como parciales los extremos y los promedios diarios muestran un guion con una nota ("no aplica con horas").
-- [ ] Un rango con inicio no anterior al fin muestra el error en el campo, sin llamar a la API; `reports.invalid_date_range` usa el avisador común.
+- [x] En la barra de filtros, el interruptor **Indicar hora** muestra dos campos `HH:mm` junto a las fechas: **Desde** (vacío = 00:00) y **Hasta** (vacío = fin del día). Apagado, se comporta como hoy.
+- [x] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos siguen sin hora.
+- [x] Un rango con hora rotula las tarjetas y los gráficos con fecha y hora; el desglose por día marca como parciales los extremos y los promedios diarios muestran un guion con una nota ("no aplica con horas").
+- [x] Un rango con inicio no anterior al fin muestra el error en el campo, sin llamar a la API; `reports.invalid_date_range` usa el avisador común.
 
 **Hecho cuando (FX-13-08):** continúa FX-13-01. Con 01/12 17:00 a 02/12 02:00 las tarjetas muestran solo ese tramo, el rango y las horas sobreviven a recargar la página y los tres archivos se descargan con el rango rotulado.
 
