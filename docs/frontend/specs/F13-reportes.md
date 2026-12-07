@@ -98,7 +98,7 @@ El orden pone antes lo que permite revisar la operación real (ventas con sus co
 
 Depende de la etapa 8 de la [SPEC-11](../../specs/11-reportes.md).
 
-- [x] En la barra de filtros, **Desde** y **Hasta** son campos de fecha y hora (`datetime-local`), siempre visibles, sin interruptor. El fin no se incluye: **Hasta** `02/12 00:00` equivale al fin del día 01/12, y el rango de un día completo se escribe de `00:00` a `00:00` del día siguiente.
+- [x] En la barra de filtros, **Desde** y **Hasta** son selectores de fecha y hora en formato de 24 h (`dd/mm/aaaa HH:mm`, `p-datepicker`), siempre visibles, sin interruptor. El fin no se incluye: **Hasta** `02/12 00:00` equivale al fin del día 01/12, y el rango de un día completo se escribe de `00:00` a `00:00` del día siguiente.
 - [x] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos fijan días completos y no llevan hora en la URL; una hora `00:00` en **Desde**, o `00:00` en **Hasta** (que equivale al fin del día anterior), tampoco se envía.
 - [x] Un rango con hora rotula las tarjetas y los gráficos con fecha y hora; el desglose por día marca como parciales los extremos y los promedios diarios muestran un guion con una nota ("no aplica con horas").
 - [x] Un rango con inicio no anterior al fin muestra el error en el campo, sin llamar a la API; `reports.invalid_date_range` usa el avisador común.

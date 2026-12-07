@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
+import { DatePickerModule } from '@openng/optimus-ui/datepicker';
 import { ReportFilterState } from './report-filter-state';
-import { ReportRange, fromFieldValue, fromOfField, toFieldValue, toOfField } from './report-range';
+import { ReportRange, dateOfField, fieldOfDate, fromFieldValue, fromOfField, toFieldValue, toOfField } from './report-range';
 
 /** Barra de filtros común a las secciones de reportes: rango con fecha y hora, atajos y comparación. El contenido extra (descargas) se proyecta. */
 @Component({
     selector: 'app-report-filters',
-    imports: [ButtonModule, InputTextModule],
+    imports: [ButtonModule, DatePickerModule, FormsModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="flex flex-wrap items-end gap-4 mb-4" role="search">
             <div>
                 <label for="reportFrom" class="block font-medium mb-2">Desde</label>
-                <input pInputText type="datetime-local" id="reportFrom" class="min-h-[44px]" [value]="fromValue()" [attr.aria-invalid]="invalid('from')" [attr.aria-describedby]="invalid('from') ? 'reportRangeError' : null" (change)="onFrom($event)" />
+                <p-datepicker inputId="reportFrom" [ngModel]="fromDate()" (ngModelChange)="onFrom($event)" [showTime]="true" hourFormat="24" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [invalid]="invalid('from')" inputStyleClass="min-h-[44px]" placeholder="dd/mm/aaaa hh:mm" />
             </div>
             <div>
                 <label for="reportTo" class="block font-medium mb-2">Hasta (no incluido)</label>
-                <input pInputText type="datetime-local" id="reportTo" class="min-h-[44px]" [value]="toValue()" [attr.aria-invalid]="invalid('to')" [attr.aria-describedby]="invalid('to') ? 'reportRangeError' : null" (change)="onTo($event)" />
+                <p-datepicker inputId="reportTo" [ngModel]="toDate()" (ngModelChange)="onTo($event)" [showTime]="true" hourFormat="24" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" [invalid]="invalid('to')" inputStyleClass="min-h-[44px]" placeholder="dd/mm/aaaa hh:mm" />
             </div>
             <label class="flex items-center gap-2 min-h-[44px] cursor-pointer">
                 <input type="checkbox" class="w-5 h-5" [checked]="state.compare()" (change)="onCompare($event)" />
@@ -45,23 +46,19 @@ export class ReportFilters {
         return { from: from(), to: to(), ...(fromTime() ? { fromTime: fromTime() as string } : {}), ...(toTime() ? { toTime: toTime() as string } : {}) };
     });
 
-    protected readonly fromValue = computed(() => fromFieldValue(this.range()));
-    protected readonly toValue = computed(() => toFieldValue(this.range()));
+    protected readonly fromDate = computed(() => dateOfField(fromFieldValue(this.range())));
+    protected readonly toDate = computed(() => dateOfField(toFieldValue(this.range())));
 
-    /** Un campo vacío (borrado a medias) no cambia el rango. */
-    protected onFrom(event: Event): void {
-        const value = (event.target as HTMLInputElement).value;
-
-        if (value) {
-            this.state.set(fromOfField(value));
+    /** Un campo vacío o a medio escribir (sin fecha) no cambia el rango. */
+    protected onFrom(date: Date | null): void {
+        if (date) {
+            this.state.set(fromOfField(fieldOfDate(date)));
         }
     }
 
-    protected onTo(event: Event): void {
-        const value = (event.target as HTMLInputElement).value;
-
-        if (value) {
-            this.state.set(toOfField(value));
+    protected onTo(date: Date | null): void {
+        if (date) {
+            this.state.set(toOfField(fieldOfDate(date)));
         }
     }
 
