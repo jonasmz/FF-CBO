@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { TableModule } from '@openng/optimus-ui/table';
 import { RouterLink } from '@angular/router';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
 import { IconWidget } from '@/app/shared/widgets/icon-widget';
@@ -13,7 +14,7 @@ import { ReportsApi } from './reports-api';
 /** Caja (sesiones cerradas en el período y diferencias) y compras (proveedores, gasto y margen). Solo ADMIN. */
 @Component({
     selector: 'app-operations',
-    imports: [RouterLink, MoneyPipe, QuantityPipe, DateTimePipe, IconWidget, StateView, ReportFilters],
+    imports: [TableModule, RouterLink, MoneyPipe, QuantityPipe, DateTimePipe, IconWidget, StateView, ReportFilters],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -35,35 +36,24 @@ import { ReportsApi } from './reports-api';
                         <app-icon-widget icon="pi pi-equals" color="info" label="Diferencia neta" [value]="money(c.netDifferenceAmount)" help="Sobrante menos faltante." />
                     </div>
                     <div class="overflow-x-auto mb-4">
-                        <table class="w-full">
-                            <caption class="sr-only">Sesiones de caja cerradas</caption>
-                            <thead><tr><th class="text-left">Sesión</th><th class="text-left">Cierre</th><th class="text-left">Cerró</th><th class="text-right">Apertura</th><th class="text-right">Esperado</th><th class="text-right">Contado</th><th class="text-right">Diferencia</th></tr></thead>
-                            <tbody>
-                                @for (s of c.sessions; track s.id) {
-                                    <tr [class]="s.differenceAmount !== 0 ? 'font-semibold' : ''">
+                        <p-table [value]="c.sessions">
+<ng-template #header><tr><th>Sesión</th><th>Cierre</th><th>Cerró</th><th class="text-right!">Apertura</th><th class="text-right!">Esperado</th><th class="text-right!">Contado</th><th class="text-right!">Diferencia</th></tr></ng-template>
+<ng-template #body let-s><tr [class]="s.differenceAmount !== 0 ? 'font-semibold' : ''">
                                         <td>#{{ s.id }}</td><td>{{ s.closedAt | dateTime }}</td><td>{{ s.closedByUserName }}</td>
-                                        <td class="text-right">{{ s.openingAmount | money }}</td><td class="text-right">{{ s.expectedClosingAmount | money }}</td><td class="text-right">{{ s.countedClosingAmount | money }}</td>
-                                        <td class="text-right" [class]="s.differenceAmount < 0 ? 'text-red-600 dark:text-red-400' : s.differenceAmount > 0 ? 'text-amber-600 dark:text-amber-400' : ''">
+                                        <td class="text-right!">{{ s.openingAmount | money }}</td><td class="text-right!">{{ s.expectedClosingAmount | money }}</td><td class="text-right!">{{ s.countedClosingAmount | money }}</td>
+                                        <td class="text-right!" [class]="s.differenceAmount < 0 ? 'text-red-600 dark:text-red-400' : s.differenceAmount > 0 ? 'text-amber-600 dark:text-amber-400' : ''">
                                             {{ s.differenceAmount | money }} @if (s.differenceAmount < 0) { <span>(faltante)</span> } @else if (s.differenceAmount > 0) { <span>(sobrante)</span> }
                                         </td>
-                                    </tr>
-                                } @empty {
-                                    <tr><td colspan="7" class="text-muted-color py-2">Sin sesiones cerradas en el período.</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                                    </tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="7" class="text-center! text-muted-color">Sin sesiones cerradas en el período.</td></tr></ng-template>
+</p-table>
                     </div>
                     <h3 class="text-lg! mb-2!">Entradas y salidas manuales</h3>
-                    <table class="w-full mb-6">
-                        <thead><tr><th class="text-left">Usuario</th><th class="text-right">Entradas</th><th class="text-right">Importe</th><th class="text-right">Salidas</th><th class="text-right">Importe</th></tr></thead>
-                        <tbody>
-                            @for (m of c.manualMovements; track m.userId) {
-                                <tr><td>{{ m.userName }}</td><td class="text-right">{{ m.cashInCount }}</td><td class="text-right">{{ m.cashInAmount | money }}</td><td class="text-right">{{ m.cashOutCount }}</td><td class="text-right">{{ m.cashOutAmount | money }}</td></tr>
-                            } @empty {
-                                <tr><td colspan="5" class="text-muted-color py-2">Sin movimientos manuales.</td></tr>
-                            }
-                        </tbody>
-                    </table>
+                    <p-table styleClass="mb-6" [value]="c.manualMovements">
+<ng-template #header><tr><th>Usuario</th><th class="text-right!">Entradas</th><th class="text-right!">Importe</th><th class="text-right!">Salidas</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-m><tr><td>{{ m.userName }}</td><td class="text-right!">{{ m.cashInCount }}</td><td class="text-right!">{{ m.cashInAmount | money }}</td><td class="text-right!">{{ m.cashOutCount }}</td><td class="text-right!">{{ m.cashOutAmount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="5" class="text-center! text-muted-color">Sin movimientos manuales.</td></tr></ng-template>
+</p-table>
                 }
             </app-state-view>
 
@@ -78,48 +68,33 @@ import { ReportsApi } from './reports-api';
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
                         <section>
                             <h3 class="text-lg! mb-2!">Por proveedor</h3>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Proveedor</th><th class="text-right">Órdenes</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (s of p.suppliers; track s.supplierId) {
-                                        <tr><td>{{ s.name }}</td><td class="text-right">{{ s.orderCount }}</td><td class="text-right">{{ s.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">Sin compras en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="p.suppliers">
+<ng-template #header><tr><th>Proveedor</th><th class="text-right!">Órdenes</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-s><tr><td>{{ s.name }}</td><td class="text-right!">{{ s.orderCount }}</td><td class="text-right!">{{ s.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin compras en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section>
                             <h3 class="text-lg! mb-2!">Gasto por ingrediente</h3>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Ingrediente</th><th class="text-right">Cantidad</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (i of p.ingredients; track i.ingredientId) {
-                                        <tr><td>{{ i.name }}</td><td class="text-right">{{ i.quantity | quantity }} {{ i.baseUnit }}</td><td class="text-right">{{ i.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">Sin compras en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="p.ingredients">
+<ng-template #header><tr><th>Ingrediente</th><th class="text-right!">Cantidad</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-i><tr><td>{{ i.name }}</td><td class="text-right!">{{ i.quantity | quantity }} {{ i.baseUnit }}</td><td class="text-right!">{{ i.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin compras en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section class="xl:col-span-2">
                             <h3 class="text-lg! mb-1!">Margen teórico por producto</h3>
                             <p class="text-muted-color mt-0 mb-2">Con el costo actual de los ingredientes; no depende del período. Sin receta o con ingredientes sin costo se muestra un guion.</p>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Producto</th><th class="text-right">Precio</th><th class="text-right">Costo</th><th class="text-right">Margen</th><th class="text-right">%</th></tr></thead>
-                                <tbody>
-                                    @for (m of p.margins; track m.menuItemId) {
-                                        <tr>
-                                            <td>{{ m.name }}</td><td class="text-right">{{ m.price | money }}</td>
-                                            <td class="text-right">{{ m.costAmount === null ? '—' : money(m.costAmount) }}</td>
-                                            <td class="text-right">{{ m.marginAmount === null ? '—' : money(m.marginAmount) }}</td>
-                                            <td class="text-right">{{ m.marginPercent === null ? '—' : m.marginPercent.toLocaleString('es', { maximumFractionDigits: 1 }) + ' %' }}</td>
-                                        </tr>
-                                    } @empty {
-                                        <tr><td colspan="5" class="text-muted-color py-2">Sin productos.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="p.margins">
+<ng-template #header><tr><th>Producto</th><th class="text-right!">Precio</th><th class="text-right!">Costo</th><th class="text-right!">Margen</th><th class="text-right!">%</th></tr></ng-template>
+<ng-template #body let-m><tr>
+                                            <td>{{ m.name }}</td><td class="text-right!">{{ m.price | money }}</td>
+                                            <td class="text-right!">{{ m.costAmount === null ? '—' : money(m.costAmount) }}</td>
+                                            <td class="text-right!">{{ m.marginAmount === null ? '—' : money(m.marginAmount) }}</td>
+                                            <td class="text-right!">{{ m.marginPercent === null ? '—' : m.marginPercent.toLocaleString('es', { maximumFractionDigits: 1 }) + ' %' }}</td>
+                                        </tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="5" class="text-center! text-muted-color">Sin productos.</td></tr></ng-template>
+</p-table>
                         </section>
                     </div>
                 }

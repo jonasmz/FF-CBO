@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { TableModule } from '@openng/optimus-ui/table';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MessageModule } from '@openng/optimus-ui/message';
@@ -13,7 +14,6 @@ import { StateView } from '@/app/shared/state-view/state-view';
 import { IconWidget } from '@/app/shared/widgets/icon-widget';
 import { ProgressWidget } from '@/app/shared/widgets/progress-widget';
 import { StatWidget } from '@/app/shared/widgets/stat-widget';
-import { BAR } from '@/app/shared/widgets/widget-color';
 import { ReportFilterState } from './report-filter-state';
 import { ReportFilters } from './report-filters';
 import { ReportsApi, SalesIndicator, SalesReport } from './reports-api';
@@ -28,7 +28,7 @@ const SECTIONS = [
 /** Panel de reportes: widgets con indicadores y tendencia, gráficos y tablas del período. Solo ADMIN. */
 @Component({
     selector: 'app-reports-overview',
-    imports: [RouterLink, ButtonModule, MessageModule, MoneyPipe, QuantityPipe, ReportFilters, StateView, StatWidget, IconWidget, ProgressWidget, Chart],
+    imports: [TableModule, RouterLink, ButtonModule, MessageModule, MoneyPipe, QuantityPipe, ReportFilters, StateView, StatWidget, IconWidget, ProgressWidget, Chart],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="flex flex-col gap-6">
         <div class="card mb-0!">
@@ -97,46 +97,31 @@ const SECTIONS = [
                         <app-progress-widget label="Tasa de cobro" color="success" [value]="rate()" [percent]="ratePercent()" caption="Cobrado de las ventas del período entre su venta neta." />
                         <div class="card mb-0! xl:col-span-2">
                             <h2 class="text-xl! mt-0! mb-3!">Deuda por antigüedad</h2>
-                            @for (row of debt.byAge; track row.key) {
-                                <div class="mb-3">
-                                    <div class="flex justify-between"><span>{{ row.label }} <small class="text-muted-color">({{ row.count }} {{ row.count === 1 ? 'venta' : 'ventas' }})</small></span><span class="font-medium">{{ row.amount | money }}</span></div>
-                                    <div class="h-2 rounded-full bg-surface-200 dark:bg-surface-700 mt-1 overflow-hidden"><div class="h-full rounded-full" [class]="ageBar($index)" [style.width.%]="share(row.amount, debt.openAmount)"></div></div>
-                                </div>
-                            } @empty {
-                                <p class="text-muted-color m-0">No hay deuda abierta.</p>
-                            }
+                            <p-table [value]="debt.byAge">
+                                <ng-template #header><tr><th>Tramo</th><th class="text-right!">Ventas</th><th class="text-right!">Importe</th></tr></ng-template>
+                                <ng-template #body let-row><tr><td>{{ row.label }}</td><td class="text-right!">{{ row.count }}</td><td class="text-right!">{{ row.amount | money }}</td></tr></ng-template>
+                                <ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">No hay deuda abierta.</td></tr></ng-template>
+                            </p-table>
                         </div>
                     </section>
 
                     <section class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                         <div class="card mb-0!">
                             <h2 class="text-xl! mt-0! mb-3!">Productos más vendidos</h2>
-                            <table class="w-full">
-                                <caption class="sr-only">Cinco productos más vendidos</caption>
-                                <thead><tr><th class="text-left">#</th><th class="text-left">Producto</th><th class="text-right">Cantidad</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (product of data.topProducts.slice(0, 5); track product.menuItemId) {
-                                        <tr><td>{{ $index + 1 }}</td><td>{{ product.name }}</td><td class="text-right">{{ product.quantity | quantity }}</td><td class="text-right">{{ product.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="4" class="text-muted-color py-2">Sin ventas en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="data.topProducts.slice(0, 5)">
+<ng-template #header><tr><th>#</th><th>Producto</th><th class="text-right!">Cantidad</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-product let-i="rowIndex"><tr><td>{{ i + 1 }}</td><td>{{ product.name }}</td><td class="text-right!">{{ product.quantity | quantity }}</td><td class="text-right!">{{ product.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="4" class="text-center! text-muted-color">Sin ventas en el período.</td></tr></ng-template>
+</p-table>
                             <a routerLink="sales" queryParamsHandling="preserve" class="underline inline-block mt-3">Ver todas las ventas</a>
                         </div>
                         <div class="card mb-0!">
                             <h2 class="text-xl! mt-0! mb-3!">Ventas por tipo</h2>
-                            <table class="w-full">
-                                <caption class="sr-only">Venta neta por tipo de venta</caption>
-                                <thead><tr><th class="text-left">Tipo</th><th class="text-right">Ventas</th><th class="text-right">Venta neta</th></tr></thead>
-                                <tbody>
-                                    @for (row of data.breakdowns.bySaleType; track row.key) {
-                                        <tr><td>{{ row.label }}</td><td class="text-right">{{ row.salesCount }}</td><td class="text-right">{{ row.netAmount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">Sin ventas en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="data.breakdowns.bySaleType">
+<ng-template #header><tr><th>Tipo</th><th class="text-right!">Ventas</th><th class="text-right!">Venta neta</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.label }}</td><td class="text-right!">{{ row.salesCount }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin ventas en el período.</td></tr></ng-template>
+</p-table>
                             <a routerLink="collections" queryParamsHandling="preserve" class="underline inline-block mt-3">Ver cobros y deudas</a>
                         </div>
                     </section>
@@ -209,15 +194,6 @@ export class ReportsOverview {
         const indicator = this.ind(key);
 
         return indicator ? (money ? this.money(indicator.previous) : this.qty(indicator.previous)) : '';
-    }
-
-    protected share(amount: number, total: number): number {
-        return total > 0 ? (amount / total) * 100 : 0;
-    }
-
-    /** Del más reciente (verde) al más antiguo (rojo): la antigüedad es la única señal, además de la etiqueta. */
-    protected ageBar(index: number): string {
-        return BAR[(['success', 'info', 'warning', 'danger'] as const)[Math.min(index, 3)]];
     }
 
     protected reload(): void {

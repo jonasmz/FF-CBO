@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { TableModule } from '@openng/optimus-ui/table';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { MessageModule } from '@openng/optimus-ui/message';
@@ -18,7 +19,7 @@ import { ReportsApi } from './reports-api';
 /** Cobros del período y deuda abierta de hoy (por antigüedad y por empleado). Solo ADMIN. */
 @Component({
     selector: 'app-collections',
-    imports: [RouterLink, ButtonModule, MessageModule, MoneyPipe, LocalDatePipe, IconWidget, StateView, ReportFilters, Chart],
+    imports: [TableModule, RouterLink, ButtonModule, MessageModule, MoneyPipe, LocalDatePipe, IconWidget, StateView, ReportFilters, Chart],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -59,55 +60,35 @@ import { ReportsApi } from './reports-api';
                     <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
                         <section>
                             <h2 class="text-xl! mb-2!">Cobrado por medio de pago</h2>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Medio</th><th class="text-right">Cobrado</th><th class="text-right">Devuelto</th><th class="text-right">Neto</th></tr></thead>
-                                <tbody>
-                                    @for (row of data.byPaymentMethod; track row.paymentMethodId) {
-                                        <tr><td>{{ row.name }}</td><td class="text-right">{{ row.paidAmount | money }}</td><td class="text-right">{{ row.refundedAmount | money }}</td><td class="text-right">{{ row.netAmount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="4" class="text-muted-color py-2">Sin cobros en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="data.byPaymentMethod">
+<ng-template #header><tr><th>Medio</th><th class="text-right!">Cobrado</th><th class="text-right!">Devuelto</th><th class="text-right!">Neto</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.name }}</td><td class="text-right!">{{ row.paidAmount | money }}</td><td class="text-right!">{{ row.refundedAmount | money }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="4" class="text-center! text-muted-color">Sin cobros en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section>
                             <h2 class="text-xl! mb-2!">Cobrado por día</h2>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Fecha</th><th class="text-right">Cobrado</th><th class="text-right">Devuelto</th><th class="text-right">Neto</th></tr></thead>
-                                <tbody>
-                                    @for (row of data.byDay; track row.date) {
-                                        <tr><td>{{ row.date | localDate }}</td><td class="text-right">{{ row.paidAmount | money }}</td><td class="text-right">{{ row.refundedAmount | money }}</td><td class="text-right">{{ row.netAmount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="4" class="text-muted-color py-2">Sin cobros en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="data.byDay">
+<ng-template #header><tr><th>Fecha</th><th class="text-right!">Cobrado</th><th class="text-right!">Devuelto</th><th class="text-right!">Neto</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.date | localDate }}</td><td class="text-right!">{{ row.paidAmount | money }}</td><td class="text-right!">{{ row.refundedAmount | money }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="4" class="text-center! text-muted-color">Sin cobros en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section>
                             <h2 class="text-xl! mb-2!">Deuda por antigüedad</h2>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Tramo</th><th class="text-right">Ventas</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (row of debt.byAge; track row.key) {
-                                        <tr><td>{{ row.label }}</td><td class="text-right">{{ row.count }}</td><td class="text-right">{{ row.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">No hay deuda abierta.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="debt.byAge">
+<ng-template #header><tr><th>Tramo</th><th class="text-right!">Ventas</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.label }}</td><td class="text-right!">{{ row.count }}</td><td class="text-right!">{{ row.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">No hay deuda abierta.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section>
                             <h2 class="text-xl! mb-2!">Deuda por empleado</h2>
-                            <table class="w-full">
-                                <thead><tr><th class="text-left">Empleado</th><th class="text-right">Ventas</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (row of debt.byEmployee; track row.key) {
-                                        <tr><td>{{ row.label }}</td><td class="text-right">{{ row.count }}</td><td class="text-right">{{ row.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">No hay deuda abierta.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="debt.byEmployee">
+<ng-template #header><tr><th>Empleado</th><th class="text-right!">Ventas</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.label }}</td><td class="text-right!">{{ row.count }}</td><td class="text-right!">{{ row.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">No hay deuda abierta.</td></tr></ng-template>
+</p-table>
                         </section>
                     </div>
                 }

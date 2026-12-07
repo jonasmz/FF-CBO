@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { TableModule } from '@openng/optimus-ui/table';
 import { RouterLink } from '@angular/router';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { formatLocalDate, formatMoney } from '@/app/shared/format/format';
@@ -13,7 +14,7 @@ import { BreakdownLine, ReportsApi } from './reports-api';
 /** Ventas del período: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos. Solo ADMIN. */
 @Component({
     selector: 'app-sales-section',
-    imports: [RouterLink, MoneyPipe, QuantityPipe, ReportFilters, StateView, Chart],
+    imports: [TableModule, RouterLink, MoneyPipe, QuantityPipe, ReportFilters, StateView, Chart],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -39,46 +40,28 @@ import { BreakdownLine, ReportsApi } from './reports-api';
                         @for (table of tables(b); track table.title) {
                             <section>
                                 <h2 class="text-xl! mb-2!">{{ table.title }}</h2>
-                                <table class="w-full">
-                                    <caption class="sr-only">{{ table.title }}</caption>
-                                    <thead><tr><th class="text-left">{{ table.head }}</th><th class="text-right">Ventas</th><th class="text-right">Venta neta</th></tr></thead>
-                                    <tbody>
-                                        @for (row of table.rows; track row.key) {
-                                            <tr><td>{{ row.label }}</td><td class="text-right">{{ row.salesCount }}</td><td class="text-right">{{ row.netAmount | money }}</td></tr>
-                                        } @empty {
-                                            <tr><td colspan="3" class="text-muted-color py-2">Sin ventas en el período.</td></tr>
-                                        }
-                                    </tbody>
-                                </table>
+                                <p-table [value]="table.rows">
+<ng-template #header><tr><th>{{ table.head }}</th><th class="text-right!">Ventas</th><th class="text-right!">Venta neta</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.label }}</td><td class="text-right!">{{ row.salesCount }}</td><td class="text-right!">{{ row.netAmount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin ventas en el período.</td></tr></ng-template>
+</p-table>
                             </section>
                         }
                         <section>
                             <h2 class="text-xl! mb-2!">Por categoría</h2>
-                            <table class="w-full">
-                                <caption class="sr-only">Ventas por categoría</caption>
-                                <thead><tr><th class="text-left">Categoría</th><th class="text-right">Cantidad</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (row of b.byCategory; track row.categoryId) {
-                                        <tr><td>{{ row.name }}</td><td class="text-right">{{ row.quantity | quantity }}</td><td class="text-right">{{ row.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">Sin ventas en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="b.byCategory">
+<ng-template #header><tr><th>Categoría</th><th class="text-right!">Cantidad</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.name }}</td><td class="text-right!">{{ row.quantity | quantity }}</td><td class="text-right!">{{ row.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin ventas en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                         <section>
                             <h2 class="text-xl! mb-2!">Productos más vendidos</h2>
-                            <table class="w-full">
-                                <caption class="sr-only">Productos más vendidos</caption>
-                                <thead><tr><th class="text-left">Producto</th><th class="text-right">Cantidad</th><th class="text-right">Importe</th></tr></thead>
-                                <tbody>
-                                    @for (row of report.value().topProducts; track row.menuItemId) {
-                                        <tr><td>{{ row.name }}</td><td class="text-right">{{ row.quantity | quantity }}</td><td class="text-right">{{ row.amount | money }}</td></tr>
-                                    } @empty {
-                                        <tr><td colspan="3" class="text-muted-color py-2">Sin ventas en el período.</td></tr>
-                                    }
-                                </tbody>
-                            </table>
+                            <p-table [value]="report.value().topProducts">
+<ng-template #header><tr><th>Producto</th><th class="text-right!">Cantidad</th><th class="text-right!">Importe</th></tr></ng-template>
+<ng-template #body let-row><tr><td>{{ row.name }}</td><td class="text-right!">{{ row.quantity | quantity }}</td><td class="text-right!">{{ row.amount | money }}</td></tr></ng-template>
+<ng-template #emptymessage><tr><td colspan="3" class="text-center! text-muted-color">Sin ventas en el período.</td></tr></ng-template>
+</p-table>
                         </section>
                     </div>
                 }

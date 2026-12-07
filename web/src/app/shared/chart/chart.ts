@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { ChartModule } from '@openng/optimus-ui/chart';
+import { TableModule } from '@openng/optimus-ui/table';
 
 export type ChartKind = 'bar' | 'line' | 'doughnut' | 'horizontalBar';
 
@@ -17,7 +18,7 @@ const PALETTE = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4
  */
 @Component({
     selector: 'app-chart',
-    imports: [ChartModule],
+    imports: [ChartModule, TableModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<figure class="m-0">
         <figcaption class="font-semibold mb-2">{{ title() }}</figcaption>
@@ -26,27 +27,24 @@ const PALETTE = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4
             <p class="text-muted-color mt-2 mb-0">{{ summary() }}</p>
             <details class="mt-2">
                 <summary class="cursor-pointer min-h-[44px] flex items-center">Ver datos</summary>
-                <table class="w-full">
-                    <caption class="sr-only">{{ title() }}</caption>
-                    <thead>
+                <p-table [value]="labels()">
+                    <ng-template #header>
                         <tr>
-                            <th class="text-left">{{ categoryLabel() }}</th>
+                            <th>{{ categoryLabel() }}</th>
                             @for (s of series(); track s.label) {
-                                <th class="text-right">{{ s.label }}</th>
+                                <th class="text-right!">{{ s.label }}</th>
                             }
                         </tr>
-                    </thead>
-                    <tbody>
-                        @for (label of labels(); track $index) {
-                            <tr>
-                                <td>{{ label }}</td>
-                                @for (s of series(); track s.label) {
-                                    <td class="text-right">{{ format()(s.data[$index]) }}</td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                    </ng-template>
+                    <ng-template #body let-label let-i="rowIndex">
+                        <tr>
+                            <td>{{ label }}</td>
+                            @for (s of series(); track s.label) {
+                                <td class="text-right!">{{ format()(s.data[i]) }}</td>
+                            }
+                        </tr>
+                    </ng-template>
+                </p-table>
             </details>
         } @else {
             <p class="text-muted-color">Sin datos en el período.</p>
@@ -129,10 +127,16 @@ export class Chart {
             scales:
                 type === 'doughnut'
                     ? {}
-                    : {
-                          x: { ticks: { color: muted }, grid: { color: border } },
-                          y: { beginAtZero: true, ticks: { color: muted, callback: horizontal ? undefined : (v: number | string) => format(Number(v)) }, grid: { color: border } }
-                      }
+                    : horizontal
+                      ? {
+                            // El eje de categorías es el vertical: sin `callback` propio, para que muestre las etiquetas.
+                            x: { beginAtZero: true, ticks: { color: muted, callback: (v: number | string) => format(Number(v)) }, grid: { color: border } },
+                            y: { ticks: { color: muted }, grid: { color: border } }
+                        }
+                      : {
+                            x: { ticks: { color: muted }, grid: { color: border } },
+                            y: { beginAtZero: true, ticks: { color: muted, callback: (v: number | string) => format(Number(v)) }, grid: { color: border } }
+                        }
         };
     });
 
