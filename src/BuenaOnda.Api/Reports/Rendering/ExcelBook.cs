@@ -81,8 +81,8 @@ internal sealed class ExcelBook
     private static Stylesheet BuildStylesheet() => new(
         new NumberingFormats(
             new NumberingFormat { NumberFormatId = 164, FormatCode = "#,##0.00" },
-            new NumberingFormat { NumberFormatId = 165, FormatCode = "yyyy-mm-dd" },
-            new NumberingFormat { NumberFormatId = 166, FormatCode = "yyyy-mm-dd hh:mm" },
+            new NumberingFormat { NumberFormatId = 165, FormatCode = "dd/mm/yyyy" },
+            new NumberingFormat { NumberFormatId = 166, FormatCode = "dd/mm/yyyy hh:mm:ss" },
             new NumberingFormat { NumberFormatId = 167, FormatCode = "0.0%" }),
         new Fonts(
             new Font(new FontSize { Val = 11 }, new FontName { Val = "Calibri" }),
@@ -406,7 +406,7 @@ internal sealed class ExcelBook
                 {
                     string text => text.Length * (style is StyleTitle ? 1.6 : 1.0) + (style == StyleHeader ? 4 : 2),
                     null => 0,
-                    DateTime => 18,
+                    DateTime => 20,
                     _ => 14,
                 };
                 if (style != StyleTitle) // El título se desborda sobre las celdas vecinas.

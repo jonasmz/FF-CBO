@@ -43,10 +43,13 @@ internal static class ReportPdfs
 
     private static string Pct(decimal? value) => value is null ? "—" : value.Value.ToString("0.0", Es) + " %";
 
-    private static string Period(DateOnly from, DateOnly to) => $"Período {from:yyyy-MM-dd} a {to:yyyy-MM-dd}";
+    private static string Period(DateOnly from, DateOnly to) => $"Período {D(from)} a {D(to)}";
 
     private static string Local(DateTimeOffset value, string timeZone) =>
-        TimeZoneInfo.ConvertTime(value, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        TimeZoneInfo.ConvertTime(value, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+
+    /// <summary>Fecha sin hora como <c>dd/MM/yyyy</c>, el formato de la interfaz (es-AR).</summary>
+    internal static string D(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     private static string[] Row(params string[] values) => values;
 
@@ -66,7 +69,7 @@ internal static class ReportPdfs
 
         if (sales.Comparison is { } comparison)
         {
-            doc.Heading($"Tendencia frente a {comparison.PreviousFrom:yyyy-MM-dd} a {comparison.PreviousTo:yyyy-MM-dd}");
+            doc.Heading($"Tendencia frente a {D(comparison.PreviousFrom)} a {D(comparison.PreviousTo)}");
             doc.Table(
                 [new("Indicador", 3), new("Actual", 2, true), new("Anterior", 2, true), new("Variación", 2, true), new("Variación %", 1.5f, true)],
                 [.. comparison.Indicators.Select(i => (IReadOnlyList<string>)Row(
@@ -87,7 +90,7 @@ internal static class ReportPdfs
             ]);
 
         doc.Heading("Ventas");
-        doc.Chart(ChartKind.Line, "Total vendido por día", [.. sales.DailySales.Select(d => d.Date.ToString("MM-dd"))], [.. sales.DailySales.Select(d => d.TotalAmount)]);
+        doc.Chart(ChartKind.Line, "Total vendido por día", [.. sales.DailySales.Select(d => d.Date.ToString("dd/MM", CultureInfo.InvariantCulture))], [.. sales.DailySales.Select(d => d.TotalAmount)]);
         doc.Chart(ChartKind.Bars, "Venta neta por hora", [.. sales.Breakdowns.ByHour.Select(l => l.Label)], [.. sales.Breakdowns.ByHour.Select(l => l.NetAmount)]);
         Breakdown(doc, "Día de la semana", sales.Breakdowns.ByWeekday);
         Breakdown(doc, "Tipo de venta", sales.Breakdowns.BySaleType);
@@ -151,7 +154,7 @@ internal static class ReportPdfs
     public static byte[] Debts(DebtsExport data, string restaurant, string generatedBy)
     {
         var debt = data.Debt;
-        var doc = new PdfDoc(restaurant, "Deudas abiertas", $"Al día {debt.AsOf:yyyy-MM-dd}", generatedBy, landscape: true);
+        var doc = new PdfDoc(restaurant, "Deudas abiertas", $"Al día {D(debt.AsOf)}", generatedBy, landscape: true);
 
         doc.Indicators([("Ventas con saldo", N(debt.OpenCount), null), ("Deuda total", M(debt.OpenAmount), null)]);
         Aging(doc, debt);

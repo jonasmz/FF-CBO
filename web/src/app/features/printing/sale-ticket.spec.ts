@@ -78,7 +78,7 @@ describe('ticket de venta', () => {
     });
 
     it('lleva la fecha de completada en la zona del restaurante y la leyenda', () => {
-        expect(lines).toContain(row('Venta N° 123', '03/12/2026 21:40'));
+        expect(lines).toContain(row('Venta N° 123', '03/12/2026 21:40:00'));
         expect(lines).toContain('Mesa 4 · Atendió: Juan Pérez');
         expect(lines).toContain('NO VÁLIDO COMO FACTURA');
     });

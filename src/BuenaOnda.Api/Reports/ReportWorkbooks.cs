@@ -61,7 +61,7 @@ internal static class ReportWorkbooks
 
         if (sales.Comparison is { } comparison)
         {
-            summary.Label("Período anterior", $"{comparison.PreviousFrom:yyyy-MM-dd} a {comparison.PreviousTo:yyyy-MM-dd}");
+            summary.Label("Período anterior", $"{ReportPdfs.D(comparison.PreviousFrom)} a {ReportPdfs.D(comparison.PreviousTo)}");
             summary.Skip();
             summary.Table("Indicadores",
                 Columns(("Indicador", ColumnKind.Text, false), ("Actual", ColumnKind.Money, false), ("Anterior", ColumnKind.Money, false),
