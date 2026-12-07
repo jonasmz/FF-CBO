@@ -22,8 +22,7 @@ public sealed class GetCollectionsReport(
     ];
 
     public async Task<Result<CollectionsReport>> ExecuteAsync(
-        DateOnly from,
-        DateOnly to,
+        ReportRangeInput input,
         CancellationToken cancellationToken = default)
     {
         if (currentUser.Role != Role.Admin)
@@ -31,15 +30,15 @@ public sealed class GetCollectionsReport(
             return ReportErrors.AdminOnly;
         }
 
-        if (from > to || to.DayNumber - from.DayNumber + 1 > GetSalesReport.MaxDays)
+        var created = ReportRange.Create(input, TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone));
+
+        if (created.IsFailure)
         {
-            return ReportErrors.InvalidDateRange;
+            return created.Error;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = StartOfDay(from, zone);
-        var end = StartOfDay(to.AddDays(1), zone);
-        var days = to.DayNumber - from.DayNumber + 1;
+        var range = created.Value;
+        var (start, end, days) = (range.Start, range.End, range.Days);
 
         var cells = await query.GetCollectionCellsAsync(start, end, calendar.TimeZone, cancellationToken);
         var debtCells = await query.GetOpenDebtAsync(calendar.Today, calendar.TimeZone, cancellationToken);
@@ -57,11 +56,11 @@ public sealed class GetCollectionsReport(
             .ThenBy(m => m.Name)
             .ToList();
 
-        // Todos los días del período, con ceros donde no hubo movimiento.
+        // Todos los días del rango (los de los extremos pueden ser parciales), con ceros donde no hubo movimiento.
         var byDay = Enumerable.Range(0, days)
             .Select(i =>
             {
-                var date = from.AddDays(i);
+                var date = range.FirstDay.AddDays(i);
                 var day = cells.Where(c => c.Date == date).ToList();
                 var dayPaid = day.Sum(c => c.Paid);
                 var dayRefunded = day.Sum(c => c.Refunded);
@@ -91,8 +90,8 @@ public sealed class GetCollectionsReport(
             : Math.Round(period.CollectedFromPeriodSales / period.PeriodNetSales, 4, MidpointRounding.AwayFromZero);
 
         return new CollectionsReport(
-            from,
-            to,
+            range.From,
+            range.To,
             days,
             new CollectedTotals(paid, refunded, paid - refunded),
             byMethod,
@@ -108,13 +107,8 @@ public sealed class GetCollectionsReport(
                 period.DebtCollectedAmount,
                 period.CollectedFromPeriodSales,
                 period.PeriodNetSales,
-                rate));
-    }
-
-    private static DateTimeOffset StartOfDay(DateOnly date, TimeZoneInfo zone)
-    {
-        var local = date.ToDateTime(TimeOnly.MinValue);
-
-        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
+                rate),
+            ReportRange.Format(range.FromTime),
+            ReportRange.Format(range.ToTime));
     }
 }

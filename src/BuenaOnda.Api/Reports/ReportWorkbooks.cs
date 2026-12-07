@@ -33,6 +33,16 @@ internal static class ReportWorkbooks
 
     private static DateTime Day(DateOnly date) => date.ToDateTime(TimeOnly.MinValue);
 
+    /// <summary>Desde y Hasta del rango; con hora, como fecha y hora (RN-11-32).</summary>
+    private static void RangeLabels(ExcelBook.ExcelSheet sheet, DateOnly from, string? fromTime, DateOnly to, string? toTime)
+    {
+        var (start, startKind) = ReportLabels.Cell(from, fromTime);
+        var (end, endKind) = ReportLabels.Cell(to, toTime);
+
+        sheet.Label("Desde", start, startKind);
+        sheet.Label("Hasta", end, endKind);
+    }
+
     private static ExcelColumn[] Columns(params (string Header, ColumnKind Kind, bool Total)[] columns) =>
         [.. columns.Select(c => new ExcelColumn(c.Header, c.Kind, c.Total))];
 
@@ -54,14 +64,13 @@ internal static class ReportWorkbooks
         PurchasesSheet(purchasesSheet, data.Purchases);
 
         summary.Title("Informe integral");
-        summary.Label("Desde", Day(sales.From), ColumnKind.Date);
-        summary.Label("Hasta", Day(sales.To), ColumnKind.Date);
+        RangeLabels(summary, sales.From, sales.FromTime, sales.To, sales.ToTime);
         summary.Label("Días", sales.Days, ColumnKind.Integer);
         summary.Skip();
 
         if (sales.Comparison is { } comparison)
         {
-            summary.Label("Período anterior", $"{ReportPdfs.D(comparison.PreviousFrom)} a {ReportPdfs.D(comparison.PreviousTo)}");
+            summary.Label("Período anterior", ReportLabels.Range(comparison.PreviousFrom, comparison.PreviousFromTime, comparison.PreviousTo, comparison.PreviousToTime));
             summary.Skip();
             summary.Table("Indicadores",
                 Columns(("Indicador", ColumnKind.Text, false), ("Actual", ColumnKind.Money, false), ("Anterior", ColumnKind.Money, false),
@@ -95,8 +104,7 @@ internal static class ReportWorkbooks
         var sheet = book.AddSheet("Ventas y cobros");
 
         sheet.Title("Informe de ventas y cobros");
-        sheet.Label("Desde", Day(data.From), ColumnKind.Date);
-        sheet.Label("Hasta", Day(data.To), ColumnKind.Date);
+        RangeLabels(sheet, data.From, data.FromTime, data.To, data.ToTime);
         sheet.Label("Estado", data.Filter.Status is { } s ? Statuses.GetValueOrDefault(s, s) : "Todos");
         sheet.Label("Solo con deuda", data.Filter.WithDebt ? "Sí" : "No");
         sheet.Skip();
@@ -120,8 +128,7 @@ internal static class ReportWorkbooks
         var debt = data.Collections.Debt;
 
         summary.Title("Resumen de ventas");
-        summary.Label("Desde", Day(sales.From), ColumnKind.Date);
-        summary.Label("Hasta", Day(sales.To), ColumnKind.Date);
+        RangeLabels(summary, sales.From, sales.FromTime, sales.To, sales.ToTime);
         summary.Skip();
         summary.Table("Ventas",
             Columns(("Concepto", ColumnKind.Text, false), ("Valor", ColumnKind.Money, false)),

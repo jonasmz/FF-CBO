@@ -18,7 +18,7 @@ Hoy existe `GET /reports/sales` (totales, productos, ventas por día) y `GET /re
 
 ### Generales
 
-- **RN-11-01:** el período son días del restaurante, ambos extremos incluidos, máximo 366 (como hoy). Solo ADMIN.
+- **RN-11-01:** el período son días del restaurante, ambos extremos incluidos, máximo 366 (como hoy); puede acotarse con hora (RN-11-24 a RN-11-32). Solo ADMIN.
 - **RN-11-02:** todo importe sale del dato guardado, nunca de recalcular el pasado. Las consultas son de solo lectura y no bloquean filas.
 - **RN-11-03:** un reporte no mezcla definiciones: ventas se fechan por `completed_at`; cobros, por `paid_at`; devoluciones y ajustes, por `confirmed_at`. Cada tarjeta indica su criterio.
 
@@ -60,6 +60,20 @@ Hoy existe `GET /reports/sales` (totales, productos, ventas por día) y `GET /re
 - **RN-11-22:** los archivos nombran el período y no incluyen datos de acceso. Fechas y horas en la zona del restaurante; importes con el formato numérico del archivo, no como texto.
 - **RN-11-23:** el informe de ventas devuelve dos promedios diarios de la venta neta: `averageDailyAmount`, entre todos los días del período (con o sin ventas), y `averageActiveDayAmount`, solo entre los `activeDays` con al menos una venta completada (0 si no hubo ninguno). Ambos tienen tendencia con `compare=true` y salen en el resumen de Excel y PDF.
 
+### Rango con fecha y hora
+
+Una jornada del local puede cruzar la medianoche (17:00 del día 1 a 01:00 del día 2), así que el período también puede indicarse con hora.
+
+- **RN-11-24:** `from` y `to` siguen siendo fechas (`AAAA-MM-DD`) y se agregan dos parámetros opcionales, `fromTime` y `toTime` (`HH:mm`, hora del restaurante). Sin ellos el comportamiento no cambia: de las 00:00 de `from` al fin de `to`, ambos días completos.
+- **RN-11-25:** el rango es **[inicio, fin)**: incluye el instante de inicio y excluye el de fin. El inicio es `from` a `fromTime` (00:00 si se omite). El fin es `to` a `toTime`; si se omite `toTime`, es el inicio del día siguiente a `to`. Ejemplo: `from=2026-12-01&fromTime=17:00&to=2026-12-02&toTime=02:00` toma lo ocurrido desde las 17:00 del 01/12 hasta antes de las 02:00 del 02/12.
+- **RN-11-26:** el inicio debe ser anterior al fin y la duración no puede superar 366 días; si no, 400 `reports.invalid_date_range`. Un `fromTime` o `toTime` con formato inválido es 400 por validación de parámetros.
+- **RN-11-27:** el rango se aplica a cada criterio de RN-11-03: ventas por `completed_at`, cobros por `paid_at`, ajustes y devoluciones por `confirmed_at`, sesiones de caja por cierre y compras por recepción. Una venta completada a las 00:30 del día 2 entra en el rango del ejemplo.
+- **RN-11-28:** con `compare=true`, el período anterior es el de igual **duración** inmediatamente previo: `[inicio − duración, inicio)`. Sin horas se conserva el cálculo actual por días calendario.
+- **RN-11-29:** los desgloses **por día** (ventas y cobros) y **por hora** se calculan sobre el rango. Los días de los extremos pueden quedar parciales: se informan con lo ocurrido dentro del rango, sin completarlos. La deuda abierta sigue siendo la foto de hoy y no depende del rango; la deuda generada y el cobro de deuda sí (RN-11-11).
+- **RN-11-30:** con horas (`fromTime` o `toTime` presentes) los dos promedios diarios (RN-11-23) se devuelven `null`, porque un día parcial no es comparable con uno completo; `activeDays` se sigue informando. Sin horas, no cambian.
+- **RN-11-31:** la hora se interpreta en la zona del restaurante igual que hoy; una hora inexistente o repetida por cambio de horario se resuelve con el desfase estándar de `TimeZoneInfo`, sin error.
+- **RN-11-32:** cuando el rango lleva hora, el nombre del archivo, el encabezado del PDF y la hoja Resumen muestran fecha y hora (`01/12/2026 17:00 a 02/12/2026 02:00`); sin hora, solo las fechas como hoy. La auditoría `reports.exported` registra el rango con las horas.
+
 ## Diseño
 
 | Capa | Elementos |
@@ -69,6 +83,7 @@ Hoy existe `GET /reports/sales` (totales, productos, ventas por día) y `GET /re
 | Puertos | `ISalesReportQuery` ampliado, `ICollectionsQuery`, `ISalesPaymentsQuery`, `ICashReportQuery`, `IPurchasesReportQuery`, `IReportRenderer` (Excel y PDF) |
 | Infrastructure | Consultas SQL de solo lectura; fragmento SQL compartido del saldo |
 | Api | Endpoints de reporte; generadores `XlsxReportWriter` y `PdfReportWriter` |
+| Application (rango) | `ReportRange` (inicio y fin como instantes UTC, validación, período anterior y tramos por día) reemplaza a `ReportPeriod.StartOfDay` y a sus copias privadas en `GetSalesReport` y `GetCollectionsReport` |
 
 **Auditoría:** `reports.exported`.
 
@@ -101,7 +116,7 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 | `GET /api/v1/reports/sales-summary/export?format=xlsx\|pdf` | ADMIN |
 | `GET /api/v1/reports/debts/export?format=xlsx\|pdf` (foto de hoy) | ADMIN |
 
-`from` y `to` en todos salvo deudas. `format` inválido devuelve 400 (`reports.invalid_format`). `GET /reports/sales/export` se reemplaza por `overview/export`.
+`from` y `to` en todos salvo deudas, con `fromTime` y `toTime` opcionales (RN-11-24 a RN-11-32). `format` inválido devuelve 400 (`reports.invalid_format`). `GET /reports/sales/export` se reemplaza por `overview/export`.
 
 ## Etapas
 
@@ -159,6 +174,16 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 
 **Hecho cuando:** los PDF no parten una venta entre páginas, muestran número de página y se generan en la imagen de contenedor.
 
+### Etapa 8: rango con fecha y hora
+
+- [x] `ReportRange`: construye `[inicio, fin)` desde `from`, `fromTime`, `to` y `toTime`, valida (RN-11-25 y RN-11-26) y calcula el período anterior (RN-11-28). Las consultas dejan de recibir fechas y reciben instantes; se eliminan las copias de `StartOfDay`.
+- [x] Parámetros `fromTime` y `toTime` en los endpoints de reportes y de exportación; el contrato sin ellos queda idéntico.
+- [x] Desgloses por día y por hora sobre el rango, con días parciales en los extremos (RN-11-29), y promedios `null` cuando hay horas (RN-11-30).
+- [x] Nombre de archivo, encabezado de PDF, hoja Resumen y auditoría con fecha y hora (RN-11-32).
+- [x] Prueba mínima: `ReportRange` (fin excluido, sin horas igual al comportamiento actual, inicio posterior al fin, período anterior) y un escenario con ventas a las 23:30 y a las 00:30 que entran o salen según el rango.
+
+**Hecho cuando:** `from=01/12&fromTime=17:00&to=02/12&toTime=02:00` devuelve solo las ventas y cobros de ese tramo, el resumen y los tres informes se descargan con el rango rotulado, y sin `fromTime` ni `toTime` los resultados son idénticos a los de antes.
+
 ### Resumen de ventas del período
 
 Descarga desde `/reports/sales`, en Excel y PDF, para el rango elegido:
@@ -177,3 +202,4 @@ En el PDF, la primera página lleva los totales, los cobros y las anulaciones y 
 - CASHIER recibe 403 en todos los endpoints de reportes.
 - Un rango sin movimientos devuelve ceros y listas vacías, no errores, y los archivos se generan igual.
 - Cada exportación deja un evento de auditoría.
+- Un rango con hora que cruza la medianoche incluye lo ocurrido a ambos lados de las 00:00 y excluye lo anterior al inicio y lo posterior o igual al fin.

@@ -11,8 +11,7 @@ public sealed class GetPurchasesReport(
     ICurrentUser currentUser)
 {
     public async Task<Result<PurchasesReport>> ExecuteAsync(
-        DateOnly from,
-        DateOnly to,
+        ReportRangeInput input,
         CancellationToken cancellationToken = default)
     {
         if (currentUser.Role != Role.Admin)
@@ -20,14 +19,15 @@ public sealed class GetPurchasesReport(
             return ReportErrors.AdminOnly;
         }
 
-        if (from > to || to.DayNumber - from.DayNumber + 1 > GetSalesReport.MaxDays)
+        var created = ReportRange.Create(input, TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone));
+
+        if (created.IsFailure)
         {
-            return ReportErrors.InvalidDateRange;
+            return created.Error;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = ReportPeriod.StartOfDay(from, zone);
-        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
+        var range = created.Value;
+        var (start, end) = (range.Start, range.End);
 
         var suppliers = await query.GetBySupplierAsync(start, end, cancellationToken);
         var ingredients = await query.GetByIngredientAsync(start, end, cancellationToken);
@@ -45,6 +45,7 @@ public sealed class GetPurchasesReport(
             .ToList();
 
         return new PurchasesReport(
-            from, to, suppliers.Sum(s => s.OrderCount), suppliers.Sum(s => s.Amount), suppliers, ingredients, margins);
+            range.From, range.To, suppliers.Sum(s => s.OrderCount), suppliers.Sum(s => s.Amount), suppliers, ingredients, margins,
+            ReportRange.Format(range.FromTime), ReportRange.Format(range.ToTime));
     }
 }

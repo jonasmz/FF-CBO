@@ -20,7 +20,9 @@ public sealed record SalesPaymentsExport(
     DateOnly From,
     DateOnly To,
     SalesPaymentsFilter Filter,
-    IReadOnlyList<SalePaymentsEntry> Sales);
+    IReadOnlyList<SalePaymentsEntry> Sales,
+    string? FromTime = null,
+    string? ToTime = null);
 
 /// <summary>
 /// Datos del resumen de ventas del período: totales, cobros por medio, anulaciones, cortesías, reintegros y deuda,
@@ -63,37 +65,37 @@ public sealed class ExportReport(
     }
 
     public async Task<Result<OverviewExport>> OverviewAsync(
-        DateOnly from, DateOnly to, string format, CancellationToken cancellationToken = default)
+        ReportRangeInput range, string format, CancellationToken cancellationToken = default)
     {
-        var report = await sales.ExecuteAsync(from, to, true, cancellationToken);
+        var report = await sales.ExecuteAsync(range, true, cancellationToken);
 
         if (report.IsFailure)
         {
             return report.Error;
         }
 
-        var collected = await collections.ExecuteAsync(from, to, cancellationToken);
+        var collected = await collections.ExecuteAsync(range, cancellationToken);
 
         if (collected.IsFailure)
         {
             return collected.Error;
         }
 
-        var cashReport = await cash.ExecuteAsync(from, to, cancellationToken);
+        var cashReport = await cash.ExecuteAsync(range, cancellationToken);
 
         if (cashReport.IsFailure)
         {
             return cashReport.Error;
         }
 
-        var bought = await purchases.ExecuteAsync(from, to, cancellationToken);
+        var bought = await purchases.ExecuteAsync(range, cancellationToken);
 
         if (bought.IsFailure)
         {
             return bought.Error;
         }
 
-        var list = await salesPayments.ExportAsync(from, to, new SalesPaymentsFilter(null, false, null, null), cancellationToken);
+        var list = await salesPayments.ExportAsync(range, new SalesPaymentsFilter(null, false, null, null), cancellationToken);
 
         if (list.IsFailure)
         {
@@ -102,13 +104,13 @@ public sealed class ExportReport(
 
         return await AuditedAsync(
             new OverviewExport(calendar.TimeZone, report.Value, collected.Value, cashReport.Value, bought.Value, list.Value),
-            "overview", format, from, to, null, cancellationToken);
+            "overview", format, range, null, cancellationToken);
     }
 
     public async Task<Result<SalesPaymentsExport>> SalesPaymentsAsync(
-        DateOnly from, DateOnly to, SalesPaymentsFilter filter, string format, CancellationToken cancellationToken = default)
+        ReportRangeInput range, SalesPaymentsFilter filter, string format, CancellationToken cancellationToken = default)
     {
-        var list = await salesPayments.ExportAsync(from, to, filter, cancellationToken);
+        var list = await salesPayments.ExportAsync(range, filter, cancellationToken);
 
         if (list.IsFailure)
         {
@@ -116,28 +118,30 @@ public sealed class ExportReport(
         }
 
         return await AuditedAsync(
-            new SalesPaymentsExport(calendar.TimeZone, from, to, filter, list.Value),
-            "sales-payments", format, from, to, filter, cancellationToken);
+            new SalesPaymentsExport(
+                calendar.TimeZone, range.From, range.To, filter, list.Value,
+                ReportRange.Format(range.FromTime), ReportRange.Format(range.ToTime)),
+            "sales-payments", format, range, filter, cancellationToken);
     }
 
     public async Task<Result<SalesSummaryExport>> SalesSummaryAsync(
-        DateOnly from, DateOnly to, string format, CancellationToken cancellationToken = default)
+        ReportRangeInput range, string format, CancellationToken cancellationToken = default)
     {
-        var report = await sales.ExecuteAsync(from, to, false, cancellationToken);
+        var report = await sales.ExecuteAsync(range, false, cancellationToken);
 
         if (report.IsFailure)
         {
             return report.Error;
         }
 
-        var collected = await collections.ExecuteAsync(from, to, cancellationToken);
+        var collected = await collections.ExecuteAsync(range, cancellationToken);
 
         if (collected.IsFailure)
         {
             return collected.Error;
         }
 
-        var list = await salesPayments.ExportAsync(from, to, new SalesPaymentsFilter("COMPLETED", false, null, null), cancellationToken);
+        var list = await salesPayments.ExportAsync(range, new SalesPaymentsFilter("COMPLETED", false, null, null), cancellationToken);
 
         if (list.IsFailure)
         {
@@ -145,10 +149,8 @@ public sealed class ExportReport(
         }
 
         // La consulta también trae ventas completadas antes que recibieron un cobro en el período: aquí solo las completadas en él.
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = ReportPeriod.StartOfDay(from, zone);
-        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
-        var completed = list.Value.Where(s => s.Date >= start && s.Date < end).ToList();
+        var resolved = ReportRange.Create(range, TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone)).Value;
+        var completed = list.Value.Where(s => s.Date >= resolved.Start && s.Date < resolved.End).ToList();
         var items = (await salesPayments.GetItemsAsync([.. completed.Select(s => s.Id)], cancellationToken)).ToLookup(i => i.SaleId);
 
         var details = completed.Select(s => new SaleDetail(s, [.. items[s.Id]])).ToList();
@@ -161,13 +163,13 @@ public sealed class ExportReport(
 
         return await AuditedAsync(
             new SalesSummaryExport(calendar.TimeZone, report.Value, collected.Value, details, products),
-            "sales-summary", format, from, to, null, cancellationToken);
+            "sales-summary", format, range, null, cancellationToken);
     }
 
     public async Task<Result<DebtsExport>> DebtsAsync(string format, CancellationToken cancellationToken = default)
     {
         var today = calendar.Today;
-        var summary = await collections.ExecuteAsync(today, today, cancellationToken);
+        var summary = await collections.ExecuteAsync(new ReportRangeInput(today, today), cancellationToken);
 
         if (summary.IsFailure)
         {
@@ -183,12 +185,12 @@ public sealed class ExportReport(
 
         return await AuditedAsync(
             new DebtsExport(calendar.TimeZone, summary.Value.Debt, list.Value),
-            "debts", format, null, null, null, cancellationToken);
+            "debts", format, null, null, cancellationToken);
     }
 
     /// <summary>Registra la exportación (tipo, formato, rango y filtros; nunca los datos) y devuelve los datos.</summary>
     private Task<Result<T>> AuditedAsync<T>(
-        T data, string type, string format, DateOnly? from, DateOnly? to, SalesPaymentsFilter? filter, CancellationToken cancellationToken)
+        T data, string type, string format, ReportRangeInput? range, SalesPaymentsFilter? filter, CancellationToken cancellationToken)
         where T : notnull =>
         unitOfWork.ExecuteAsync<T>(
             _ =>
@@ -204,8 +206,10 @@ public sealed class ExportReport(
                     {
                         ["type"] = type,
                         ["format"] = format,
-                        ["from"] = from?.ToString("yyyy-MM-dd"),
-                        ["to"] = to?.ToString("yyyy-MM-dd"),
+                        ["from"] = range?.From.ToString("yyyy-MM-dd"),
+                        ["fromTime"] = ReportRange.Format(range?.FromTime),
+                        ["to"] = range?.To.ToString("yyyy-MM-dd"),
+                        ["toTime"] = ReportRange.Format(range?.ToTime),
                         ["status"] = filter?.Status,
                         ["withDebt"] = filter?.WithDebt,
                         ["paymentMethodId"] = filter?.PaymentMethodId,

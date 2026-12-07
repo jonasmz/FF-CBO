@@ -22,7 +22,7 @@ No incluye reportes programados, envío por correo ni acceso de CASHIER (solo AD
 | `/reports/sales-payments` | Ventas y cobros: tabla paginada con filtros; cada venta se abre con sus cobros |
 | `/reports/operations` | Caja (sesiones y diferencias) y compras (proveedores, gasto y margen) |
 
-Las secciones comparten una barra de filtros: rango de fechas con atajos (hoy, ayer, últimos 7 días, mes actual, mes anterior), interruptor **Comparar con el período anterior** y botones de descarga. El rango y el filtro viajan en la URL, como en el listado de ventas.
+Las secciones comparten una barra de filtros: rango de fechas con atajos (hoy, ayer, últimos 7 días, mes actual, mes anterior) y, opcionalmente, hora de inicio y de fin (etapa 8), interruptor **Comparar con el período anterior** y botones de descarga. El rango y el filtro viajan en la URL, como en el listado de ventas.
 
 ## Reglas
 
@@ -109,6 +109,17 @@ Hoy los paneles de `/reports` están en una grilla fija. Esta etapa permite orga
 No incluye guardar la disposición en el servidor ni compartirla entre usuarios; si se pide, sería una spec aparte con endpoint.
 
 **Hecho cuando (FX-13-07):** continúa FX-13-01. Con **Editar disposición** se mueve y redimensiona un panel con ratón, con dedo y con teclado; al recargar la disposición se conserva; **Restaurar** vuelve a la original; fuera del modo edición no se puede arrastrar nada.
+
+### Etapa 8: rango con hora
+
+Depende de la etapa 8 de la [SPEC-11](../../specs/11-reportes.md).
+
+- [x] En la barra de filtros, el interruptor **Indicar hora** muestra dos campos `HH:mm` junto a las fechas: **Desde** (vacío = 00:00) y **Hasta** (vacío = fin del día). Apagado, se comporta como hoy.
+- [x] `fromTime` y `toTime` viajan en la URL y en los parámetros de consulta y de descarga; los atajos siguen sin hora.
+- [x] Un rango con hora rotula las tarjetas y los gráficos con fecha y hora; el desglose por día marca como parciales los extremos y los promedios diarios muestran un guion con una nota ("no aplica con horas").
+- [x] Un rango con inicio no anterior al fin muestra el error en el campo, sin llamar a la API; `reports.invalid_date_range` usa el avisador común.
+
+**Hecho cuando (FX-13-08):** continúa FX-13-01. Con 01/12 17:00 a 02/12 02:00 las tarjetas muestran solo ese tramo, el rango y las horas sobreviven a recargar la página y los tres archivos se descargan con el rango rotulado.
 
 ## Criterios de aceptación
 

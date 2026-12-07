@@ -11,8 +11,7 @@ public sealed class GetCashReport(
     ICurrentUser currentUser)
 {
     public async Task<Result<CashReport>> ExecuteAsync(
-        DateOnly from,
-        DateOnly to,
+        ReportRangeInput input,
         CancellationToken cancellationToken = default)
     {
         if (currentUser.Role != Role.Admin)
@@ -20,14 +19,15 @@ public sealed class GetCashReport(
             return ReportErrors.AdminOnly;
         }
 
-        if (from > to || to.DayNumber - from.DayNumber + 1 > GetSalesReport.MaxDays)
+        var created = ReportRange.Create(input, TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone));
+
+        if (created.IsFailure)
         {
-            return ReportErrors.InvalidDateRange;
+            return created.Error;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = ReportPeriod.StartOfDay(from, zone);
-        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
+        var range = created.Value;
+        var (start, end) = (range.Start, range.End);
 
         var sessions = await query.GetClosedSessionsAsync(start, end, cancellationToken);
         var movements = await query.GetManualMovementsAsync(start, end, cancellationToken);
@@ -35,6 +35,8 @@ public sealed class GetCashReport(
         var shortage = -sessions.Where(s => s.DifferenceAmount < 0).Sum(s => s.DifferenceAmount);
         var surplus = sessions.Where(s => s.DifferenceAmount > 0).Sum(s => s.DifferenceAmount);
 
-        return new CashReport(from, to, sessions.Count, shortage, surplus, surplus - shortage, sessions, movements);
+        return new CashReport(
+            range.From, range.To, sessions.Count, shortage, surplus, surplus - shortage, sessions, movements,
+            ReportRange.Format(range.FromTime), ReportRange.Format(range.ToTime));
     }
 }

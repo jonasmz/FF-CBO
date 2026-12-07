@@ -19,56 +19,49 @@ public sealed class GetSalesPaymentsReport(
     private static readonly string[] Statuses = ["OPEN", "COMPLETED", "CANCELLED"];
 
     public async Task<Result<Page<SalePaymentsEntry>>> ExecuteAsync(
-        DateOnly from,
-        DateOnly to,
+        ReportRangeInput input,
         SalesPaymentsFilter filter,
         PageRequest page,
         CancellationToken cancellationToken = default)
     {
-        var error = Validate(from, to, ref filter);
+        var range = Validate(input, ref filter);
 
-        if (error is not null)
+        if (range.IsFailure)
         {
-            return error;
+            return range.Error;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-        var start = ReportPeriod.StartOfDay(from, zone);
-        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
-
-        var sales = await query.ListSalesAsync(start, end, filter, page, cancellationToken);
+        var sales = await query.ListSalesAsync(range.Value.Start, range.Value.End, filter, page, cancellationToken);
 
         return new Page<SalePaymentsEntry>(await AssembleAsync(sales.Items, cancellationToken), sales.Total);
     }
 
     /// <summary>Todas las ventas del informe para exportar, con tope de <see cref="MaxExportSales"/>.</summary>
     public async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ExportAsync(
-        DateOnly from,
-        DateOnly to,
+        ReportRangeInput input,
         SalesPaymentsFilter filter,
         CancellationToken cancellationToken = default)
     {
-        var error = Validate(from, to, ref filter);
+        var range = Validate(input, ref filter);
 
-        if (error is not null)
+        if (range.IsFailure)
         {
-            return error;
+            return range.Error;
         }
 
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
-
-        return await ListAllAsync(
-            ReportPeriod.StartOfDay(from, zone), ReportPeriod.StartOfDay(to.AddDays(1), zone), filter, cancellationToken);
+        return await ListAllAsync(range.Value.Start, range.Value.End, filter, cancellationToken);
     }
 
     /// <summary>Ventas completadas con saldo hoy, de cualquier fecha (foto de hoy), con tope de exportación.</summary>
     public async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ListOpenDebtsAsync(CancellationToken cancellationToken = default)
     {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
+        var tomorrow = ReportRange.Create(
+            new ReportRangeInput(calendar.Today.AddDays(1), calendar.Today.AddDays(1)),
+            TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone));
 
         return await ListAllAsync(
             DateTimeOffset.UnixEpoch,
-            ReportPeriod.StartOfDay(calendar.Today.AddDays(1), zone),
+            tomorrow.Value.Start,
             new SalesPaymentsFilter("COMPLETED", true, null, null),
             cancellationToken);
     }
@@ -78,16 +71,18 @@ public sealed class GetSalesPaymentsReport(
         IReadOnlyCollection<long> saleIds, CancellationToken cancellationToken = default) =>
         query.GetItemsAsync(saleIds, cancellationToken);
 
-    private DomainError? Validate(DateOnly from, DateOnly to, ref SalesPaymentsFilter filter)
+    private Result<ReportRange> Validate(ReportRangeInput input, ref SalesPaymentsFilter filter)
     {
         if (currentUser.Role != Role.Admin)
         {
             return ReportErrors.AdminOnly;
         }
 
-        if (from > to || to.DayNumber - from.DayNumber + 1 > GetSalesReport.MaxDays)
+        var range = ReportRange.Create(input, TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone));
+
+        if (range.IsFailure)
         {
-            return ReportErrors.InvalidDateRange;
+            return range.Error;
         }
 
         if (filter.Status is not null)
@@ -100,7 +95,7 @@ public sealed class GetSalesPaymentsReport(
             }
         }
 
-        return null;
+        return range;
     }
 
     private async Task<Result<IReadOnlyList<SalePaymentsEntry>>> ListAllAsync(

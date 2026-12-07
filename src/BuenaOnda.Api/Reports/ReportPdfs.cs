@@ -43,7 +43,8 @@ internal static class ReportPdfs
 
     private static string Pct(decimal? value) => value is null ? "—" : value.Value.ToString("0.0", Es) + " %";
 
-    private static string Period(DateOnly from, DateOnly to) => $"Período {D(from)} a {D(to)}";
+    private static string Period(DateOnly from, string? fromTime, DateOnly to, string? toTime) =>
+        $"Período {ReportLabels.Range(from, fromTime, to, toTime)}";
 
     private static string Local(DateTimeOffset value, string timeZone) =>
         TimeZoneInfo.ConvertTime(value, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
@@ -56,7 +57,7 @@ internal static class ReportPdfs
     public static byte[] Overview(OverviewExport data, string restaurant, string generatedBy)
     {
         var sales = data.Sales;
-        var doc = new PdfDoc(restaurant, "Informe integral", Period(sales.From, sales.To), generatedBy);
+        var doc = new PdfDoc(restaurant, "Informe integral", Period(sales.From, sales.FromTime, sales.To, sales.ToTime), generatedBy);
         var totals = sales.Totals;
 
         doc.Heading("Resumen");
@@ -69,7 +70,7 @@ internal static class ReportPdfs
 
         if (sales.Comparison is { } comparison)
         {
-            doc.Heading($"Tendencia frente a {D(comparison.PreviousFrom)} a {D(comparison.PreviousTo)}");
+            doc.Heading($"Tendencia frente a {ReportLabels.Range(comparison.PreviousFrom, comparison.PreviousFromTime, comparison.PreviousTo, comparison.PreviousToTime)}");
             doc.Table(
                 [new("Indicador", 3), new("Actual", 2, true), new("Anterior", 2, true), new("Variación", 2, true), new("Variación %", 1.5f, true)],
                 [.. comparison.Indicators.Select(i => (IReadOnlyList<string>)Row(
@@ -144,7 +145,7 @@ internal static class ReportPdfs
     public static byte[] SalesPayments(SalesPaymentsExport data, string restaurant, string generatedBy)
     {
         var filters = $"Estado: {(data.Filter.Status is { } s ? Statuses.GetValueOrDefault(s, s) : "todos")} · Solo con deuda: {(data.Filter.WithDebt ? "sí" : "no")}";
-        var doc = new PdfDoc(restaurant, "Informe de ventas y cobros", $"{Period(data.From, data.To)} · {filters}", generatedBy, landscape: true);
+        var doc = new PdfDoc(restaurant, "Informe de ventas y cobros", $"{Period(data.From, data.FromTime, data.To, data.ToTime)} · {filters}", generatedBy, landscape: true);
 
         SalesPaymentsBody(doc, data.Sales, data.TimeZone);
 
@@ -158,7 +159,7 @@ internal static class ReportPdfs
         var totals = sales.Totals;
         var collected = data.Collections.Collected;
         var debt = data.Collections.Debt;
-        var doc = new PdfDoc(restaurant, "Resumen de ventas", Period(sales.From, sales.To), generatedBy);
+        var doc = new PdfDoc(restaurant, "Resumen de ventas", Period(sales.From, sales.FromTime, sales.To, sales.ToTime), generatedBy);
 
         doc.Heading("Ventas");
         doc.Indicators([

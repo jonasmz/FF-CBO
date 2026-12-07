@@ -9,7 +9,9 @@ public sealed record SalesReport(
     IReadOnlyList<TopProduct> TopProducts,
     IReadOnlyList<DailySales> DailySales,
     SalesBreakdowns Breakdowns,
-    SalesComparison? Comparison);
+    SalesComparison? Comparison,
+    string? FromTime = null,
+    string? ToTime = null);
 
 public sealed record SalesReportTotals(
     long SalesCount,
@@ -26,12 +28,12 @@ public sealed record SalesReportTotals(
     decimal NetSalesAmount,
     /// <summary>Venta neta por venta completada.</summary>
     decimal AverageTicketAmount,
-    /// <summary>Venta neta por día del período.</summary>
-    decimal AverageDailyAmount,
+    /// <summary>Venta neta por día del período; null si el rango lleva horas (RN-11-30).</summary>
+    decimal? AverageDailyAmount,
     /// <summary>Días del período con al menos una venta completada.</summary>
     int ActiveDays,
-    /// <summary>Venta neta por día con ventas; 0 si no hubo ninguno.</summary>
-    decimal AverageActiveDayAmount);
+    /// <summary>Venta neta por día con ventas; 0 si no hubo ninguno; null si el rango lleva horas (RN-11-30).</summary>
+    decimal? AverageActiveDayAmount);
 
 /// <summary>Producto vendido: cantidad y monto netos de anulaciones de producto.</summary>
 public sealed record TopProduct(long MenuItemId, string Name, decimal Quantity, decimal Amount);
@@ -64,7 +66,9 @@ public sealed record SalesIndicator(
 public sealed record SalesComparison(
     DateOnly PreviousFrom,
     DateOnly PreviousTo,
-    IReadOnlyList<SalesIndicator> Indicators);
+    IReadOnlyList<SalesIndicator> Indicators,
+    string? PreviousFromTime = null,
+    string? PreviousToTime = null);
 
 /// <summary>Una línea de un desglose de venta neta (total vendido menos anulaciones y cortesías).</summary>
 public sealed record BreakdownLine(string Key, string Label, long SalesCount, decimal NetAmount);

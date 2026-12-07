@@ -9,7 +9,9 @@ public sealed record CashReport(
     decimal SurplusAmount,
     decimal NetDifferenceAmount,
     IReadOnlyList<CashSessionReportRow> Sessions,
-    IReadOnlyList<CashMovementsByUser> ManualMovements);
+    IReadOnlyList<CashMovementsByUser> ManualMovements,
+    string? FromTime = null,
+    string? ToTime = null);
 
 /// <summary>Una sesión cerrada. <c>DifferenceAmount</c> es contado menos esperado: negativo es faltante.</summary>
 public sealed record CashSessionReportRow(

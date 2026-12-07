@@ -17,6 +17,7 @@ import { PagedTable } from '@/app/shared/paged-table/paged-table';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { ReportFilterState } from './report-filter-state';
 import { ReportFilters } from './report-filters';
+import { rangeFileName } from './report-range';
 import { ReportsApi, SalePaymentsEntry, SalesPaymentsFilter } from './reports-api';
 
 /** Ventas del período con sus cobros: tabla paginada en el servidor, filtros en la URL y descarga Excel/PDF. Solo ADMIN. */
@@ -227,7 +228,7 @@ export class SalesPayments {
                 const link = document.createElement('a');
 
                 link.href = URL.createObjectURL(blob);
-                link.download = `ventas-y-cobros-${range.from}_${range.to}.${format}`;
+                link.download = `ventas-y-cobros-${rangeFileName(range)}.${format}`;
                 link.click();
                 URL.revokeObjectURL(link.href);
                 this.downloading.set(null);
