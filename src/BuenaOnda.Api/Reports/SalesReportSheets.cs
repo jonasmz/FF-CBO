@@ -1,21 +1,24 @@
+using BuenaOnda.Api.Reports.Rendering;
 using BuenaOnda.Application.Reports;
-using static BuenaOnda.Api.Reports.XlsxWriter;
 
 namespace BuenaOnda.Api.Reports;
 
 /// <summary>Distribución del reporte de ventas en hojas de Excel.</summary>
 internal static class SalesReportSheets
 {
-    public static IReadOnlyList<Sheet> From(SalesReport report)
+    public static byte[] Build(SalesReport report)
     {
+        var book = new ExcelBook();
         var t = report.Totals;
-        IReadOnlyList<IReadOnlyList<object?>> summary =
+
+        var summary = book.AddSheet("Resumen", landscape: false);
+        summary.Title("Reporte de ventas");
+        summary.Label("Desde", report.From.ToDateTime(TimeOnly.MinValue), ColumnKind.Date);
+        summary.Label("Hasta", report.To.ToDateTime(TimeOnly.MinValue), ColumnKind.Date);
+        summary.Label("Días", report.Days, ColumnKind.Integer);
+        summary.Skip();
+        summary.Table("Indicadores", [new("Concepto"), new("Cantidad", ColumnKind.Integer), new("Importe", ColumnKind.Money)],
         [
-            ["Desde", report.From.ToString("yyyy-MM-dd")],
-            ["Hasta", report.To.ToString("yyyy-MM-dd")],
-            ["Días", report.Days],
-            [],
-            ["Concepto", "Cantidad", "Importe"],
             ["Ventas completadas", t.SalesCount, t.TotalAmount],
             ["Subtotal", null, t.SubtotalAmount],
             ["Descuentos", null, t.DiscountAmount],
@@ -24,21 +27,19 @@ internal static class SalesReportSheets
             ["Venta neta", null, t.NetSalesAmount],
             ["Reintegros", t.RefundCount, t.RefundAmount],
             ["Promedio por venta", null, t.AverageTicketAmount],
-            ["Promedio por día", null, t.AverageDailyAmount],
-        ];
+            ["Promedio por día del período", report.Days, t.AverageDailyAmount],
+            ["Promedio por día con ventas", t.ActiveDays, t.AverageActiveDayAmount],
+        ]);
 
-        List<IReadOnlyList<object?>> products = [["Producto", "Cantidad", "Importe"]];
-        products.AddRange(report.TopProducts.Select(p => (IReadOnlyList<object?>)[p.Name, p.Quantity, p.Amount]));
+        var products = book.AddSheet("Más vendidos");
+        products.Table("MasVendidos", [new("Producto"), new("Cantidad", ColumnKind.Integer, true), new("Importe", ColumnKind.Money, true)],
+            [.. report.TopProducts.Select(p => (IReadOnlyList<object?>)[p.Name, p.Quantity, p.Amount])], freezeHeader: true);
 
-        List<IReadOnlyList<object?>> daily = [["Fecha", "Ventas", "Total"]];
-        daily.AddRange(report.DailySales.Select(d =>
-            (IReadOnlyList<object?>)[d.Date.ToString("yyyy-MM-dd"), d.SalesCount, d.TotalAmount]));
+        var daily = book.AddSheet("Por día");
+        var table = daily.Table("PorDia", [new("Fecha", ColumnKind.Date), new("Ventas", ColumnKind.Integer, true), new("Total", ColumnKind.Money, true)],
+            [.. report.DailySales.Select(d => (IReadOnlyList<object?>)[d.Date.ToDateTime(TimeOnly.MinValue), d.SalesCount, d.TotalAmount])], freezeHeader: true);
+        daily.Chart(ChartKind.Bars, "Total por día", table, 0, [2], 4, 2);
 
-        return
-        [
-            new("Resumen", summary),
-            new("Más vendidos", products),
-            new("Por día", daily),
-        ];
+        return book.Build();
     }
 }

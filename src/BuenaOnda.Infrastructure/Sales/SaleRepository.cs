@@ -3,6 +3,7 @@ using BuenaOnda.Application.Sales;
 using BuenaOnda.Domain.Catalog;
 using BuenaOnda.Domain.Sales;
 using BuenaOnda.Infrastructure.Persistence;
+using BuenaOnda.Infrastructure.Reports;
 using Microsoft.EntityFrameworkCore;
 
 namespace BuenaOnda.Infrastructure.Sales;
@@ -134,17 +135,8 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
         if (filter.WithDebt)
         {
             // El saldo no se guarda: es el total menos ajustes confirmados y cobros (Sale.BalanceAmount).
-            // EF no suma importes convertidos a Money, así que las ventas se eligen con SQL.
-            var withDebt = dbContext.Database.SqlQuery<long>(
-                $"""
-                SELECT s.id AS "Value"
-                FROM sales s
-                WHERE s.status = 'COMPLETED'
-                  AND s.total_amount
-                      - COALESCE((SELECT SUM(a.amount) FROM sale_adjustments a
-                                  WHERE a.sale_id = s.id AND a.status = 'CONFIRMED'), 0)
-                      - COALESCE((SELECT SUM(p.amount) FROM sale_payments p WHERE p.sale_id = s.id), 0) > 0
-                """);
+            // EF no suma importes convertidos a Money, así que las ventas se eligen con SQL (SaleBalanceSql).
+            var withDebt = dbContext.Database.SqlQueryRaw<long>(SaleBalanceSql.DebtSaleIds);
 
             query = query.Where(sale => withDebt.Contains(sale.Id));
         }

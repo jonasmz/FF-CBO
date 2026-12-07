@@ -28,6 +28,7 @@ API REST para la operación de un único restaurante: ventas de mesa y directas,
 | [07](specs/07-caja.md) | Caja y medios de pago | 02 |
 | [08](specs/08-ventas.md) | Ventas, descuentos y cobros | 03, 04, 05, 07 |
 | [09](specs/09-anulaciones-reintegros.md) | Anulaciones, cortesías y reintegros | 08 |
+| [11](specs/11-reportes.md) | Reportes operativos y exportación | 08, 09 |
 
 ## 2. Stack tecnológico
 
@@ -301,5 +302,10 @@ Reglas que el esquema y las decisiones tomadas no definen. Las especificaciones 
 | S-08 | Confirmado: un ajuste posterior a completar no puede superar el saldo pendiente; lo ya cobrado se devuelve con un reintegro | 09 |
 | S-09 | Confirmado: la confirmación del reintegro registra sus devoluciones de dinero en la misma operación | 09 |
 | S-10 | Confirmado: el reintegro no puede superar lo cobrado y aún no devuelto; el tope es global y se devuelve por cualquier medio activo | 09 |
+| S-11 | Los cobros se fechan por `paid_at` y las ventas por `completed_at`; la deuda es una foto de hoy y no depende del período | 11 |
+| S-12 | No hay clientes: la deuda se reparte por el empleado de la venta, y sin empleado va aparte | 11 |
+| S-13 | La tendencia compara con el período anterior de igual longitud | 11 |
+| S-14 | Excel con `DocumentFormat.OpenXml` y PDF con QuestPDF; hay que confirmar que su licencia Community cubre este uso y que funcionan en la imagen de contenedor | 11 |
+| S-15 | El margen teórico usa el costo actual de los ingredientes (S-03) y es solo informativo | 11 |
 
 > **S-06 cubre un vacío del modelo.** Si una venta abierta tiene un cobro anticipado, el esquema no ofrece cómo devolver el dinero sin generar un asiento `REFUND`, y una venta cancelada no genera asientos. Por eso hay que completarla y reintegrarla.
