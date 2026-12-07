@@ -122,6 +122,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
   - [x] Etapa 5: caja, compras y margen
   - [ ] Etapa 6: Excel integral
   - [ ] Etapa 7: PDF
+  - [ ] Etapa 8: rango con fecha y hora (rama `spec/11-rango-con-hora`)
   - [ ] Integrada en `main` (rama `spec/11-reportes`)
 
 ## Decisiones pendientes antes de cada hito
