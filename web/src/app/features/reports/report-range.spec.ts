@@ -1,4 +1,4 @@
-import { isPartialDay, rangeError, rangeFileName, rangeLabel } from './report-range';
+import { fromFieldValue, fromOfField, isPartialDay, rangeError, rangeFileName, rangeLabel, toFieldValue, toOfField } from './report-range';
 
 describe('report-range', () => {
     const night = { from: '2026-12-01', fromTime: '17:00', to: '2026-12-02', toTime: '02:00' };
@@ -8,7 +8,7 @@ describe('report-range', () => {
     });
 
     it('rechaza un inicio no anterior al fin, con y sin hora', () => {
-        expect(rangeError({ from: '2026-12-01', fromTime: '17:00', to: '2026-12-01', toTime: '17:00' })?.field).toBe('toTime');
+        expect(rangeError({ from: '2026-12-01', fromTime: '17:00', to: '2026-12-01', toTime: '17:00' })?.field).toBe('to');
         expect(rangeError({ from: '2026-12-02', to: '2026-12-01' })?.field).toBe('to');
     });
 
@@ -27,5 +27,18 @@ describe('report-range', () => {
         expect(isPartialDay('2026-12-01', night)).toBe(true);
         expect(isPartialDay('2026-12-02', night)).toBe(true);
         expect(isPartialDay('2026-12-01', { from: '2026-12-01', to: '2026-12-02' })).toBe(false);
+    });
+
+    it('convierte los campos de fecha y hora al rango sin enviar 00:00', () => {
+        expect(fromOfField('2026-12-01T17:00')).toEqual({ from: '2026-12-01', fromTime: '17:00' });
+        expect(fromOfField('2026-12-01T00:00')).toEqual({ from: '2026-12-01', fromTime: null });
+        expect(toOfField('2026-12-02T02:00')).toEqual({ to: '2026-12-02', toTime: '02:00' });
+        expect(toOfField('2026-12-02T00:00')).toEqual({ to: '2026-12-01', toTime: null });
+    });
+
+    it('muestra el fin de un día completo como las 00:00 del día siguiente', () => {
+        expect(fromFieldValue({ from: '2026-12-01', to: '2026-12-31' })).toBe('2026-12-01T00:00');
+        expect(toFieldValue({ from: '2026-12-01', to: '2026-12-31' })).toBe('2027-01-01T00:00');
+        expect(toFieldValue(night)).toBe('2026-12-02T02:00');
     });
 });
