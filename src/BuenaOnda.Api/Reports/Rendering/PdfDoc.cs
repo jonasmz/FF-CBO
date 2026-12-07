@@ -124,10 +124,17 @@ internal sealed class PdfDoc(string restaurant, string title, string period, str
     /// <summary>Bloque que no se parte entre páginas (una venta con sus cobros).</summary>
     public void Block(Action<IContainer> content) => blocks.Add(c => c.Item().ShowEntire().PaddingTop(4).Element(content));
 
-    public void Chart(ChartKind kind, string chartTitle, IReadOnlyList<string> labels, IReadOnlyList<decimal> values, float width = 480, float height = 180) =>
+    /// <summary>Gráfico con leyenda: qué mide la serie (con su unidad) y qué representa cada eje.</summary>
+    public void Chart(ChartKind kind, string chartTitle, string seriesName, string xAxis, string yAxis, IReadOnlyList<string> labels, IReadOnlyList<decimal> values, float width = 480, float height = 180) =>
         blocks.Add(c => c.Item().PaddingTop(6).ShowEntire().Column(col =>
         {
             col.Item().Text(chartTitle).FontSize(10).Bold();
+            col.Item().PaddingVertical(2).Row(legend =>
+            {
+                legend.AutoItem().PaddingTop(2).Width(8).Height(8).Background("#1F4E79");
+                legend.AutoItem().PaddingLeft(4).Text(seriesName).FontSize(8);
+                legend.AutoItem().PaddingLeft(10).Text($"Eje vertical: {yAxis} · Eje horizontal: {xAxis}").FontSize(8).FontColor(Colors.Grey.Darken1);
+            });
             col.Item().Width(width).Height(height).Svg(ChartSvg.Render(kind, labels, values, width, height));
         }));
 
