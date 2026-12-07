@@ -22,6 +22,17 @@ public sealed record SalesPaymentsExport(
     SalesPaymentsFilter Filter,
     IReadOnlyList<SalePaymentsEntry> Sales);
 
+/// <summary>
+/// Datos del resumen de ventas del período: totales, cobros por medio, anulaciones, cortesías, reintegros y deuda,
+/// el detalle de cada venta completada en el período y los productos vendidos.
+/// </summary>
+public sealed record SalesSummaryExport(
+    string TimeZone,
+    SalesReport Sales,
+    CollectionsReport Collections,
+    IReadOnlyList<SaleDetail> Details,
+    IReadOnlyList<TopProduct> Products);
+
 /// <summary>Datos del informe de deudas: foto de hoy y las ventas con saldo.</summary>
 public sealed record DebtsExport(string TimeZone, DebtSummary Debt, IReadOnlyList<SalePaymentsEntry> Sales);
 
@@ -107,6 +118,50 @@ public sealed class ExportReport(
         return await AuditedAsync(
             new SalesPaymentsExport(calendar.TimeZone, from, to, filter, list.Value),
             "sales-payments", format, from, to, filter, cancellationToken);
+    }
+
+    public async Task<Result<SalesSummaryExport>> SalesSummaryAsync(
+        DateOnly from, DateOnly to, string format, CancellationToken cancellationToken = default)
+    {
+        var report = await sales.ExecuteAsync(from, to, false, cancellationToken);
+
+        if (report.IsFailure)
+        {
+            return report.Error;
+        }
+
+        var collected = await collections.ExecuteAsync(from, to, cancellationToken);
+
+        if (collected.IsFailure)
+        {
+            return collected.Error;
+        }
+
+        var list = await salesPayments.ExportAsync(from, to, new SalesPaymentsFilter("COMPLETED", false, null, null), cancellationToken);
+
+        if (list.IsFailure)
+        {
+            return list.Error;
+        }
+
+        // La consulta también trae ventas completadas antes que recibieron un cobro en el período: aquí solo las completadas en él.
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(calendar.TimeZone);
+        var start = ReportPeriod.StartOfDay(from, zone);
+        var end = ReportPeriod.StartOfDay(to.AddDays(1), zone);
+        var completed = list.Value.Where(s => s.Date >= start && s.Date < end).ToList();
+        var items = (await salesPayments.GetItemsAsync([.. completed.Select(s => s.Id)], cancellationToken)).ToLookup(i => i.SaleId);
+
+        var details = completed.Select(s => new SaleDetail(s, [.. items[s.Id]])).ToList();
+        var products = details
+            .SelectMany(d => d.Items)
+            .GroupBy(i => i.MenuItemId)
+            .Select(g => new TopProduct(g.Key, g.First().Name, g.Sum(i => i.Quantity), g.Sum(i => i.Amount)))
+            .OrderByDescending(p => p.Quantity).ThenByDescending(p => p.Amount).ThenBy(p => p.Name)
+            .ToList();
+
+        return await AuditedAsync(
+            new SalesSummaryExport(calendar.TimeZone, report.Value, collected.Value, details, products),
+            "sales-summary", format, from, to, null, cancellationToken);
     }
 
     public async Task<Result<DebtsExport>> DebtsAsync(string format, CancellationToken cancellationToken = default)

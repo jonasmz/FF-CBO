@@ -22,6 +22,9 @@ internal sealed class PdfDoc(string restaurant, string title, string period, str
 
     static PdfDoc() => QuestPDF.Settings.License = LicenseType.Community;
 
+    /// <summary>Lo que sigue empieza en una página nueva.</summary>
+    public void PageBreak() => blocks.Add(c => c.Item().PageBreak());
+
     public void Heading(string text) => blocks.Add(c => c.Item().PaddingTop(10).Text(text).FontSize(13).Bold());
 
     public void Indicators(IReadOnlyList<(string Label, string Value, string? Trend)> items) => blocks.Add(c => c.Item().PaddingVertical(6).Row(row =>

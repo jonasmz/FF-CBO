@@ -18,4 +18,9 @@ public interface ISalesPaymentsQuery
     Task<IReadOnlyList<SalePaymentRow>> GetPaymentsAsync(
         IReadOnlyCollection<long> saleIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Líneas de las ventas indicadas, netas de anulaciones de producto; se omiten las anuladas por completo.</summary>
+    Task<IReadOnlyList<SaleItemRow>> GetItemsAsync(
+        IReadOnlyCollection<long> saleIds,
+        CancellationToken cancellationToken = default);
 }

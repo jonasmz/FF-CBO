@@ -17,7 +17,7 @@ No incluye reportes programados, envío por correo ni acceso de CASHIER (solo AD
 | Ruta | Contenido |
 |---|---|
 | `/reports` | Resumen: indicadores con tendencia, ventas por día y cobrado por medio, deuda abierta |
-| `/reports/sales` | Ventas: por hora, día de la semana, tipo, categoría, empleado y productos |
+| `/reports/sales` | Ventas: por hora, día de la semana, tipo, categoría, empleado y productos; descarga del resumen de ventas en Excel y PDF (ver [spec 11](../../specs/11-reportes.md)) |
 | `/reports/collections` | Cobros y deudas: cobrado por medio y día, antigüedad, deuda por empleado, tasa de cobro |
 | `/reports/sales-payments` | Ventas y cobros: tabla paginada con filtros; cada venta se abre con sus cobros |
 | `/reports/operations` | Caja (sesiones y diferencias) y compras (proveedores, gasto y margen) |

@@ -74,6 +74,15 @@ internal static class ReportEndpoints
                 + "Ventas y cobros, Caja y Compras. Tope de 20 000 ventas: si se supera, 422 reports.too_large.")
             .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
 
+        reports.MapGet("/sales-summary/export", ExportSalesSummaryAsync)
+            .WithName("ExportSalesSummaryReport")
+            .WithSummary("Exporta el resumen de ventas del período")
+            .WithDescription(
+                "Solo ADMIN. from, to y format (xlsx o pdf). Venta total y neta, ventas completadas, promedio por venta, "
+                + "cobrado por medio, anulaciones, cortesías, reintegros y deuda; el detalle de cada venta completada en el "
+                + "período con sus productos y cobros; y los productos vendidos. Tope de 20 000 ventas: si se supera, 422 reports.too_large.")
+            .Produces(StatusCodes.Status200OK, contentType: ExcelBook.ContentType);
+
         reports.MapGet("/sales-payments/export", ExportSalesPaymentsAsync)
             .WithName("ExportSalesPaymentsReport")
             .WithSummary("Exporta el informe de ventas y cobros")
@@ -224,6 +233,42 @@ internal static class ReportEndpoints
         var (restaurant, user) = await HeaderAsync(configuration, currentUser, users, cancellationToken);
 
         return TypedResults.File(ReportPdfs.Overview(result.Value, restaurant, user), PdfContentType, $"{name}.pdf");
+    }
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesSummaryAsync(
+        DateOnly from,
+        DateOnly to,
+        string? format,
+        ExportReport useCase,
+        IConfiguration configuration,
+        ICurrentUser currentUser,
+        IUserAdministration users,
+        CancellationToken cancellationToken)
+    {
+        var parsed = Format(format);
+
+        if (parsed.IsFailure)
+        {
+            return parsed.Error.ToProblem();
+        }
+
+        var result = await useCase.SalesSummaryAsync(from, to, parsed.Value, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        var name = $"resumen-ventas-{from:yyyy-MM-dd}_{to:yyyy-MM-dd}";
+
+        if (parsed.Value != ExportReport.PdfFormat)
+        {
+            return TypedResults.File(ReportWorkbooks.SalesSummary(result.Value), ExcelBook.ContentType, $"{name}.xlsx");
+        }
+
+        var (restaurant, user) = await HeaderAsync(configuration, currentUser, users, cancellationToken);
+
+        return TypedResults.File(ReportPdfs.SalesSummary(result.Value, restaurant, user), PdfContentType, $"{name}.pdf");
     }
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> ExportSalesPaymentsAsync(

@@ -62,3 +62,9 @@ public sealed record SalePaymentRow(
     long UserId,
     string UserName,
     long CashRegisterSessionId);
+
+/// <summary>Línea de una venta, neta de anulaciones de producto confirmadas (cantidad e importe).</summary>
+public sealed record SaleItemRow(long SaleId, long MenuItemId, string Name, decimal Quantity, decimal UnitPrice, decimal Amount);
+
+/// <summary>Una venta completada con sus productos y sus cobros.</summary>
+public sealed record SaleDetail(SalePaymentsEntry Sale, IReadOnlyList<SaleItemRow> Items);

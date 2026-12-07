@@ -151,6 +151,67 @@ internal static class ReportPdfs
         return doc.Build();
     }
 
+    /// <summary>Página 1: totales, cobros, anulaciones, cortesías, reintegros y deuda. Desde la 2: ventas con productos y cobros, y productos vendidos.</summary>
+    public static byte[] SalesSummary(SalesSummaryExport data, string restaurant, string generatedBy)
+    {
+        var sales = data.Sales;
+        var totals = sales.Totals;
+        var collected = data.Collections.Collected;
+        var debt = data.Collections.Debt;
+        var doc = new PdfDoc(restaurant, "Resumen de ventas", Period(sales.From, sales.To), generatedBy);
+
+        doc.Heading("Ventas");
+        doc.Indicators([
+            ("Venta total", M(totals.TotalAmount), null),
+            ("Venta neta", M(totals.NetSalesAmount), null),
+            ("Ventas completadas", N(totals.SalesCount), null),
+            ("Promedio por venta", M(totals.AverageTicketAmount), null),
+            ("Cobrado neto", M(collected.NetAmount), null),
+        ]);
+
+        doc.Heading("Cobros");
+        doc.Table(
+            [new("Medio de cobro", 3), new("Cobrado", 2, true), new("Devuelto", 2, true), new("Neto", 2, true)],
+            [.. data.Collections.ByPaymentMethod.Select(m => (IReadOnlyList<string>)Row(m.Name, M(m.PaidAmount), M(m.RefundedAmount), M(m.NetAmount)))],
+            ["Total cobrado", M(collected.PaidAmount), M(collected.RefundedAmount), M(collected.NetAmount)]);
+
+        doc.Heading("Anulaciones, cortesías, reintegros y deuda");
+        doc.Table(
+            [new("Concepto", 4), new("Cantidad", 1.5f, true), new("Importe", 2, true)],
+            [
+                Row("Anulaciones de producto", N(totals.VoidCount), M(totals.VoidAmount)),
+                Row("Cortesías", N(totals.CourtesyCount), M(totals.CourtesyAmount)),
+                Row("Reintegros", N(totals.RefundCount), M(totals.RefundAmount)),
+                Row($"Deuda abierta hoy ({D(debt.AsOf)})", N(debt.OpenCount), M(debt.OpenAmount)),
+                Row("Deuda generada en el período", N(debt.GeneratedCount), M(debt.GeneratedAmount)),
+            ]);
+
+        doc.PageBreak();
+        doc.Heading("Detalle de ventas");
+        doc.GroupedTable(
+            [new("Venta", 1), new("Fecha", 2.2f), new("Tipo", 1.3f), new("Empleado", 2), new("Total", 1.5f, true), new("Cobrado", 1.5f, true), new("Saldo", 1.5f, true)],
+            data.Details.Select(d => (
+                (IReadOnlyList<string>)Row(
+                    d.Sale.Id.ToString(CultureInfo.InvariantCulture), Local(d.Sale.Date, data.TimeZone),
+                    d.Sale.SaleType == "TABLE" ? $"Mesa {d.Sale.TableNumber}" : "Directa", d.Sale.EmployeeName ?? "Sin empleado",
+                    M(d.Sale.TotalAmount), M(d.Sale.PaidAmount), M(d.Sale.BalanceAmount)),
+                (IReadOnlyList<string>)[
+                    .. d.Items.Select(i => $"Producto: {N(i.Quantity)} × {i.Name} · {M(i.UnitPrice)} c/u · {M(i.Amount)}"),
+                    .. d.Sale.Payments.Count == 0
+                        ? new[] { "Sin cobros" }
+                        : d.Sale.Payments.Select(p => $"Cobro: {p.PaymentMethodName} · {M(p.Amount)} · {Local(p.PaidAt, data.TimeZone)}"),
+                ],
+                d.Sale.HasDebt)));
+
+        doc.Heading("Productos vendidos");
+        doc.Table(
+            [new("Producto", 4), new("Cantidad", 1.5f, true), new("Total vendido", 2, true)],
+            [.. data.Products.Select(p => (IReadOnlyList<string>)Row(p.Name, N(p.Quantity), M(p.Amount)))],
+            ["Total", "", M(data.Products.Sum(p => p.Amount))]);
+
+        return doc.Build();
+    }
+
     public static byte[] Debts(DebtsExport data, string restaurant, string generatedBy)
     {
         var debt = data.Debt;

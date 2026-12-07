@@ -166,6 +166,10 @@ export class ReportsApi {
         return this.api.getBlob('/reports/overview/export', { ...range, format });
     }
 
+    exportSalesSummary(range: { from: string; to: string }, format: 'xlsx' | 'pdf'): Observable<Blob> {
+        return this.api.getBlob('/reports/sales-summary/export', { ...range, format });
+    }
+
     collections(from: string, to: string): Observable<CollectionsReport> {
         return this.api.get<CollectionsReport>('/reports/collections', { from, to });
     }
