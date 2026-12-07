@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TableModule } from '@openng/optimus-ui/table';
+import { ButtonModule } from '@openng/optimus-ui/button';
 import { RouterLink } from '@angular/router';
+import { ApiError } from '@/app/core/api/api-error';
+import { Notifier } from '@/app/core/notifications/notifier';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { formatLocalDate, formatMoney } from '@/app/shared/format/format';
 import { MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
@@ -14,7 +17,7 @@ import { BreakdownLine, ReportsApi } from './reports-api';
 /** Ventas del período: por hora, día de la semana, tipo, categoría, empleado, medio de pago y productos. Solo ADMIN. */
 @Component({
     selector: 'app-sales-section',
-    imports: [TableModule, RouterLink, MoneyPipe, QuantityPipe, ReportFilters, StateView, Chart],
+    imports: [TableModule, ButtonModule, RouterLink, MoneyPipe, QuantityPipe, ReportFilters, StateView, Chart],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<div class="card">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -22,7 +25,10 @@ import { BreakdownLine, ReportsApi } from './reports-api';
             <a routerLink=".." queryParamsHandling="preserve" class="underline">Volver al resumen</a>
         </div>
 
-        <app-report-filters />
+        <app-report-filters>
+            <p-button label="Resumen en Excel" icon="pi pi-file-excel" styleClass="min-h-[44px]" [disabled]="!state.range() || !!downloading()" [loading]="downloading() === 'xlsx'" (onClick)="download('xlsx')" />
+            <p-button label="Resumen en PDF" icon="pi pi-file-pdf" severity="secondary" styleClass="min-h-[44px]" [disabled]="!state.range() || !!downloading()" [loading]="downloading() === 'pdf'" (onClick)="download('pdf')" />
+        </app-report-filters>
 
         @if (state.range()) {
             <app-state-view [loading]="report.isLoading()" [error]="report.error()" (retry)="report.reload()">
@@ -72,6 +78,7 @@ import { BreakdownLine, ReportsApi } from './reports-api';
 export class SalesSection {
     private readonly api = inject(ReportsApi);
     private readonly settings = inject(AppSettings);
+    private readonly notifier = inject(Notifier);
 
     protected readonly state = inject(ReportFilterState);
 
@@ -79,6 +86,8 @@ export class SalesSection {
         params: () => this.state.range() ?? undefined,
         stream: ({ params }) => this.api.sales(params.from, params.to)
     });
+
+    protected readonly downloading = signal<'xlsx' | 'pdf' | null>(null);
 
     protected readonly fmt = (value: number) => formatMoney(value, this.settings.currency());
     protected readonly dayLabels = computed(() => (this.report.hasValue() ? this.report.value().dailySales.map((d) => formatLocalDate(d.date)) : []));
@@ -102,5 +111,36 @@ export class SalesSection {
             { title: 'Por empleado', head: 'Empleado', rows: b.byEmployee },
             { title: 'Por medio de pago', head: 'Medio', rows: b.byPaymentMethod }
         ];
+    }
+
+    /** Resumen de ventas del período: totales, cobros, anulaciones y deuda, detalle de ventas con productos y cobros, y productos vendidos. */
+    protected download(format: 'xlsx' | 'pdf'): void {
+        const range = this.state.range();
+
+        if (!range) {
+            return;
+        }
+
+        this.downloading.set(format);
+        this.api.exportSalesSummary(range, format).subscribe({
+            next: (blob) => {
+                const link = document.createElement('a');
+
+                link.href = URL.createObjectURL(blob);
+                link.download = `resumen-ventas-${range.from}_${range.to}.${format}`;
+                link.click();
+                URL.revokeObjectURL(link.href);
+                this.downloading.set(null);
+            },
+            error: (error: ApiError) => {
+                this.downloading.set(null);
+
+                if (error.code === 'reports.too_large') {
+                    this.notifier.warn('El informe es demasiado grande', 'Supera el máximo de 20 000 ventas. Acote el rango de fechas.');
+                } else {
+                    this.notifier.error('No se pudo descargar el resumen', error.message);
+                }
+            }
+        });
     }
 }

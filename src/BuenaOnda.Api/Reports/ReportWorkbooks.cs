@@ -105,6 +105,75 @@ internal static class ReportWorkbooks
         return book.Build();
     }
 
+    /// <summary>Hojas: Resumen, Ventas (una fila por producto de cada venta), Cobros (una fila por cobro) y Productos.</summary>
+    public static byte[] SalesSummary(SalesSummaryExport data)
+    {
+        var book = new ExcelBook();
+        var summary = book.AddSheet("Resumen", landscape: false);
+        var salesSheet = book.AddSheet("Ventas");
+        var paymentsSheet = book.AddSheet("Cobros");
+        var productsSheet = book.AddSheet("Productos");
+
+        var sales = data.Sales;
+        var totals = sales.Totals;
+        var collected = data.Collections.Collected;
+        var debt = data.Collections.Debt;
+
+        summary.Title("Resumen de ventas");
+        summary.Label("Desde", Day(sales.From), ColumnKind.Date);
+        summary.Label("Hasta", Day(sales.To), ColumnKind.Date);
+        summary.Skip();
+        summary.Table("Ventas",
+            Columns(("Concepto", ColumnKind.Text, false), ("Valor", ColumnKind.Money, false)),
+            [
+                Row("Venta total", totals.TotalAmount),
+                Row("Venta neta", totals.NetSalesAmount),
+                Row("Ventas completadas", totals.SalesCount),
+                Row("Promedio por venta", totals.AverageTicketAmount),
+                Row("Cobrado neto", collected.NetAmount),
+            ]);
+        summary.Table("CobradoPorMedio",
+            Columns(("Medio de cobro", ColumnKind.Text, false), ("Cobrado", ColumnKind.Money, true), ("Devuelto", ColumnKind.Money, true), ("Neto", ColumnKind.Money, true)),
+            [.. data.Collections.ByPaymentMethod.Select(m => Row(m.Name, m.PaidAmount, m.RefundedAmount, m.NetAmount))]);
+        summary.Table("AnulacionesYDeuda",
+            Columns(("Concepto", ColumnKind.Text, false), ("Cantidad", ColumnKind.Integer, false), ("Importe", ColumnKind.Money, false)),
+            [
+                Row("Anulaciones de producto", totals.VoidCount, totals.VoidAmount),
+                Row("Cortesías", totals.CourtesyCount, totals.CourtesyAmount),
+                Row("Reintegros", totals.RefundCount, totals.RefundAmount),
+                Row($"Deuda abierta hoy ({ReportPdfs.D(debt.AsOf)})", debt.OpenCount, debt.OpenAmount),
+                Row("Deuda generada en el período", debt.GeneratedCount, debt.GeneratedAmount),
+            ]);
+
+        salesSheet.Title("Detalle de ventas");
+        salesSheet.Table("DetalleVentas",
+            Columns(("Venta", ColumnKind.Text, false), ("Fecha", ColumnKind.DateTime, false), ("Tipo", ColumnKind.Text, false),
+                ("Mesa", ColumnKind.Integer, false), ("Empleado", ColumnKind.Text, false), ("Total venta", ColumnKind.Money, false),
+                ("Cobrado venta", ColumnKind.Money, false), ("Saldo", ColumnKind.Money, false), ("Producto", ColumnKind.Text, false),
+                ("Cantidad", ColumnKind.Integer, false), ("Precio unitario", ColumnKind.Money, false), ("Importe", ColumnKind.Money, true)),
+            [.. data.Details.SelectMany(d => d.Items.Select(i => Row(
+                d.Sale.Id.ToString(), Local(d.Sale.Date, data.TimeZone), d.Sale.SaleType == "TABLE" ? "Mesa" : "Directa", d.Sale.TableNumber,
+                d.Sale.EmployeeName ?? "Sin empleado", d.Sale.TotalAmount, d.Sale.PaidAmount, d.Sale.BalanceAmount,
+                i.Name, i.Quantity, i.UnitPrice, i.Amount)))],
+            freezeHeader: true);
+
+        paymentsSheet.Title("Cobros de las ventas");
+        paymentsSheet.Table("CobrosVentas",
+            Columns(("Venta", ColumnKind.Text, false), ("Cobro", ColumnKind.Text, false), ("Fecha cobro", ColumnKind.DateTime, false),
+                ("Medio de cobro", ColumnKind.Text, false), ("Importe", ColumnKind.Money, true), ("Referencia", ColumnKind.Text, false), ("Usuario", ColumnKind.Text, false)),
+            [.. data.Details.SelectMany(d => d.Sale.Payments.Select(p => Row(
+                d.Sale.Id.ToString(), p.Id.ToString(), Local(p.PaidAt, data.TimeZone), p.PaymentMethodName, p.Amount, p.Reference, p.UserName)))],
+            freezeHeader: true);
+
+        productsSheet.Title("Productos vendidos");
+        productsSheet.Table("ProductosVendidos",
+            Columns(("Producto", ColumnKind.Text, false), ("Cantidad", ColumnKind.Integer, true), ("Total vendido", ColumnKind.Money, true)),
+            [.. data.Products.Select(p => Row(p.Name, p.Quantity, p.Amount))],
+            freezeHeader: true);
+
+        return book.Build();
+    }
+
     public static byte[] Debts(DebtsExport data)
     {
         var book = new ExcelBook();

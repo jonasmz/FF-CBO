@@ -92,4 +92,34 @@ internal sealed class SalesPaymentsQuery(BuenaOndaDbContext dbContext) : ISalesP
                 """)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<SaleItemRow>> GetItemsAsync(
+        IReadOnlyCollection<long> saleIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (saleIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = saleIds.ToArray();
+
+        return await dbContext.Database
+            .SqlQuery<SaleItemRow>(
+                $"""
+                SELECT item.sale_id AS sale_id, item.menu_item_id AS menu_item_id, item.item_name AS name,
+                    item.quantity - COALESCE(voided.quantity, 0) AS quantity, item.unit_price AS unit_price,
+                    item.line_total_amount - COALESCE(voided.amount, 0) AS amount
+                FROM sale_items AS item
+                LEFT JOIN (
+                    SELECT sale_item_id, SUM(quantity) AS quantity, SUM(amount) AS amount
+                    FROM sale_adjustments
+                    WHERE status = 'CONFIRMED' AND adjustment_type = 'PRODUCT_VOID' AND sale_item_id IS NOT NULL
+                    GROUP BY sale_item_id
+                ) AS voided ON voided.sale_item_id = item.id
+                WHERE item.sale_id = ANY({ids}) AND item.quantity - COALESCE(voided.quantity, 0) > 0
+                ORDER BY item.sale_id, item.id
+                """)
+            .ToListAsync(cancellationToken);
+    }
 }

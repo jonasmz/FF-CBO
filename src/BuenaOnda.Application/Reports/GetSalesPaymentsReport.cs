@@ -73,6 +73,11 @@ public sealed class GetSalesPaymentsReport(
             cancellationToken);
     }
 
+    /// <summary>Líneas de las ventas indicadas; solo para exportaciones, que ya validaron el rol.</summary>
+    public Task<IReadOnlyList<SaleItemRow>> GetItemsAsync(
+        IReadOnlyCollection<long> saleIds, CancellationToken cancellationToken = default) =>
+        query.GetItemsAsync(saleIds, cancellationToken);
+
     private DomainError? Validate(DateOnly from, DateOnly to, ref SalesPaymentsFilter filter)
     {
         if (currentUser.Role != Role.Admin)

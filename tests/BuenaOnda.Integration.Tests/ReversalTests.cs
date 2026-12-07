@@ -215,10 +215,11 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
         var purchases = await GetAsync($"/api/v1/reports/purchases?{reportQuery}");
         Assert.Equal(0, purchases.GetProperty("orderCount").GetInt32());
 
-        // Exportación Excel: los tres libros son un .xlsx, el formato inválido da 400, y cada descarga se audita.
+        // Exportación Excel: los cuatro libros son un .xlsx, el formato inválido da 400, y cada descarga se audita.
         foreach (var path in new[]
         {
             $"/api/v1/reports/overview/export?{reportQuery}&format=xlsx",
+            $"/api/v1/reports/sales-summary/export?{reportQuery}&format=xlsx",
             $"/api/v1/reports/sales-payments/export?{reportQuery}&format=xlsx&withDebt=true",
             "/api/v1/reports/debts/export?format=xlsx",
         })
@@ -231,10 +232,11 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
             Assert.True(errors.Count == 0, string.Join("; ", errors.Take(5).Select(e => $"{e.Path?.XPath}: {e.Description}")));
         }
 
-        // Los mismos tres informes en PDF: archivo PDF con varias páginas posibles y tipo de contenido correcto.
+        // Los mismos cuatro informes en PDF: archivo PDF con varias páginas posibles y tipo de contenido correcto.
         foreach (var path in new[]
         {
             $"/api/v1/reports/overview/export?{reportQuery}&format=pdf",
+            $"/api/v1/reports/sales-summary/export?{reportQuery}&format=pdf",
             $"/api/v1/reports/sales-payments/export?{reportQuery}&format=pdf&withDebt=true",
             "/api/v1/reports/debts/export?format=pdf",
         })
@@ -250,7 +252,7 @@ public class ReversalTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnd
             HttpStatusCode.BadRequest,
             (await admin.GetAsync($"/api/v1/reports/overview/export?{reportQuery}&format=csv", cancellationToken)).StatusCode);
         Assert.Equal(
-            6,
+            8,
             (await GetAsync("/api/v1/audit-events?eventType=reports.exported")).GetProperty("items").GetArrayLength());
 
         async Task ConfirmAdjustmentAsync(string adjustmentType, bool restock)

@@ -98,6 +98,7 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 | `GET /api/v1/reports/purchases` | ADMIN |
 | `GET /api/v1/reports/overview/export?format=xlsx\|pdf` | ADMIN |
 | `GET /api/v1/reports/sales-payments/export?format=xlsx\|pdf` (mismos filtros) | ADMIN |
+| `GET /api/v1/reports/sales-summary/export?format=xlsx\|pdf` | ADMIN |
 | `GET /api/v1/reports/debts/export?format=xlsx\|pdf` (foto de hoy) | ADMIN |
 
 `from` y `to` en todos salvo deudas. `format` inválido devuelve 400 (`reports.invalid_format`). `GET /reports/sales/export` se reemplaza por `overview/export`.
@@ -157,6 +158,18 @@ A4. Encabezado con el nombre del restaurante, período y quién lo generó; indi
 - [ ] Revisar a mano un PDF de muestra en el contenedor (pendiente: no se abrió visualmente en esta etapa).
 
 **Hecho cuando:** los PDF no parten una venta entre páginas, muestran número de página y se generan en la imagen de contenedor.
+
+### Resumen de ventas del período
+
+Descarga desde `/reports/sales`, en Excel y PDF, para el rango elegido:
+
+- **Totales:** venta total, venta neta, ventas completadas, promedio por venta y cobrado neto.
+- **Cobros:** total cobrado, devuelto y neto, con el desglose por medio de cobro.
+- **Anulaciones, cortesías, reintegros y deuda:** cantidad e importe de cada una; deuda abierta hoy y generada en el período.
+- **Detalle de ventas:** cada venta completada en el período (por fecha de completado) con sus productos (cantidad, precio unitario e importe, netos de anulaciones de producto) y sus cobros con el medio.
+- **Productos vendidos:** cantidad y total vendido por producto (suma de todas sus ventas del período).
+
+En el PDF, la primera página lleva los totales, los cobros y las anulaciones y deuda; el detalle y los productos empiezan en la segunda. El Excel tiene las hojas Resumen, Ventas (una fila por producto de cada venta), Cobros y Productos. Mismo tope de 20 000 ventas y misma auditoría (`reports.exported`, tipo `sales-summary`).
 
 ## Criterios de aceptación
 
