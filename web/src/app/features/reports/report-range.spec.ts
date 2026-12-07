@@ -1,4 +1,4 @@
-import { fromFieldValue, fromOfField, isPartialDay, rangeError, rangeFileName, rangeLabel, toFieldValue, toOfField } from './report-range';
+import { dateOfField, fieldOfDate, fromFieldValue, fromOfField, isPartialDay, rangeError, rangeFileName, rangeLabel, toFieldValue, toOfField } from './report-range';
 
 describe('report-range', () => {
     const night = { from: '2026-12-01', fromTime: '17:00', to: '2026-12-02', toTime: '02:00' };
@@ -40,5 +40,11 @@ describe('report-range', () => {
         expect(fromFieldValue({ from: '2026-12-01', to: '2026-12-31' })).toBe('2026-12-01T00:00');
         expect(toFieldValue({ from: '2026-12-01', to: '2026-12-31' })).toBe('2027-01-01T00:00');
         expect(toFieldValue(night)).toBe('2026-12-02T02:00');
+    });
+
+    it('ida y vuelta entre el valor del campo y la fecha del selector, a las 24 h', () => {
+        expect(fieldOfDate(dateOfField('2026-12-01T17:05')!)).toBe('2026-12-01T17:05');
+        expect(dateOfField('2026-12-01T23:30')?.getHours()).toBe(23);
+        expect(dateOfField('')).toBeNull();
     });
 });

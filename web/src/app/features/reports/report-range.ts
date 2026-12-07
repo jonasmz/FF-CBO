@@ -39,6 +39,20 @@ export function toFieldValue(range: ReportRange): string {
     return range.toTime ? `${range.to}T${range.toTime}` : DATE.test(range.to) ? `${addDays(range.to, 1)}T00:00` : '';
 }
 
+/** Valor `yyyy-MM-ddTHH:mm` como fecha del selector. Solo muestra componentes: la zona del navegador no interviene. */
+export function dateOfField(value: string): Date | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])) : null;
+}
+
+/** Fecha del selector como valor `yyyy-MM-ddTHH:mm`. */
+export function fieldOfDate(date: Date): string {
+    const two = (n: number) => String(n).padStart(2, '0');
+
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 /** Del campo **Desde** al rango: la hora `00:00` no se envía. */
 export function fromOfField(value: string): { from: string; fromTime: string | null } {
     const [from, time] = value.split('T');
