@@ -16,7 +16,7 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		# Todo desde el propio origen. Optimus UI necesita estilos en línea; los scripts en línea no se admiten.
-		Content-Security-Policy "default-src 'self'; connect-src 'self' http://127.0.0.1:17845; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; connect-src 'self' http://127.0.0.1:17845; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 		-Via
 	}
