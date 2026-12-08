@@ -79,10 +79,14 @@ export class MenuQr {
         const frame = document.createElement('iframe');
 
         frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+        const label = `<section><h1>${escapeHtml(this.title())}</h1><img src="${src}" alt=""><p>${escapeHtml(this.url())}</p></section>`;
+
         frame.srcdoc = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Código QR del menú</title>
-<style>@page{margin:15mm}body{margin:0;font-family:sans-serif;text-align:center}
-h1{font-size:28pt;margin:0 0 8mm}img{width:120mm;height:120mm}p{font-size:11pt;word-break:break-all}</style></head>
-<body><h1>${escapeHtml(this.title())}</h1><img src="${src}" alt=""><p>${escapeHtml(this.url())}</p></body></html>`;
+<style>@page{size:A4 portrait;margin:0}html,body{margin:0}body{font-family:sans-serif;text-align:center}
+section{box-sizing:border-box;height:148.5mm;padding:10mm 15mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm}
+section+section{border-top:1px dashed #999}
+h1{font-size:16pt;margin:0}img{width:60mm;height:60mm}p{font-size:9pt;margin:0;word-break:break-all}</style></head>
+<body>${label}${label}</body></html>`;
         frame.onload = () => {
             frame.contentWindow?.addEventListener('afterprint', () => frame.remove());
             frame.contentWindow?.focus();
