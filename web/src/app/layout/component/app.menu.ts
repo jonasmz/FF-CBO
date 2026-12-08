@@ -45,6 +45,7 @@ const MENU: (MenuItem & { items: MenuEntry[] })[] = [
             { label: 'Empleados', icon: 'pi pi-fw pi-id-card', routerLink: ['/admin/employees'], roles: ['ADMIN'] },
             { label: 'Usuarios', icon: 'pi pi-fw pi-users', routerLink: ['/admin/users'], roles: ['ADMIN'] },
             { label: 'Agente de impresión', icon: 'pi pi-fw pi-download', routerLink: ['/admin/print-agent'], roles: ['ADMIN'] },
+            { label: 'Código QR del menú', icon: 'pi pi-fw pi-qrcode', routerLink: ['/admin/menu-qr'], roles: ['ADMIN'] },
             { label: 'Reportes', icon: 'pi pi-fw pi-chart-bar', routerLink: ['/reports'], roles: ['ADMIN'] },
             { label: 'Auditoría', icon: 'pi pi-fw pi-list-check', routerLink: ['/audit'], roles: ['ADMIN'] }
         ]
