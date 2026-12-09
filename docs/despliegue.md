@@ -22,9 +22,12 @@ Los archivos están en `deploy/`. Todos los comandos se ejecutan en esa carpeta,
 
 ### 1. Código y variables
 
+La aplicación se instala en `/opt/cbo-app`; todos los comandos de esta guía se ejecutan desde `/opt/cbo-app/deploy`.
+
 ```sh
-git clone https://github.com/jonasmz/FF-CBO.git
-cd FF-CBO/deploy
+sudo mkdir -p /opt/cbo-app && sudo chown "$USER": /opt/cbo-app
+git clone https://github.com/jonasmz/FF-CBO.git /opt/cbo-app
+cd /opt/cbo-app/deploy
 cp .env.example .env
 chmod 600 .env
 ```
@@ -123,7 +126,7 @@ Hay que construir antes de `migrate`: la imagen de migraciones contiene el scrip
 Programar la copia diaria, por ejemplo con `crontab -e`:
 
 ```
-0 4 * * * /ruta/FF-CBO/deploy/backup.sh >> /ruta/backup.log 2>&1
+0 4 * * * /opt/cbo-app/deploy/backup.sh >> /opt/cbo-app/deploy/backups/backup.log 2>&1
 ```
 
 - Los scripts no cifran las copias, no las envían a otro equipo ni eliminan las antiguas: copiarlas fuera del servidor y definir cuánto conservarlas.
@@ -138,8 +141,9 @@ docker compose exec postgres sh -c 'dropdb -U "$POSTGRES_USER" NOMBRE'
 Hacen falta la copia, `.env` y `secrets/data-protection.pfx`.
 
 ```sh
-git clone https://github.com/jonasmz/FF-CBO.git
-cd FF-CBO/deploy
+sudo mkdir -p /opt/cbo-app && sudo chown "$USER": /opt/cbo-app
+git clone https://github.com/jonasmz/FF-CBO.git /opt/cbo-app
+cd /opt/cbo-app/deploy
 # Colocar .env y secrets/ guardados.
 docker compose --profile tools build
 docker compose up -d --wait postgres
@@ -183,7 +187,7 @@ Visitante ──▶ Cloudflare ──mTLS──▶ Caddy (443) ──▶ API
 2. **Certificado de cliente propio**, en el servidor:
 
    ```sh
-   cd FF-CBO/deploy
+   cd /opt/cbo-app/deploy
    ./cloudflare-certs.sh
    ```
 
