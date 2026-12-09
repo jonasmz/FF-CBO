@@ -1,6 +1,6 @@
 # Despliegue en producción
 
-Un solo servidor con Docker Compose y un solo dominio. Caddy atiende HTTPS con certificado automático, sirve la aplicación web y envía `/api` y `/health` a la API; la API y PostgreSQL no publican puertos.
+Un solo servidor con Docker Compose y un solo dominio, directo a Internet o detrás de [Cloudflare](#cloudflare). Caddy atiende HTTPS con certificado automático, sirve la aplicación web y envía `/api` y `/health` a la API; la API y PostgreSQL no publican puertos.
 
 ```
 Internet ──▶ Caddy (80, 443) ──┬─ /api, /health ──▶ API (8080) ──▶ PostgreSQL 17
@@ -12,7 +12,7 @@ Los archivos están en `deploy/`. Todos los comandos se ejecutan en esa carpeta,
 ## Requisitos
 
 - Linux con Docker Engine y el complemento Compose, ejecutado como servicio del sistema. En modo sin privilegios (rootless) o con Podman, la API puede no recibir la IP real de los clientes.
-- Un nombre de dominio con registro DNS **A** hacia el servidor. No publicar un registro AAAA: la red de los contenedores es solo IPv4 y todos los clientes IPv6 compartirían una misma IP.
+- Un nombre de dominio con registro DNS **A** hacia el servidor. Sin Cloudflare, no publicar un registro AAAA: la red de los contenedores es solo IPv4 y todos los clientes IPv6 compartirían una misma IP. Con Cloudflare no aplica: la IP del visitante llega en `CF-Connecting-IP`.
 - Puertos 80 y 443 abiertos.
 - Una cuenta en un servidor SMTP.
 - `git` y `openssl`.
@@ -156,7 +156,7 @@ Conviene usar la versión con la que se hizo la copia. Con una más nueva, la AP
 | Ver registros | `docker compose logs -f api` (JSON, con identificador de correlación) |
 | Parches de PostgreSQL | `docker compose pull postgres` y `docker compose up -d --wait` |
 | Parches de Caddy, .NET y Node | `docker compose --profile tools build --pull` y `docker compose up -d --wait` |
-| Cambiar el `Caddyfile` | `docker compose up -d --wait --force-recreate caddy` |
+| Cambiar el `Caddyfile` o `ORIGIN_MODE` | `docker compose up -d --wait --force-recreate caddy` |
 | Cambiar la clave de firma | Editar `JWT_SIGNING_KEY` y `docker compose up -d api`; los access tokens vigentes dejan de servir |
 | Cambiar la clave de la API en la base | Editar `POSTGRES_APP_PASSWORD`, `docker compose up -d --wait postgres`, `docker compose run --rm migrate` y `docker compose up -d --wait` |
 | Cambiar la clave del dueño de la base | `ALTER ROLE` en PostgreSQL, luego `.env` y `docker compose up -d --wait` |
@@ -164,6 +164,44 @@ Conviene usar la versión con la que se hizo la copia. Con una más nueva, la AP
 | Muchos equipos tras una misma IP | Subir `AUTH_RATE_LIMIT` si aparecen respuestas 429 |
 
 No ejecutar `docker compose down -v`: elimina la base y los certificados.
+
+## Cloudflare
+
+Con el dominio en Cloudflare (registro **A** con proxy activado), SSL/TLS en **Full (strict)**, Caddy usa `ORIGIN_MODE=cloudflare`:
+
+```
+Visitante ──▶ Cloudflare ──mTLS──▶ Caddy (443) ──▶ API
+```
+
+- **Certificado de origen**: Origin CA de Cloudflare, sin renovaciones (hasta 15 años). Solo lo confía Cloudflare: no sirve para entrar sin el proxy.
+- **Authenticated Origin Pulls a nivel de zona**: Cloudflare presenta un certificado de cliente propio y Caddy corta el handshake de quien no lo tenga. Solo Cloudflare llega a la aplicación, así que `CF-Connecting-IP` es confiable y no hay que mantener rangos de IP. Caddy también rechaza un SNI distinto del dominio.
+- **IP del cliente**: Caddy pasa `CF-Connecting-IP` como `X-Forwarded-For`; la API sigue confiando solo en la IP fija de Caddy. El límite de `/auth` y la auditoría usan la IP del visitante.
+
+### Configuración
+
+1. **Certificado de origen**: en Cloudflare, **SSL/TLS → Origin Server → Origin Certificates → Create Certificate** (dominio y, si se quiere, `*.DOMINIO`). Crear la carpeta con `mkdir -p -m 700 secrets/cloudflare` (en `deploy/`) y guardar el certificado como `secrets/cloudflare/origin.pem` y la clave como `origin.key` (solo se muestra una vez), con `chmod 600 origin.key`.
+2. **Certificado de cliente propio**, en el servidor:
+
+   ```sh
+   cd FF-CBO/deploy
+   ./cloudflare-certs.sh
+   ```
+
+   Crea `secrets/cloudflare/client-ca.pem` (la usa Caddy), `client.pem` y `client.key`, con vigencia de 10 años: al vencer hay que repetirlo y volver a subirlo. Guardar una copia fuera del servidor.
+3. **Subirlo a Cloudflare**: **SSL/TLS → Origin Server → Authenticated Origin Pulls → Zone-level**, subir `client.pem` y `client.key`. Después borrarlos del servidor (`rm secrets/cloudflare/client.*`): Caddy solo necesita `client-ca.pem`. No usar el interruptor *Global* (certificado compartido por todos los clientes de Cloudflare).
+4. **Caddy**: en `.env`, `ORIGIN_MODE=cloudflare`, y `docker compose up -d --wait --force-recreate caddy`.
+5. **Activar Zone-level** en Cloudflare, solo con Caddy ya en este modo: antes de eso, Cloudflare no presenta el certificado y el sitio responde 525/526.
+6. **Panel de Cloudflare**: desactivar *Rocket Loader* y *Auto Minify* (pueden romper la aplicación). `index.html` ya se sirve con `no-store`.
+7. **Firewall**: permitir 22, 80 y 443; no hace falta limitar 443 a rangos de Cloudflare.
+
+### Comprobación
+
+```sh
+curl -sk --max-time 5 -o /dev/null -w "%{http_code}\n" --resolve DOMINIO:443:IP_SERVIDOR https://DOMINIO/health/ready   # sin respuesta (000): mTLS rechaza lo que no viene de Cloudflare
+curl https://DOMINIO/health/ready                                                                                        # {"status":"Healthy"} por Cloudflare
+```
+
+No combinar `ORIGIN_MODE=cloudflare` con `CADDY_TLS`: ambos definen el certificado.
 
 ## Servidor de pruebas en una red local
 

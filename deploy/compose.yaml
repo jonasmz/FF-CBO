@@ -129,12 +129,15 @@ services:
       LAN_HOST: ${LAN_HOST:-}
       DEFAULT_SNI: ${LAN_HOST:-${DOMAIN}}
       CADDY_TLS: ${CADDY_TLS:-}
+      ORIGIN_MODE: ${ORIGIN_MODE:-direct}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      # Solo con ORIGIN_MODE=cloudflare: certificado de origen y CA de los certificados de cliente.
+      - ./secrets/cloudflare:/etc/caddy/cloudflare:ro,z
       # Certificados HTTPS: conservarlos evita pedirlos de nuevo.
       - caddy_data:/data
       - caddy_config:/config

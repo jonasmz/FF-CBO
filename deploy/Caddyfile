@@ -7,8 +7,34 @@
 	default_sni {$DEFAULT_SNI}
 }
 
+# ORIGIN_MODE elige cómo llegan los clientes (docs/despliegue.md#cloudflare):
+#   direct (por defecto): Caddy es el borde. HTTPS automático o CADDY_TLS; la IP del cliente es la de la conexión.
+#   cloudflare: detrás de Cloudflare con SSL "Full (strict)". Certificado Origin CA y Authenticated Origin Pulls a
+#   nivel de zona: sin el certificado de cliente de Cloudflare se corta el handshake, así que solo Cloudflare
+#   llega a la aplicación y CF-Connecting-IP es confiable, sin mantener rangos de IP.
+(origin_direct) {
+}
+
+(origin_cloudflare) {
+	tls /etc/caddy/cloudflare/origin.pem /etc/caddy/cloudflare/origin.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /etc/caddy/cloudflare/client-ca.pem
+		}
+	}
+}
+
+(proxy_direct) {
+}
+
+(proxy_cloudflare) {
+	# Sustituye la IP de Cloudflare por la del visitante, para el límite de solicitudes y la auditoría.
+	header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+}
+
 {$DOMAIN} {$LAN_HOST} {
 	{$CADDY_TLS}
+	import origin_{$ORIGIN_MODE:direct}
 	encode zstd gzip
 
 	header {
@@ -34,7 +60,9 @@
 		}
 
 		# Caddy reemplaza las cabeceras X-Forwarded-* que envíe el cliente.
-		reverse_proxy api:8080
+		reverse_proxy api:8080 {
+			import proxy_{$ORIGIN_MODE:direct}
+		}
 	}
 
 	root * /srv
