@@ -28,6 +28,7 @@ API REST para la operación de un único restaurante: ventas de mesa y directas,
 | [07](specs/07-caja.md) | Caja y medios de pago | 02 |
 | [08](specs/08-ventas.md) | Ventas, descuentos y cobros | 03, 04, 05, 07 |
 | [09](specs/09-anulaciones-reintegros.md) | Anulaciones, cortesías y reintegros | 08 |
+| [11](specs/11-reportes.md) | Reportes operativos y exportación | 08, 09 |
 
 ## 2. Stack tecnológico
 
@@ -211,11 +212,20 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 
 - El repositorio remoto es `origin`: <https://github.com/jonasmz/FF-CBO.git>.
 - No se usa CI/CD: la verificación se hace en local.
-- `main` es la fuente de verdad y representa el estado funcional del proyecto.
+- `main` es la fuente de verdad: contiene lo aprobado y es lo que corre en producción.
+- `staging` es lo que corre en la VM de testing: todo cambio se integra primero ahí (ver [Entornos](despliegue.md#entornos)).
 - Cada especificación se desarrolla en su propia rama, creada desde `main`: `spec/NN-nombre` (`spec/00-fundamentos`).
 - Una spec empieza cuando sus dependencias ya están integradas en `main`.
 - No se hacen commits de código directamente en `main`. Las correcciones posteriores van en una rama `fix/descripcion`.
-- Los cambios de documentación ajenos a una spec pueden ir directo a `main`.
+- Los cambios de documentación ajenos a una spec pueden ir directo a `staging`.
+
+### Paso por testing
+
+1. Integrar la rama en `staging` con `git merge --no-ff`.
+2. Actualizar la VM de testing desde `staging` y probar.
+3. Con el visto bueno, integrar `staging` en `main`, hacer push y actualizar producción.
+
+`staging` pasa entera a `main`: lo que no se apruebe se corrige o se revierte en `staging` antes de promover.
 
 ### Ciclo de una spec
 
@@ -223,8 +233,8 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 2. Validar los supuestos que afecten a la spec.
 3. Desarrollar las etapas en orden, con al menos un commit por etapa: dominio, caso de uso, adaptadores y endpoint.
 4. Verificar cada etapa y marcarla en el [roadmap](roadmap.md). Actualizar la especificación si algo cambió.
-5. Cuando la spec cumpla su definición de terminado, integrarla con `git merge --no-ff`.
-6. Comprobar en `main` que compila, pasan las pruebas y la API arranca. Luego eliminar la rama.
+5. Cuando la spec cumpla su definición de terminado, integrarla en `staging` con `git merge --no-ff`.
+6. Comprobar en `staging` que compila, pasan las pruebas y la API arranca; probar en la VM de testing y, con el visto bueno, promover a `main`. Luego eliminar la rama.
 
 ### Definición de terminado
 
@@ -233,7 +243,7 @@ Nunca `float` ni `double`. Redondeo con `MidpointRounding.AwayFromZero` (ver sup
 - [ ] Cumple su "Hecho cuando", comprobado ejecutando la API (Scalar o archivo `.http`).
 - [ ] Compila sin advertencias y las pruebas existentes pasan.
 
-**Spec, antes de integrar en `main`**
+**Spec, antes de integrar en `staging`**
 
 - [ ] Todas las etapas terminadas y los criterios de aceptación cumplidos.
 - [ ] Pruebas mínimas de la spec en verde.
@@ -301,5 +311,10 @@ Reglas que el esquema y las decisiones tomadas no definen. Las especificaciones 
 | S-08 | Confirmado: un ajuste posterior a completar no puede superar el saldo pendiente; lo ya cobrado se devuelve con un reintegro | 09 |
 | S-09 | Confirmado: la confirmación del reintegro registra sus devoluciones de dinero en la misma operación | 09 |
 | S-10 | Confirmado: el reintegro no puede superar lo cobrado y aún no devuelto; el tope es global y se devuelve por cualquier medio activo | 09 |
+| S-11 | Los cobros se fechan por `paid_at` y las ventas por `completed_at`; la deuda es una foto de hoy y no depende del período | 11 |
+| S-12 | No hay clientes: la deuda se reparte por el empleado de la venta, y sin empleado va aparte | 11 |
+| S-13 | La tendencia compara con el período anterior de igual longitud | 11 |
+| S-14 | Excel con `DocumentFormat.OpenXml` y PDF con QuestPDF; hay que confirmar que su licencia Community cubre este uso y que funcionan en la imagen de contenedor | 11 |
+| S-15 | El margen teórico usa el costo actual de los ingredientes (S-03) y es solo informativo | 11 |
 
 > **S-06 cubre un vacío del modelo.** Si una venta abierta tiene un cobro anticipado, el esquema no ofrece cómo devolver el dinero sin generar un asiento `REFUND`, y una venta cancelada no genera asientos. Por eso hay que completarla y reintegrarla.

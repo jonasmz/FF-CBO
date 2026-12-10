@@ -75,7 +75,7 @@ Dependencias permitidas: `features` usa `core` y `shared`; `shared` usa `core`; 
 | RU-G-10 | Toda pantalla tiene estados de carga, vacío y error con reintento |
 | RU-G-11 | Las acciones irreversibles (cobrar, completar, cancelar, cerrar caja, recibir, confirmar) piden confirmación con el importe o el objeto afectado |
 | RU-G-12 | Los textos visibles están en español; los identificadores, en inglés |
-| RU-G-13 | Fecha y hora se muestran en la zona del restaurante. Las fechas sin hora (`yyyy-MM-dd`) no se convierten con `Date` |
+| RU-G-13 | Fecha y hora se muestran en la zona del restaurante, como `dd/MM/yyyy` y `HH:mm:ss` (es-AR). Las fechas sin hora (`yyyy-MM-dd`) no se convierten con `Date` |
 | RU-G-14 | Importes con 2 decimales y la moneda configurada; cantidades vendidas hasta 3; stock, recetas y costos hasta 4 |
 | RU-G-15 | Diseño para PC (1280 px o más) y tablet (768 a 1199 px). En teléfono se usa sin desbordes, sin optimizar |
 | RU-G-16 | En salón, venta y caja los controles táctiles miden al menos 44 px |

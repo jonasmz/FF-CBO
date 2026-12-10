@@ -55,7 +55,7 @@ Cada fixture parte de una carga limpia, salvo que diga **Continúa FX-…**. La 
 Son acumulativos: cada uno incluye los anteriores.
 
 ```
-base → identidad → maestros → inventario → jornada → ventas → reversas
+base → identidad → maestros → inventario → jornada → ventas → reversas → reportes
                        └─ volumen (opcional)
 ```
 
@@ -148,6 +148,24 @@ Solicitudes de `cajero@`, ambas `PENDING`:
 |---|---|---|---|
 | Anulación | V3 | 1 Gaseosa, con reposición | 1500 |
 | Reintegro | V2 | 1 Flan a 2500, sin reposición | 2500 |
+
+### `reportes`
+
+Sobre `reversas`. Un administrador confirma la anulación y el reintegro (en efectivo), y `cajero@` agrega ventas y cierra la caja.
+
+| Venta | Líneas | Total | Cobros | Estado | Debe |
+|---|---|---|---|---|---|
+| V3 | 1 Gaseosa, 1 Flan (tras la anulación) | 4000 | `DEBIT_CARD` 4000 | `COMPLETED` | 0 |
+| V4 | Mesa 3, 2 Hamburguesa | 10000 | `CASH` 4000 al completar y `DEBIT_CARD` 2000 después | `COMPLETED` | 4000 |
+| V5 | Directa, 1 Gaseosa | 1500 | — | `COMPLETED` | 1500 |
+
+| Resultado | Valor |
+|---|---|
+| Ventas del día | 5 (V1 a V5) |
+| Deuda abierta | 5500, en 2 ventas, ambas en el tramo de 0 a 7 días |
+| Caja | Cerrada: esperado 25500, contado 25000, diferencia −500 |
+
+La API no permite retrasar fechas, así que no hay deuda de más de 7 días; ese tramo se prueba con datos reales o con pruebas del backend.
 
 ## Reglas para mantenerlos
 

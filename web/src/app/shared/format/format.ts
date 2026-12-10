@@ -13,16 +13,16 @@ export function formatQuantity(value: Optional<number>, maxDecimals = 3): string
     return value === null || value === undefined ? '' : new Intl.NumberFormat(LOCALE, { maximumFractionDigits: maxDecimals }).format(value);
 }
 
-/** Instante ISO 8601 como `dd/MM/yyyy HH:mm` en la zona indicada. */
+/** Instante ISO 8601 como `dd/MM/yyyy HH:mm:ss` en la zona indicada. */
 export function formatDateTime(value: Optional<string>, timeZone: string): string {
     if (!value) {
         return '';
     }
 
-    const format = new Intl.DateTimeFormat(LOCALE, { timeZone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const format = new Intl.DateTimeFormat(LOCALE, { timeZone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     const parts = Object.fromEntries(format.formatToParts(new Date(value)).map((part) => [part.type, part.value]));
 
-    return `${parts['day']}/${parts['month']}/${parts['year']} ${parts['hour']}:${parts['minute']}`;
+    return `${parts['day']}/${parts['month']}/${parts['year']} ${parts['hour']}:${parts['minute']}:${parts['second']}`;
 }
 
 /** Fecha sin hora `yyyy-MM-dd` de ese instante en la zona indicada. Se compara como texto. */

@@ -17,6 +17,7 @@
                 "build": {
                     "builder": "@angular/build:application",
                     "options": {
+                        "allowedCommonJsDependencies": ["qrcode"],
                         "outputPath": "dist/buena-onda-web",
                         "index": "src/index.html",
                         "browser": "src/main.ts",

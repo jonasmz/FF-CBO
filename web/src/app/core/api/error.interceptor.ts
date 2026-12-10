@@ -1,6 +1,6 @@
-import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, mergeMap, throwError } from 'rxjs';
 import { Notifier } from '@/app/core/notifications/notifier';
 import { ApiError, toApiError } from './api-error';
 
@@ -20,16 +20,35 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
                 return throwError(() => failure);
             }
 
-            const error = toApiError(failure);
-
-            if (!request.context.get(SILENT_ERRORS)) {
-                notify(notifier, error, request.method);
-            }
-
-            return throwError(() => error);
+            // En las descargas el cuerpo del error llega como Blob: se lee para conservar el código.
+            return from(readBlobError(failure)).pipe(mergeMap((response) => fail(response, request, notifier)));
         })
     );
 };
+
+function fail(failure: HttpErrorResponse, request: HttpRequest<unknown>, notifier: Notifier) {
+    const error = toApiError(failure);
+
+    if (!request.context.get(SILENT_ERRORS)) {
+        notify(notifier, error, request.method);
+    }
+
+    return throwError(() => error);
+}
+
+async function readBlobError(failure: HttpErrorResponse): Promise<HttpErrorResponse> {
+    if (!(failure.error instanceof Blob)) {
+        return failure;
+    }
+
+    try {
+        const body: unknown = JSON.parse(await failure.error.text());
+
+        return new HttpErrorResponse({ error: body, headers: failure.headers, status: failure.status, statusText: failure.statusText, url: failure.url ?? undefined });
+    } catch {
+        return new HttpErrorResponse({ headers: failure.headers, status: failure.status, statusText: failure.statusText, url: failure.url ?? undefined });
+    }
+}
 
 function notify(notifier: Notifier, error: ApiError, method: string): void {
     if (error.status === 403) {
