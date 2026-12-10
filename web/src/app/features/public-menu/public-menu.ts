@@ -75,7 +75,7 @@ import { PublicMenuApi } from './public-menu-api';
                             <div class="p-5 flex flex-col gap-1 grow">
                                 <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">{{ categoryName(item.categoryId) }}</span>
                                 <h2 class="display text-lg! font-bold! m-0! text-[#1a1a1a]! dark:text-white!">{{ item.name }}</h2>
-                                <p class="m-0 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400 line-clamp-2">{{ item.description || 'Consultá con el mozo.' }}</p>
+                                <p class="m-0 text-[13px] leading-relaxed text-stone-500 dark:text-stone-400">{{ item.description || 'Consultá con el mozo.' }}</p>
                                 <div class="mt-auto pt-4 flex items-center justify-between">
                                     <span class="display text-xl font-bold text-[var(--brand)]">{{ item.price | money }}</span>
                                     @if (cart.quantityOf(item.id) === 0) {
