@@ -9,6 +9,31 @@ Internet ──▶ Caddy (80, 443) ──┬─ /api, /health ──▶ API (808
 
 Los archivos están en `deploy/`. Todos los comandos se ejecutan en esa carpeta, con `bash` o `sh`.
 
+## Entornos
+
+| | Testing | Producción |
+|---|---|---|
+| Máquina | VM de LXD local `testing-services` (proyecto `default`) | VM en DonWeb |
+| Dominio | `complejobuenaonda.com` | Gestionado en [Cloudflare](#cloudflare) |
+| Carpeta | `/opt/buena-onda-app` | `/opt/cbo-app` |
+| Rama | `staging` | `main` |
+| Origen del código | Bundle de git (`/root/bo.bundle`) | `git pull` desde GitHub |
+
+La VM de testing no se actualiza con `git pull` desde GitHub: se le envía un bundle desde el equipo de desarrollo y se entra con `lxc exec`.
+
+```sh
+# En el equipo de desarrollo, desde la raíz del repositorio
+git bundle create /tmp/bo.bundle staging
+lxc file push /tmp/bo.bundle testing-services/root/bo.bundle --project default
+lxc exec testing-services --project default -- bash
+
+# Dentro de la VM
+cd /opt/buena-onda-app && git pull --ff-only /root/bo.bundle staging
+cd deploy
+```
+
+Después, seguir [Actualizar](#actualizar) a partir de `.env`, sin el `git pull`.
+
 ## Requisitos
 
 - Linux con Docker Engine y el complemento Compose, ejecutado como servicio del sistema. En modo sin privilegios (rootless) o con Podman, la API puede no recibir la IP real de los clientes.
