@@ -117,8 +117,9 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☐ | F13 7: rango con fecha y hora | FX-13-07 | `reportes` | Manual |
 | ☐ | **F13 integrada en `main`** (`spec/f13-reportes-web`) | | | |
 | ☐ | [F12](specs/F12-combos.md) 1: gestión de combos (implementada, falta FX-12-01) | FX-12-01 | `maestros` | Manual |
-| ☐ | F12 2: combos en la venta | FX-12-02 | `ventas` | Manual |
+| ☐ | F12 2: combos en la venta (implementada, falta FX-12-02) | FX-12-02 | `ventas` | Manual |
 | ☐ | F12 3: ticket | FX-12-03 | `ventas` | Manual |
+| ☐ | F12 4: combos en la carta pública | FX-12-04 | `maestros` | Manual |
 | ☐ | **F12 integrada en `main`** (`spec/f12-combos-web`) | | | |
 
 ## Decisiones

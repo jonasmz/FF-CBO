@@ -10,6 +10,7 @@ import { Notifier } from '@/app/core/notifications/notifier';
 import { AppSettings } from '@/app/core/settings/app-settings';
 import { EmployeesApi } from '@/app/features/administration/employees/employees-api';
 import { CategoriesApi } from '@/app/features/catalog/categories/categories-api';
+import { Combo, CombosApi } from '@/app/features/catalog/combos/combos-api';
 import { MenuItem, MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
 import { PaymentMethodsApi } from '@/app/features/catalog/payment-methods/payment-methods-api';
 import { TicketDialog, TicketSource } from '@/app/features/printing/ticket-dialog';
@@ -20,7 +21,7 @@ import { DateTimePipe, MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { employeeName } from '../employee-name';
 import { SALE_STATUSES } from '../sale-status';
-import { Sale, SaleDiscount, SaleItem } from '../sales-api';
+import { Sale, SaleCombo, SaleDiscount, SaleItem } from '../sales-api';
 import { AdjustmentDialog } from './adjustment-dialog';
 import { CancelDialog } from './cancel-dialog';
 import { DiscountDialog } from './discount-dialog';
@@ -90,7 +91,14 @@ type Tab = 'products' | 'account';
                             <section class="card mb-0! lg:block" [class.hidden]="tab() !== 'products'" aria-label="Productos">
                                 <app-state-view [loading]="!catalog.hasValue() && catalog.isLoading()" [error]="catalog.error()" (retry)="catalog.reload()">
                                     @if (catalog.hasValue()) {
-                                        <app-product-selector [products]="catalog.value().products" [categories]="catalog.value().categories" (picked)="add($event)" />
+                                        <app-product-selector
+                                            [products]="catalog.value().products"
+                                            [categories]="catalog.value().categories"
+                                            [combos]="catalog.value().combos"
+                                            [combosBlocked]="sale.discounts.length > 0"
+                                            (picked)="add($event)"
+                                            (comboPicked)="addCombo($event)"
+                                        />
                                     }
                                 </app-state-view>
                             </section>
@@ -102,6 +110,8 @@ type Tab = 'products' | 'account';
                                 [paymentMethods]="lookups.value().paymentMethods"
                                 (edit)="editingLine.set({ item: $event, version: sale.version })"
                                 (remove)="remove($event)"
+                                (changeCombo)="changeCombo($event.combo, $event.quantity)"
+                                (removeCombo)="removeCombo($event)"
                                 (addDiscount)="discounting.set(true)"
                                 (removeDiscount)="removeDiscount($event)"
                             />
@@ -177,6 +187,7 @@ export class SaleScreen {
     private readonly tablesApi = inject(TablesApi);
     private readonly menuItemsApi = inject(MenuItemsApi);
     private readonly categoriesApi = inject(CategoriesApi);
+    private readonly combosApi = inject(CombosApi);
     private readonly paymentMethodsApi = inject(PaymentMethodsApi);
     private readonly notifier = inject(Notifier);
     private readonly cash = inject(CashState);
@@ -215,7 +226,7 @@ export class SaleScreen {
     protected readonly lookups = rxResource({ stream: () => forkJoin({ tables: this.tablesApi.all(), employees: this.employeesApi.all(), paymentMethods: this.paymentMethodsApi.all() }) });
 
     /** El catálogo completo, leído al entrar. */
-    protected readonly catalog = rxResource({ stream: () => forkJoin({ products: this.menuItemsApi.offered(), categories: this.categoriesApi.all() }) });
+    protected readonly catalog = rxResource({ stream: () => forkJoin({ products: this.menuItemsApi.offered(), categories: this.categoriesApi.all(), combos: this.combosApi.offered() }) });
 
     protected readonly title = computed(() => {
         const sale = this.store.sale();
@@ -298,6 +309,26 @@ export class SaleScreen {
                 }
             }
         });
+    }
+
+    protected addCombo(combo: Combo): void {
+        this.store.addCombo(combo.id).subscribe({
+            error: (error: ApiError) => {
+                this.report(`No se agregó ${combo.name}`, error);
+
+                if (error.code === 'sales.combo_not_offered' || error.code === 'sales.combo_discount_exceeds') {
+                    this.catalog.reload();
+                }
+            }
+        });
+    }
+
+    protected changeCombo(combo: SaleCombo, quantity: number): void {
+        this.store.updateCombo(combo.saleComboId, quantity).subscribe({ error: (error: ApiError) => this.report(`No se cambió ${combo.name}`, error) });
+    }
+
+    protected removeCombo(combo: SaleCombo): void {
+        this.store.removeCombo(combo.saleComboId).subscribe({ error: (error: ApiError) => this.report(`No se quitó ${combo.name}`, error) });
     }
 
     protected remove(item: SaleItem): void {

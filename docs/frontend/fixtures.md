@@ -181,3 +181,12 @@ Dataset `maestros`, con dos productos cargados.
 2. Editarlo a importe fijo igual al precio de lista: se rechaza junto al campo **Importe**.
 3. Desactivarlo y volver a activarlo.
 4. Como CASHIER, el menú no muestra **Combos** y `/catalog/combos` no se abre.
+
+## FX-12-02: combos en la venta
+
+Dataset `ventas`, con un combo creado.
+
+1. Abrir una mesa y tocar dos veces el combo: queda un bloque de cantidad 2 con el total esperado, y **Agregar descuento** está deshabilitado.
+2. Tocar un producto del combo: aparece como línea suelta a precio de lista.
+3. Restar y sumar uno desde el bloque, y quitar el combo entero.
+4. En otra venta con un descuento aplicado, los combos están deshabilitados con su motivo.
