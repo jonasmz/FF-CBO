@@ -17,9 +17,10 @@ const sale = {
     balanceAmount: 0,
     openedAt: '2026-12-04T00:10:00Z',
     completedAt: '2026-12-04T00:40:00Z',
+    combos: [] as Sale['combos'],
     items: [
-        { id: 1, menuItemId: 10, itemName: 'Hamburguesa completa con doble cheddar y panceta ahumada', quantity: 2, unitPrice: 6000, lineTotalAmount: 12000, notes: 'sin cebolla' },
-        { id: 2, menuItemId: 11, itemName: 'Gaseosa lata', quantity: 1, unitPrice: 1500, lineTotalAmount: 1500, notes: null }
+        { id: 1, menuItemId: 10, itemName: 'Hamburguesa completa con doble cheddar y panceta ahumada', quantity: 2, unitPrice: 6000, lineTotalAmount: 12000, notes: 'sin cebolla', saleComboId: null },
+        { id: 2, menuItemId: 11, itemName: 'Gaseosa lata', quantity: 1, unitPrice: 1500, lineTotalAmount: 1500, notes: null, saleComboId: null }
     ],
     discounts: [{ discountId: 1, name: 'Happy hour', appliedAmount: 1350 }],
     payments: [

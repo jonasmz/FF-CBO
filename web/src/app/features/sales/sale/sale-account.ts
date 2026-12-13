@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-methods-api';
@@ -5,14 +6,14 @@ import { correctedQuantities } from '@/app/features/reversals/corrected-quantiti
 import { formatQuantity } from '@/app/shared/format/format';
 import { DateTimePipe, MoneyPipe, QuantityPipe } from '@/app/shared/format/format.pipes';
 import { sumAmounts } from '@/app/shared/money/money';
-import { Sale, SaleDiscount, SaleItem } from '../sales-api';
+import { Sale, SaleCombo, SaleDiscount, SaleItem } from '../sales-api';
 import { netTotal } from './net-total';
 import { SaleStore } from './sale-store';
 
 /** Líneas, descuentos y cobros de la venta, con los importes de la API (RU-G-02). */
 @Component({
     selector: 'app-sale-account',
-    imports: [ButtonModule, DateTimePipe, MoneyPipe, QuantityPipe],
+    imports: [NgTemplateOutlet, ButtonModule, DateTimePipe, MoneyPipe, QuantityPipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `<h2 class="text-xl! mt-0!">Cuenta</h2>
 
@@ -20,7 +21,67 @@ import { SaleStore } from './sale-store';
             <p class="text-center text-muted-color py-4">Todavía no hay productos.</p>
         } @else {
             <ul class="list-none p-0 m-0">
-                @for (item of sale().items; track item.id) {
+                @for (combo of sale().combos; track combo.saleComboId) {
+                    @let locked = hasAdjustments(combo.saleComboId);
+                    <li class="my-3 p-3 rounded-xl border-2 border-primary">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-semibold break-words min-w-0">{{ combo.quantity | quantity }} × {{ combo.name }}</div>
+                            <span class="font-semibold whitespace-nowrap ml-auto">{{ combo.totalAmount | money }}</span>
+                        </div>
+                        <ul class="list-none p-0 m-0 pl-3">
+                            @for (item of linesOf(combo.saleComboId); track item.id) {
+                                <ng-container [ngTemplateOutlet]="lineRow" [ngTemplateOutletContext]="{ $implicit: item }" />
+                            }
+                        </ul>
+                        <div class="flex justify-between gap-4 mt-2">
+                            <span>Descuento del combo</span>
+                            <span class="whitespace-nowrap">−{{ combo.discountAmount | money }}</span>
+                        </div>
+                        @if (editable()) {
+                            @if (locked) {
+                                <p class="text-muted-color mt-2 mb-0">Tiene anulaciones o cortesías: no se puede cambiar ni quitar.</p>
+                            } @else {
+                                @let pending = store.isPending('saleCombo:' + combo.saleComboId);
+                                <div class="flex items-center justify-end gap-2 mt-2">
+                                    <p-button
+                                        icon="pi pi-minus"
+                                        [outlined]="true"
+                                        styleClass="min-h-[44px] min-w-[44px]"
+                                        [ariaLabel]="'Quitar uno de ' + combo.name"
+                                        [disabled]="store.busy() || combo.quantity <= 1"
+                                        (onClick)="changeCombo.emit({ combo, quantity: combo.quantity - 1 })"
+                                    />
+                                    <p-button
+                                        icon="pi pi-plus"
+                                        [outlined]="true"
+                                        styleClass="min-h-[44px] min-w-[44px]"
+                                        [ariaLabel]="'Sumar uno de ' + combo.name"
+                                        [disabled]="store.busy()"
+                                        (onClick)="changeCombo.emit({ combo, quantity: combo.quantity + 1 })"
+                                    />
+                                    <p-button
+                                        icon="pi pi-trash"
+                                        severity="danger"
+                                        [text]="true"
+                                        [rounded]="true"
+                                        styleClass="min-h-[44px] min-w-[44px]"
+                                        [ariaLabel]="'Quitar combo ' + combo.name"
+                                        [loading]="pending"
+                                        [disabled]="store.busy()"
+                                        (onClick)="removeCombo.emit(combo)"
+                                    />
+                                </div>
+                            }
+                        }
+                    </li>
+                }
+                @for (item of linesOf(null); track item.id) {
+                    <ng-container [ngTemplateOutlet]="lineRow" [ngTemplateOutletContext]="{ $implicit: item }" />
+                }
+            </ul>
+        }
+
+        <ng-template #lineRow let-item>
                     <li class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 py-3 border-b border-surface">
                         <div class="min-w-0 flex-1 basis-20">
                             <div class="font-medium break-words">{{ item.itemName }}</div>
@@ -34,7 +95,7 @@ import { SaleStore } from './sale-store';
                         </div>
                         <div class="flex items-center gap-1 ml-auto">
                             <span class="font-medium whitespace-nowrap mr-2">{{ item.lineTotalAmount | money }}</span>
-                            @if (editable()) {
+                            @if (editable() && item.saleComboId === null) {
                                 <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" styleClass="min-h-[44px] min-w-[44px]" [ariaLabel]="'Editar ' + item.itemName" [disabled]="store.busy()" (onClick)="edit.emit(item)" />
                                 @if (!adjusted().lines.has(item.id)) {
                                     <p-button
@@ -55,15 +116,19 @@ import { SaleStore } from './sale-store';
                             }
                         </div>
                     </li>
-                }
-            </ul>
-        }
+        </ng-template>
 
         <dl class="m-0 mt-4 flex flex-col gap-2">
             <div class="flex justify-between gap-4">
                 <dt>Subtotal</dt>
                 <dd class="m-0 whitespace-nowrap">{{ sale().subtotalAmount | money }}</dd>
             </div>
+            @if (sale().combos.length > 0) {
+                <div class="flex justify-between gap-4">
+                    <dt>Descuentos de combos</dt>
+                    <dd class="m-0 whitespace-nowrap">−{{ sale().discountAmount | money }}</dd>
+                </div>
+            }
             @for (discount of sale().discounts; track discount.discountId) {
                 <div class="flex items-center justify-between gap-4">
                     <dt class="break-words">{{ discount.name }}</dt>
@@ -104,7 +169,10 @@ import { SaleStore } from './sale-store';
         </dl>
 
         @if (editable()) {
-            <p-button label="Agregar descuento" icon="pi pi-percentage" [outlined]="true" styleClass="w-full min-h-[44px]" class="block mt-4" [disabled]="store.busy()" (onClick)="addDiscount.emit()" />
+            <p-button label="Agregar descuento" icon="pi pi-percentage" [outlined]="true" styleClass="w-full min-h-[44px]" class="block mt-4" [disabled]="store.busy() || sale().combos.length > 0" (onClick)="addDiscount.emit()" />
+            @if (sale().combos.length > 0) {
+                <small class="block mt-2 text-muted-color">Los descuentos no se combinan con combos.</small>
+            }
         }
 
         @if (sale().payments.length > 0) {
@@ -140,6 +208,10 @@ export class SaleAccount {
     readonly edit = output<SaleItem>();
 
     readonly remove = output<SaleItem>();
+
+    readonly changeCombo = output<{ combo: SaleCombo; quantity: number }>();
+
+    readonly removeCombo = output<SaleCombo>();
 
     readonly addDiscount = output<void>();
 
@@ -192,6 +264,14 @@ export class SaleAccount {
 
         return { net: totals.net, corrections };
     });
+
+    protected linesOf(saleComboId: number | null): SaleItem[] {
+        return this.sale().items.filter((item) => item.saleComboId === saleComboId);
+    }
+
+    protected hasAdjustments(saleComboId: number): boolean {
+        return this.linesOf(saleComboId).some((item) => this.adjusted().lines.has(item.id));
+    }
 
     protected methodName(id: number): string {
         return this.paymentMethods().find((method) => method.id === id)?.name ?? `Medio #${id}`;

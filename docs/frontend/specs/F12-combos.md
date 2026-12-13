@@ -1,7 +1,7 @@
 # SPEC-F12: Combos
 
 **Depende de:** F03, F05, F06, F10 · **Backend:** [spec 10](../../specs/10-combos.md)
-**Endpoints:** `/combos*`, `/sales/{id}/combos*`
+**Endpoints:** `/combos*`, `/sales/{id}/combos*`, `/public/*`
 
 ## Objetivo
 
@@ -10,7 +10,7 @@ Administrar combos y venderlos desde la sección de productos de la venta, con s
 ## Alcance
 
 Incluye la gestión de combos, su venta y su impresión en el ticket.
-No incluye combos en la carta pública.
+La carta pública muestra los combos que se ofrecen (etapa 4).
 
 ## Pantallas
 
@@ -31,6 +31,7 @@ No incluye combos en la carta pública.
 | RU-12-06 | Con un combo en la cuenta, **Aplicar descuento** se deshabilita con su motivo; con un descuento aplicado, los combos se deshabilitan con su motivo |
 | RU-12-07 | Anular, dar en cortesía o reintegrar sigue siendo por producto, también dentro del bloque (F06) |
 | RU-12-08 | El ticket agrupa los productos bajo el nombre del combo y muestra su descuento (F10) |
+| RU-12-09 | La carta pública muestra cada combo ofrecido con sus productos, el precio final y, tachado, el de lista |
 
 ## Etapas
 
@@ -51,6 +52,12 @@ No incluye combos en la carta pública.
 - [ ] Agrupación por combo en la vista previa y en la impresión.
 
 **Hecho cuando:** el ticket de una venta con combo muestra el bloque y su descuento.
+
+### Etapa 4: carta pública
+
+- [ ] API pública con los combos ofrecidos y su sección en la carta. Actualiza la spec 10, que hoy los excluye.
+
+**Hecho cuando:** un combo ofrecido se ve en la carta sin iniciar sesión, y uno inactivo o con un producto sin ofrecer, no.
 
 ## Criterios de aceptación
 

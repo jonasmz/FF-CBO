@@ -45,6 +45,19 @@ export interface SaleItem {
     unitPrice: number;
     lineTotalAmount: number;
     notes: string | null;
+    /** El combo de la venta al que pertenece; `null` si es una línea suelta. */
+    saleComboId: number | null;
+}
+
+/** Combo cargado en la venta: `listAmount` suma sus líneas y `totalAmount` le resta el descuento. */
+export interface SaleCombo {
+    saleComboId: number;
+    comboId: number;
+    name: string;
+    quantity: number;
+    listAmount: number;
+    discountAmount: number;
+    totalAmount: number;
 }
 
 export interface SaleDiscount {
@@ -65,6 +78,7 @@ export interface Payment {
 /** Venta completa. */
 export interface Sale extends SaleSummary {
     items: SaleItem[];
+    combos: SaleCombo[];
     discounts: SaleDiscount[];
     payments: Payment[];
     notes: string | null;
@@ -139,6 +153,18 @@ export class SalesApi {
     /** Reemplaza el empleado y las observaciones. */
     update(id: number, data: SaleDetailsData): Observable<Sale> {
         return this.api.put<Sale>(`/sales/${id}`, data);
+    }
+
+    addCombo(saleId: number, comboId: number, quantity: number): Observable<Sale> {
+        return this.api.post<Sale>(`/sales/${saleId}/combos`, { comboId, quantity });
+    }
+
+    updateCombo(saleId: number, saleComboId: number, quantity: number): Observable<Sale> {
+        return this.api.put<Sale>(`/sales/${saleId}/combos/${saleComboId}`, { quantity });
+    }
+
+    removeCombo(saleId: number, saleComboId: number): Observable<Sale> {
+        return this.api.delete<Sale>(`/sales/${saleId}/combos/${saleComboId}`);
     }
 
     addItem(saleId: number, item: SaleItemData & Pick<SaleItem, 'menuItemId'>): Observable<Sale> {

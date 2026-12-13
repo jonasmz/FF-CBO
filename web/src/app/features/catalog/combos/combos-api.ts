@@ -44,6 +44,15 @@ export class CombosApi {
         return this.api.getPage<Combo>('/combos', request);
     }
 
+    get(id: number): Observable<Combo> {
+        return this.api.get<Combo>(`/combos/${id}`);
+    }
+
+    /** Todos los que se ofrecen, para venderlos. */
+    offered(): Observable<Combo[]> {
+        return this.api.getAll<Combo>('/combos', { offeredOnly: true });
+    }
+
     create(data: ComboData): Observable<Combo> {
         return this.api.post<Combo>('/combos', data);
     }

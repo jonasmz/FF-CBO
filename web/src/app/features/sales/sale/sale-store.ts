@@ -3,10 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncSubject, EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '@/app/core/api/api-error';
 import { Notifier } from '@/app/core/notifications/notifier';
+import { CombosApi } from '@/app/features/catalog/combos/combos-api';
 import { MenuItemsApi } from '@/app/features/catalog/menu-items/menu-items-api';
 import { Adjustment, AdjustmentData, AdjustmentsApi } from '@/app/features/reversals/adjustments-api';
 import { Refund, RefundData, RefundsApi } from '@/app/features/reversals/refunds-api';
 import { PaymentData, Sale, SaleDetailsData, SaleItemData, SalesApi } from '../sales-api';
+import { comboToIncrease } from './combo-to-increase';
 import { lineToIncrease } from './line-to-increase';
 
 /** Rechazos que indican que la venta en pantalla ya no es la vigente. */
@@ -21,6 +23,9 @@ export const OUTDATED_CODES = [
     'sales.discount_already_applied',
     'sales.discount_not_applied',
     'sales.item_has_adjustments',
+    'sales.combo_not_found',
+    'sales.item_in_combo',
+    'sales.combo_with_discounts',
     'adjustments.not_found',
     'adjustments.not_pending',
     'adjustments.sale_cancelled',
@@ -53,6 +58,7 @@ export class SaleStore implements OnDestroy {
     private readonly adjustmentsApi = inject(AdjustmentsApi);
     private readonly refundsApi = inject(RefundsApi);
     private readonly menuItemsApi = inject(MenuItemsApi);
+    private readonly combosApi = inject(CombosApi);
     private readonly notifier = inject(Notifier);
     private readonly queue = new Subject<Operation>();
     private readonly loads = new Subject<void>();
@@ -127,6 +133,19 @@ export class SaleStore implements OnDestroy {
         return this.run(`item:${itemId}`, (sale) => this.api.removeItem(sale.id, itemId));
     }
 
+    /** Suma uno al combo igual que ya esté en la venta o, si no lo hay, lo agrega (RU-12-03). */
+    addCombo(comboId: number): Observable<Sale> {
+        return this.run(`combo:${comboId}`, (sale) => this.addOneCombo(sale, comboId));
+    }
+
+    updateCombo(saleComboId: number, quantity: number): Observable<Sale> {
+        return this.run(`saleCombo:${saleComboId}`, (sale) => this.api.updateCombo(sale.id, saleComboId, quantity));
+    }
+
+    removeCombo(saleComboId: number): Observable<Sale> {
+        return this.run(`saleCombo:${saleComboId}`, (sale) => this.api.removeCombo(sale.id, saleComboId));
+    }
+
     updateDetails(data: SaleDetailsData): Observable<Sale> {
         return this.run('details', (sale) => this.api.update(sale.id, data));
     }
@@ -187,6 +206,23 @@ export class SaleStore implements OnDestroy {
 
                 // El alta de un producto que dejó de ofrecerse la rechaza la API.
                 return line ? this.api.updateItem(sale.id, line.id, { quantity: Math.round(line.quantity * 1000 + 1000) / 1000, notes: null, version: sale.version }) : addLine();
+            })
+        );
+    }
+
+    private addOneCombo(sale: Sale, comboId: number): Observable<Sale> {
+        const add = () => this.api.addCombo(sale.id, comboId, 1);
+
+        if (!sale.combos.some((added) => added.comboId === comboId)) {
+            return add();
+        }
+
+        // El combo se lee ahora: la API no comprueba la oferta ni los precios al cambiar la cantidad.
+        return this.combosApi.get(comboId).pipe(
+            switchMap((combo) => {
+                const added = combo.isOffered ? comboToIncrease(sale, this.adjustments(), combo) : undefined;
+
+                return added ? this.api.updateCombo(sale.id, added.saleComboId, added.quantity + 1) : add();
             })
         );
     }
