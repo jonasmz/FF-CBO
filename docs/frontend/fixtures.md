@@ -172,3 +172,12 @@ La API no permite retrasar fechas, así que no hay deuda de más de 7 días; ese
 - Cada etapa agrega su verificación en `checks/`, si la tiene.
 - Cambiar un dato de un dataset obliga a revisar los valores esperados de todos los fixtures que lo usan.
 - Las fechas son relativas al día de la carga.
+
+## FX-12-01: gestión de combos
+
+Dataset `maestros`, con dos productos cargados.
+
+1. Como ADMIN, en **Catálogo → Combos**, crear un combo con 1 unidad de cada producto y 10 % de descuento. Antes de guardar, el formulario muestra precio de lista, descuento y precio final; el listado muestra los mismos importes.
+2. Editarlo a importe fijo igual al precio de lista: se rechaza junto al campo **Importe**.
+3. Desactivarlo y volver a activarlo.
+4. Como CASHIER, el menú no muestra **Combos** y `/catalog/combos` no se abre.

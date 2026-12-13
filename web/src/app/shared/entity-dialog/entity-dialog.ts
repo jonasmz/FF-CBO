@@ -16,7 +16,7 @@ import { APP_DIALOG } from '@/app/shared/return-focus/return-focus';
     selector: 'app-entity-dialog',
     imports: [ReactiveFormsModule, ButtonModule, ...APP_DIALOG, MessageModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `<p-dialog [header]="header()" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(28rem, 95vw)' }">
+    template: `<p-dialog [header]="header()" [visible]="true" (visibleChange)="closed.emit()" [modal]="true" [draggable]="false" [closable]="!submitting()" [closeOnEscape]="!submitting()" [style]="{ width: 'min(' + width() + ', 95vw)' }">
         <form [formGroup]="form()" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
             @if (failure(); as message) {
                 <p-message severity="error" role="alert">{{ message }}</p-message>
@@ -39,6 +39,9 @@ export class EntityDialog<T> {
     readonly submitLabel = input.required<string>();
 
     readonly form = input.required<FormGroup>();
+
+    /** Ancho máximo, para los formularios con varias columnas. */
+    readonly width = input('28rem');
 
     /** Se llama solo con el formulario válido. */
     readonly save = input.required<() => Observable<T>>();
