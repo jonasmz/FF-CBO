@@ -88,6 +88,11 @@ internal sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
             .HasForeignKey(item => item.SaleId)
             .OnDelete(DeleteBehavior.ClientCascade)
             .HasConstraintName("fk_sale_items_sale");
+        builder.HasMany(sale => sale.Combos)
+            .WithOne()
+            .HasForeignKey(saleCombo => saleCombo.SaleId)
+            .OnDelete(DeleteBehavior.ClientCascade)
+            .HasConstraintName("fk_sale_combos_sale");
         builder.HasMany(sale => sale.Discounts)
             .WithOne()
             .HasForeignKey(applied => applied.SaleId)

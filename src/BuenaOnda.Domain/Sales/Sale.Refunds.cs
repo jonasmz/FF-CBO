@@ -217,9 +217,8 @@ public sealed partial class Sale
                 return RefundErrors.ExceedsLineQuantity;
             }
 
-            // Una venta completada tiene total mayor que 0, y su subtotal también (RN-09-18).
-            var netUnitPrice = Money.From(
-                sold.UnitPrice.Amount * TotalAmount.Amount / SubtotalAmount.Amount);
+            // Neto de los descuentos de la venta o de su combo (RN-09-18 y RN-10-15).
+            var netUnitPrice = tally.NetUnitPrice(line.Key, sold.UnitPrice);
 
             if (line.Any(item => item.UnitAmount.Amount > netUnitPrice.Amount))
             {

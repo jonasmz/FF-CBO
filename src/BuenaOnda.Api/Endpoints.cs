@@ -34,6 +34,7 @@ internal static class Endpoints
         api.MapEmployeeEndpoints();
         api.MapCategoryEndpoints();
         api.MapMenuItemEndpoints();
+        api.MapComboEndpoints();
         api.MapDiningTableEndpoints();
         api.MapIngredientEndpoints();
         api.MapStockMovementEndpoints();

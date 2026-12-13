@@ -24,8 +24,10 @@ public sealed class SaleItem : Entity<long>
         Money unitPrice,
         Money lineTotalAmount,
         string? notes,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        SaleCombo? saleCombo = null)
     {
+        SaleCombo = saleCombo;
         MenuItemId = menuItemId;
         ItemName = itemName;
         Quantity = quantity;
@@ -37,6 +39,11 @@ public sealed class SaleItem : Entity<long>
     }
 
     public long SaleId { get; private set; }
+
+    /// <summary>Combo de la venta al que pertenece; nulo si la línea es suelta.</summary>
+    public long? SaleComboId { get; private set; }
+
+    public SaleCombo? SaleCombo { get; private set; }
 
     public long MenuItemId { get; private set; }
 
@@ -57,6 +64,9 @@ public sealed class SaleItem : Entity<long>
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
+
+    internal void Change(decimal quantity, Money lineTotalAmount, DateTimeOffset now) =>
+        Change(quantity, lineTotalAmount, Notes, now);
 
     internal void Change(decimal quantity, Money lineTotalAmount, string? notes, DateTimeOffset now)
     {

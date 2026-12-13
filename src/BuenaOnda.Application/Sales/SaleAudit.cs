@@ -19,6 +19,9 @@ public static class SaleAudit
     public const string ItemRemoved = "sales.item_removed";
     public const string DiscountApplied = "sales.discount_applied";
     public const string DiscountRemoved = "sales.discount_removed";
+    public const string ComboAdded = "sales.combo_added";
+    public const string ComboChanged = "sales.combo_changed";
+    public const string ComboRemoved = "sales.combo_removed";
     public const string PaymentRecorded = "sales.payment_recorded";
     public const string Completed = "sales.completed";
     public const string Cancelled = "sales.cancelled";
@@ -46,6 +49,28 @@ public static class SaleAudit
     {
         ["discountId"] = applied.DiscountId,
         ["appliedAmount"] = applied.AppliedAmount.Amount,
+    };
+
+    /// <summary>Datos auditables de un combo de la venta y sus líneas, con los totales de la venta.</summary>
+    internal static Dictionary<string, object?> Values(SaleCombo saleCombo, Sale sale) => new(Totals(sale))
+    {
+        ["saleComboId"] = saleCombo.Id,
+        ["comboId"] = saleCombo.ComboId,
+        ["comboName"] = saleCombo.ComboName,
+        ["quantity"] = saleCombo.Quantity,
+        ["discountType"] = saleCombo.DiscountType,
+        ["discountValue"] = saleCombo.DiscountValue,
+        ["discountAmount"] = saleCombo.DiscountAmount.Amount,
+        ["items"] = sale.ItemsOf(saleCombo)
+            .Select(item => new Dictionary<string, object?>
+            {
+                ["itemId"] = item.Id,
+                ["menuItemId"] = item.MenuItemId,
+                ["quantity"] = item.Quantity,
+                ["unitPrice"] = item.UnitPrice.Amount,
+                ["lineTotalAmount"] = item.LineTotalAmount.Amount,
+            })
+            .ToList(),
     };
 
     /// <summary>Datos auditables de un cobro, con lo cobrado y el saldo de la venta.</summary>
