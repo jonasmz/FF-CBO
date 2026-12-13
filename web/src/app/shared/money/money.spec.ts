@@ -1,4 +1,4 @@
-import { balanceAfter, changeDue, maxRefundUnit, purchaseLineTotal, purchaseOrderTotal, sumAmounts, unassignedAmount } from './money';
+import { balanceAfter, changeDue, maxRefundUnit, purchaseLineTotal, purchaseOrderTotal, sumAmounts, unassignedAmount, comboPrice } from './money';
 
 describe('dinero', () => {
     it('suma importes sin errores de coma flotante', () => {
@@ -53,5 +53,22 @@ describe('dinero', () => {
                 { quantity: 3, unitPrice: null }
             ])
         ).toBe(0.02);
+    });
+});
+
+describe('comboPrice', () => {
+    const lines = [
+        { unitPrice: 33.33, quantity: 1.5 },
+        { unitPrice: 10, quantity: 2 }
+    ];
+
+    it('redondea cada línea y el porcentaje como la API', () => {
+        expect(comboPrice(lines, 'PERCENTAGE', 10)).toEqual({ listPrice: 70, discountAmount: 7, finalPrice: 63 });
+        expect(comboPrice(lines, 'FIXED_AMOUNT', 5.5)).toEqual({ listPrice: 70, discountAmount: 5.5, finalPrice: 64.5 });
+    });
+
+    it('espera todos los datos', () => {
+        expect(comboPrice([{ unitPrice: null, quantity: 1 }], 'PERCENTAGE', 10)).toBeNull();
+        expect(comboPrice(lines, 'PERCENTAGE', null)).toEqual({ listPrice: 70, discountAmount: null, finalPrice: null });
     });
 });

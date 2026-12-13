@@ -23,6 +23,7 @@ Interfaz web del [Buffet MVP](../guia-desarrollo.md): salón y ventas, caja, rev
 | [F07](specs/F07-inventario-compras.md) | Inventario, recetas y compras | F03 |
 | [F08](specs/F08-auditoria-inicio.md) | Auditoría y panel de inicio | F06 |
 | [F09](specs/F09-cierre.md) | Cierre y despliegue | F00 a F08 |
+| [F12](specs/F12-combos.md) | Combos | F03, F05, F06, F10 |
 
 ## 2. Stack
 
