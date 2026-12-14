@@ -492,6 +492,7 @@ $RECYCLE.BIN/
 # Secretos y copias de seguridad de producción
 deploy/secrets/
 deploy/backups/
+deploy/backup.conf
 
 # Configuración local del editor
 .vscode/
