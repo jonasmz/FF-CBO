@@ -53,7 +53,34 @@ public sealed record SaleItemResponse(
     decimal Quantity,
     decimal UnitPrice,
     decimal LineTotalAmount,
-    string? Notes);
+    string? Notes,
+    long? SaleComboId);
+
+/// <summary>Combo que se agrega a una venta.</summary>
+public sealed record AddSaleComboRequest(
+    [Required(ErrorMessage = "El combo es obligatorio.")]
+    long? ComboId,
+    [Required(ErrorMessage = "La cantidad es obligatoria.")]
+    [Range(1, 999_999, ErrorMessage = "La cantidad debe ser un entero entre 1 y 999999.")]
+    int? Quantity);
+
+/// <summary>Nueva cantidad de un combo de la venta.</summary>
+public sealed record UpdateSaleComboRequest(
+    [Required(ErrorMessage = "La cantidad es obligatoria.")]
+    [Range(1, 999_999, ErrorMessage = "La cantidad debe ser un entero entre 1 y 999999.")]
+    int? Quantity);
+
+/// <summary>
+/// Combo de una venta: <c>listAmount</c> suma sus líneas y <c>totalAmount</c> le resta el descuento.
+/// </summary>
+public sealed record SaleComboResponse(
+    long SaleComboId,
+    long ComboId,
+    string Name,
+    int Quantity,
+    decimal ListAmount,
+    decimal DiscountAmount,
+    decimal TotalAmount);
 
 /// <summary>Descuento que se aplica a una venta.</summary>
 public sealed record ApplyDiscountRequest(
@@ -124,7 +151,7 @@ public sealed record SaleSummaryResponse(
         sale.CancelledAt);
 }
 
-/// <summary>Venta con sus líneas, descuentos y cobros; <c>version</c> se envía al editarla.</summary>
+/// <summary>Venta con sus líneas, combos, descuentos y cobros; <c>version</c> se envía al editarla.</summary>
 public sealed record SaleResponse(
     long Id,
     SaleType SaleType,
@@ -145,6 +172,7 @@ public sealed record SaleResponse(
     DateTimeOffset UpdatedAt,
     string Version,
     IReadOnlyList<SaleItemResponse> Items,
+    IReadOnlyList<SaleComboResponse> Combos,
     IReadOnlyList<SaleDiscountResponse> Discounts,
     IReadOnlyList<PaymentResponse> Payments)
 {
@@ -175,7 +203,18 @@ public sealed record SaleResponse(
                 item.Quantity,
                 item.UnitPrice,
                 item.LineTotalAmount,
-                item.Notes)),
+                item.Notes,
+                item.SaleComboId)),
+        ],
+        [
+            .. sale.Combos.Select(saleCombo => new SaleComboResponse(
+                saleCombo.SaleComboId,
+                saleCombo.ComboId,
+                saleCombo.Name,
+                saleCombo.Quantity,
+                saleCombo.ListAmount,
+                saleCombo.DiscountAmount,
+                saleCombo.TotalAmount)),
         ],
         [
             .. sale.Discounts.Select(applied => new SaleDiscountResponse(

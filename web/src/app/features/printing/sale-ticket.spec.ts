@@ -17,9 +17,10 @@ const sale = {
     balanceAmount: 0,
     openedAt: '2026-12-04T00:10:00Z',
     completedAt: '2026-12-04T00:40:00Z',
+    combos: [] as Sale['combos'],
     items: [
-        { id: 1, menuItemId: 10, itemName: 'Hamburguesa completa con doble cheddar y panceta ahumada', quantity: 2, unitPrice: 6000, lineTotalAmount: 12000, notes: 'sin cebolla' },
-        { id: 2, menuItemId: 11, itemName: 'Gaseosa lata', quantity: 1, unitPrice: 1500, lineTotalAmount: 1500, notes: null }
+        { id: 1, menuItemId: 10, itemName: 'Hamburguesa completa con doble cheddar y panceta ahumada', quantity: 2, unitPrice: 6000, lineTotalAmount: 12000, notes: 'sin cebolla', saleComboId: null },
+        { id: 2, menuItemId: 11, itemName: 'Gaseosa lata', quantity: 1, unitPrice: 1500, lineTotalAmount: 1500, notes: null, saleComboId: null }
     ],
     discounts: [{ discountId: 1, name: 'Happy hour', appliedAmount: 1350 }],
     payments: [
@@ -75,6 +76,25 @@ describe('ticket de venta', () => {
         expect(lines).toContain(row('Reintegro (Efectivo)', '-2.000,00'));
         expect(lines.some((line) => line.includes('999'))).toBe(false);
         expect(lines.some((line) => line.startsWith('Saldo pendiente'))).toBe(false);
+    });
+
+    it('agrupa los productos de un combo y muestra su descuento', () => {
+        const withCombo: Sale = {
+            ...sale,
+            discountAmount: 1200,
+            discounts: [],
+            combos: [{ saleComboId: 7, comboId: 1, name: 'Combo simple', quantity: 2, listAmount: 12000, discountAmount: 1200, totalAmount: 10800 }],
+            items: [{ ...sale.items[0], notes: null, saleComboId: 7 }, sale.items[1]]
+        };
+        const lines = saleTicketLines({ ...data, sale: withCombo }).map((line) => line.text);
+        const header = lines.indexOf('2 x Combo simple');
+        const discount = lines.findIndex((line) => /^  Descuento del combo +-1\.200,00$/.test(line));
+
+        expect(lines[header + 1].startsWith('  2 x Hamburguesa')).toBe(true);
+        expect(discount).toBeGreaterThan(header);
+        expect(lines[discount + 1]).toBe(row('1 x Gaseosa lata', '1.500,00'));
+        expect(lines).toContain(row('Descuentos de combos', '-1.200,00'));
+        expect(lines.every((line) => line.length <= TICKET_WIDTH)).toBe(true);
     });
 
     it('lleva la fecha de completada en la zona del restaurante y la leyenda', () => {

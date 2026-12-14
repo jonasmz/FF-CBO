@@ -36,6 +36,7 @@ internal sealed class SaleRepository(BuenaOndaDbContext dbContext) : ISaleReposi
     public Task<Sale?> FindAsync(long id, CancellationToken cancellationToken = default) =>
         dbContext.Set<Sale>()
             .Include(sale => sale.Items)
+            .Include(sale => sale.Combos)
             .Include(sale => sale.Discounts)
             .ThenInclude(applied => applied.Discount)
             .Include(sale => sale.Payments)

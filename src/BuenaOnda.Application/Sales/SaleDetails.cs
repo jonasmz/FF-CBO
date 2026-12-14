@@ -11,7 +11,18 @@ public sealed record SaleItemDetails(
     decimal Quantity,
     decimal UnitPrice,
     decimal LineTotalAmount,
-    string? Notes);
+    string? Notes,
+    long? SaleComboId);
+
+/// <summary>Combo de una venta: el total de sus líneas, su descuento y lo que cobra.</summary>
+public sealed record SaleComboDetails(
+    long SaleComboId,
+    long ComboId,
+    string Name,
+    int Quantity,
+    decimal ListAmount,
+    decimal DiscountAmount,
+    decimal TotalAmount);
 
 /// <summary>Descuento aplicado a una venta.</summary>
 public sealed record SaleDiscountDetails(long DiscountId, string Name, decimal AppliedAmount);
@@ -49,6 +60,7 @@ public sealed record SaleDetails(
     DateTimeOffset UpdatedAt,
     string Version,
     IReadOnlyList<SaleItemDetails> Items,
+    IReadOnlyList<SaleComboDetails> Combos,
     IReadOnlyList<SaleDiscountDetails> Discounts,
     IReadOnlyList<PaymentDetails> Payments)
 {
@@ -80,7 +92,22 @@ public sealed record SaleDetails(
                 item.Quantity,
                 item.UnitPrice.Amount,
                 item.LineTotalAmount.Amount,
-                item.Notes)),
+                item.Notes,
+                item.SaleComboId)),
+        ],
+        [
+            .. sale.Combos.Select(saleCombo =>
+            {
+                var listAmount = sale.ItemsOf(saleCombo).Sum(item => item.LineTotalAmount.Amount);
+                return new SaleComboDetails(
+                    saleCombo.Id,
+                    saleCombo.ComboId,
+                    saleCombo.ComboName,
+                    saleCombo.Quantity,
+                    listAmount,
+                    saleCombo.DiscountAmount.Amount,
+                    listAmount - saleCombo.DiscountAmount.Amount);
+            }),
         ],
         [
             .. sale.Discounts.Select(applied => new SaleDiscountDetails(

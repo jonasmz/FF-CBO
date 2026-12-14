@@ -167,7 +167,7 @@ export class RefundDialog implements OnInit {
     protected readonly failure = signal<string | null>(null);
 
     ngOnInit(): void {
-        const { items, totalAmount, subtotalAmount } = this.sale();
+        const { items, combos, totalAmount, subtotalAmount } = this.sale();
         const corrected = correctedQuantities(this.store.adjustments(), this.store.refunds());
 
         this.lines = items.flatMap((item) => {
@@ -178,7 +178,10 @@ export class RefundDialog implements OnInit {
                 return [];
             }
 
-            const maxUnit = maxRefundUnit(item.unitPrice, totalAmount, subtotalAmount);
+            // Con combos, cada línea prorratea el descuento del suyo y las sueltas no tienen ninguno.
+            const combo = combos.find((added) => added.saleComboId === item.saleComboId);
+            const [net, gross] = combo ? [combo.totalAmount, combo.listAmount] : combos.length > 0 ? [1, 1] : [totalAmount, subtotalAmount];
+            const maxUnit = maxRefundUnit(item.unitPrice, net, gross);
 
             return [
                 {

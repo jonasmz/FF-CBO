@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
@@ -121,10 +121,6 @@ export class MenuItemDialog implements OnInit {
         description: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) })
     });
 
-    constructor() {
-        inject(DestroyRef).onDestroy(() => this.setPending(null));
-    }
-
     ngOnInit(): void {
         const item = this.item();
 
@@ -194,14 +190,16 @@ export class MenuItemDialog implements OnInit {
         }
     }
 
+    /** La vista previa es `data:`: la política de contenido del sitio no admite `blob:`. */
     private setPending(file: File | null): void {
-        const previous = this.pending();
-
-        if (previous) {
-            URL.revokeObjectURL(previous.url);
+        if (!file) {
+            this.pending.set(null);
+            return;
         }
 
-        this.pending.set(file ? { file, url: URL.createObjectURL(file) } : null);
+        const reader = new FileReader();
+        reader.onload = () => this.pending.set({ file, url: reader.result as string });
+        reader.readAsDataURL(file);
     }
 
     private change(request: Observable<MenuItem>): void {

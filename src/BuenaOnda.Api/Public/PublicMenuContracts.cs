@@ -16,6 +16,35 @@ public sealed record PublicMenuItemResponse(
         MenuItemImageUrl.For(item.Id, item.ImageUpdatedAt));
 }
 
+/// <summary>Producto de un combo del catálogo público.</summary>
+public sealed record PublicComboItemResponse(string Name, decimal Quantity, string? ImageUrl);
+
+/// <summary>Combo que se ofrece: <c>finalPrice</c> es <c>listPrice</c> menos su descuento.</summary>
+public sealed record PublicComboResponse(
+    long Id,
+    string Name,
+    string? Description,
+    decimal ListPrice,
+    decimal FinalPrice,
+    IReadOnlyList<PublicComboItemResponse> Items,
+    string? ImageUrl)
+{
+    internal static PublicComboResponse From(PublicCombo combo) => new(
+        combo.Id, combo.Name, combo.Description, combo.ListPrice, combo.FinalPrice,
+        [.. combo.Items.Select(item => new PublicComboItemResponse(
+            item.Name, item.Quantity, MenuItemImageUrl.For(item.MenuItemId, item.ImageUpdatedAt)))],
+        ComboImageUrl.For(combo.Id, combo.ImageUpdatedAt));
+}
+
+internal static class ComboImageUrl
+{
+    /// <summary>URL versionada, como la de los productos.</summary>
+    public static string? For(long comboId, DateTimeOffset? imageUpdatedAt) =>
+        imageUpdatedAt is { } version
+            ? $"/api/v1/public/combos/{comboId}/image?v={version.ToUnixTimeMilliseconds()}"
+            : null;
+}
+
 internal static class MenuItemImageUrl
 {
     /// <summary>URL versionada con la fecha de la imagen: al cambiarla, el navegador la vuelve a pedir.</summary>

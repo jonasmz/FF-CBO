@@ -17,6 +17,7 @@ import { AuthCard } from '../auth-card';
     template: `<app-auth-card subtitle="Recupere su contraseña">
         @if (sent()) {
             <p-message severity="success" role="status">Si el correo corresponde a una cuenta activa, recibirá un enlace para definir una contraseña nueva.</p-message>
+            <p class="text-center text-muted-color mt-4 mb-0">Si tiene problemas para recibir los correos de restablecimiento, contacte con un administrador del sistema.</p>
         } @else {
             <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-6" novalidate>
                 @if (failure(); as message) {

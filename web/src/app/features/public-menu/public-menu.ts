@@ -7,6 +7,7 @@ import { LayoutService } from '@/app/layout/service/layout.service';
 import { MoneyPipe } from '@/app/shared/format/format.pipes';
 import { StateView } from '@/app/shared/state-view/state-view';
 import { CartStore, MAX_QUANTITY } from './cart-store';
+import { ComboCarousel } from './combo-carousel';
 import { PublicMenuApi } from './public-menu-api';
 
 /**
@@ -15,7 +16,7 @@ import { PublicMenuApi } from './public-menu-api';
  */
 @Component({
     selector: 'app-public-menu',
-    imports: [ReactiveFormsModule, MoneyPipe, StateView],
+    imports: [ReactiveFormsModule, MoneyPipe, StateView, ComboCarousel],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { '(document:keydown.escape)': 'open.set(false)' },
     styleUrl: './public-menu.css',
@@ -42,6 +43,11 @@ import { PublicMenuApi } from './public-menu-api';
         </header>
 
         <main class="max-w-6xl mx-auto px-4 py-14">
+            <!-- Si no hay combos o falla su lectura, la carta se muestra igual. -->
+            @if (combos.hasValue() && combos.value().length > 0) {
+                <app-combo-carousel [combos]="combos.value()" class="mb-10 -mt-8" />
+            }
+
             <div class="text-center mb-8">
                 <span class="script text-2xl text-[var(--brand)]">Lo que se está cocinando</span>
                 <h1 class="display text-4xl! md:text-5xl! font-bold! m-0! mt-1! text-[#1a1a1a]! dark:text-white!">Nuestra deliciosa <span class="text-[var(--brand)]">Carta</span></h1>
@@ -152,6 +158,8 @@ export class PublicMenu {
     protected readonly categoryId = signal<number | null>(null);
 
     private readonly text = toSignal(this.search.valueChanges.pipe(debounceTime(250)), { initialValue: '' });
+
+    protected readonly combos = rxResource({ stream: () => this.api.combos() });
 
     protected readonly categories = rxResource({ stream: () => this.api.categories() });
 

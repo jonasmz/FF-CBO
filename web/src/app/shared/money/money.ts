@@ -60,3 +60,39 @@ export function purchaseOrderTotal(lines: readonly { quantity: number | null; un
 
     return Number(cents) / 100;
 }
+
+/**
+ * Vista previa del precio de un combo (RU-12-01), o `null` si falta un producto o una cantidad. Cada producto se
+ * redondea como una línea de venta y el porcentaje, sobre la suma, como hace la API.
+ */
+export function comboPrice(
+    lines: readonly { unitPrice: number | null; quantity: number | null }[],
+    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT',
+    discountValue: number | null
+): { listPrice: number; discountAmount: number | null; finalPrice: number | null } | null {
+    if (lines.length === 0) {
+        return null;
+    }
+
+    let list = 0n;
+
+    for (const { unitPrice, quantity } of lines) {
+        if (unitPrice === null || quantity === null) {
+            return null;
+        }
+
+        // En `BigInt`: centavos por milésimas puede superar los enteros exactos de `number`.
+        list += (BigInt(toCents(unitPrice)) * BigInt(Math.round(quantity * 1000)) + 500n) / 1000n;
+    }
+
+    const listPrice = Number(list) / 100;
+
+    if (discountValue === null) {
+        return { listPrice, discountAmount: null, finalPrice: null };
+    }
+
+    // El porcentaje, con dos decimales, queda en centésimas.
+    const discount = discountType === 'PERCENTAGE' ? (list * BigInt(Math.round(discountValue * 100)) + 5000n) / 10000n : BigInt(toCents(discountValue));
+
+    return { listPrice, discountAmount: Number(discount) / 100, finalPrice: Number(list - discount) / 100 };
+}

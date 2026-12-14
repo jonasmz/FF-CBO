@@ -83,7 +83,7 @@ internal static class SaleEndpoints
                 + "cambia. Requiere la versión leída de la venta: si cambió desde entonces responde 409. Los "
                 + "descuentos y ajustes se recalculan; si los descuentos sumaran el subtotal o más, la cantidad "
                 + "quedara por debajo de la ya ajustada o el total no cubriera los ajustes confirmados y lo "
-                + "cobrado, responde 422. Devuelve la venta.")
+                + "cobrado, responde 422. Una línea de un combo no se cambia sola (409). Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -96,8 +96,46 @@ internal static class SaleEndpoints
                 "ADMIN o CASHIER y solo en OPEN (409). Los descuentos se recalculan; si sumaran el subtotal o "
                 + "más responde 422 y hay que quitar antes el descuento. Tampoco puede quedar el total por "
                 + "debajo de los ajustes confirmados y lo cobrado, ni se puede quitar una línea con ajustes, en "
-                + "cualquier estado (422). Al quitar la última línea se quitan también los descuentos. Devuelve "
-                + "la venta.")
+                + "cualquier estado (422), ni una línea de un combo, que se quita con él (409). Al quitar la "
+                + "última línea se quitan también los descuentos. Devuelve la venta.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        sales.MapPost("/{id:long}/combos", AddComboAsync)
+            .WithName("AddSaleCombo")
+            .WithSummary("Agrega un combo a una venta")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). El combo debe ofrecerse: activo y con todos sus "
+                + "productos disponibles (422). Crea un combo en la venta y una línea por producto, de cantidad "
+                + "= la del producto en el combo × la cantidad de combos, con su nombre y precio actuales. El "
+                + "descuento del combo es un porcentaje del total de sus líneas, redondeado, o el importe fijo "
+                + "por la cantidad, y debe ser menor que ese total (422). No se admite con descuentos de la "
+                + "venta aplicados (422). Devuelve la venta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        sales.MapPut("/{id:long}/combos/{saleComboId:long}", ChangeComboAsync)
+            .WithName("UpdateSaleCombo")
+            .WithSummary("Cambia la cantidad de un combo de una venta")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). Recalcula sus líneas, que conservan su precio, y su "
+                + "descuento. No se admite si alguna de sus líneas tiene ajustes, o si el total no cubriera los "
+                + "ajustes confirmados y lo cobrado (422). Devuelve la venta.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        sales.MapDelete("/{id:long}/combos/{saleComboId:long}", RemoveComboAsync)
+            .WithName("RemoveSaleCombo")
+            .WithSummary("Quita un combo de una venta")
+            .WithDescription(
+                "ADMIN o CASHIER y solo en OPEN (409). Quita el combo con sus líneas. No se admite si alguna "
+                + "de sus líneas tiene ajustes, o si el total no cubriera los ajustes confirmados y lo cobrado "
+                + "(422). Devuelve la venta.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
@@ -109,7 +147,8 @@ internal static class SaleEndpoints
                 "ADMIN o CASHIER y solo en OPEN (409). El descuento debe estar activo y vigente hoy (422) y no "
                 + "estar ya en la venta (409). Cada descuento se calcula sobre el subtotal; la suma debe ser "
                 + "menor que este, ninguno puede quedar en 0 y el total no puede quedar por debajo de los "
-                + "ajustes confirmados y lo cobrado (422). Los ajustes se recalculan. Devuelve la venta.")
+                + "ajustes confirmados y lo cobrado (422). No se admite en una venta con combos (422). Los "
+                + "ajustes se recalculan. Devuelve la venta.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -280,6 +319,29 @@ internal static class SaleEndpoints
         SaleItemOperations operations,
         CancellationToken cancellationToken) =>
         ToResponse(await operations.RemoveAsync(id, itemId, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> AddComboAsync(
+        long id,
+        AddSaleComboRequest request,
+        SaleComboOperations operations,
+        CancellationToken cancellationToken) =>
+        ToResponse(await operations.AddAsync(
+            id, request.ComboId!.Value, request.Quantity!.Value, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> ChangeComboAsync(
+        long id,
+        long saleComboId,
+        UpdateSaleComboRequest request,
+        SaleComboOperations operations,
+        CancellationToken cancellationToken) =>
+        ToResponse(await operations.ChangeAsync(id, saleComboId, request.Quantity!.Value, cancellationToken));
+
+    private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> RemoveComboAsync(
+        long id,
+        long saleComboId,
+        SaleComboOperations operations,
+        CancellationToken cancellationToken) =>
+        ToResponse(await operations.RemoveAsync(id, saleComboId, cancellationToken));
 
     private static async Task<Results<Ok<SaleResponse>, ProblemHttpResult>> ApplyDiscountAsync(
         long id,

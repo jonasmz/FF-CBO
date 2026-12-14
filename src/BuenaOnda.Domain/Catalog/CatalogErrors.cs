@@ -48,6 +48,14 @@ public static class CatalogErrors
         "menu_items.image_not_found",
         "El producto no tiene imagen.");
 
+    public static readonly DomainError InvalidComboImage = DomainError.Validation(
+        "combos.invalid_image",
+        "La imagen debe ser JPEG, PNG o WebP y no superar los 2 MB.");
+
+    public static readonly DomainError ComboImageNotFound = DomainError.NotFound(
+        "combos.image_not_found",
+        "El combo no tiene imagen.");
+
     public static readonly DomainError InvalidMenuItemSku = DomainError.Validation(
         "menu_items.invalid_sku",
         $"El SKU no puede superar los {MenuItem.SkuMaxLength} caracteres.");
@@ -91,4 +99,40 @@ public static class CatalogErrors
     public static readonly DomainError InvalidTableCapacity = DomainError.Validation(
         "tables.invalid_capacity",
         $"La capacidad debe estar entre 1 y {DiningTable.MaxCapacity}.");
+
+    public static readonly DomainError ComboNotFound = DomainError.NotFound(
+        "combos.not_found",
+        "El combo no existe.");
+
+    public static readonly DomainError ComboModified = DomainError.Conflict(
+        "combos.modified",
+        "El combo cambió desde que se leyó. Vuelva a consultarlo e intente de nuevo.");
+
+    public static readonly DomainError InvalidComboName = DomainError.Validation(
+        "combos.invalid_name",
+        $"El nombre es obligatorio y no puede superar los {Combo.NameMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidComboDescription = DomainError.Validation(
+        "combos.invalid_description",
+        $"La descripción no puede superar los {Combo.DescriptionMaxLength} caracteres.");
+
+    public static readonly DomainError InvalidComboDiscountValue = DomainError.Validation(
+        "combos.invalid_discount_value",
+        "El descuento debe ser mayor que 0; si es un porcentaje, menor que 100.");
+
+    public static readonly DomainError InvalidComboQuantity = DomainError.Validation(
+        "combos.invalid_quantity",
+        "Cada cantidad debe ser mayor que 0 y no superar 999999999,999.");
+
+    public static readonly DomainError ComboTooFewItems = DomainError.BusinessRule(
+        "combos.too_few_items",
+        "El combo debe llevar al menos dos unidades en total.");
+
+    public static readonly DomainError ComboDuplicateItem = DomainError.BusinessRule(
+        "combos.duplicate_item",
+        "Un producto no se repite en el combo: indique su cantidad.");
+
+    public static readonly DomainError ComboDiscountExceedsPrice = DomainError.BusinessRule(
+        "combos.discount_exceeds_price",
+        "El importe del descuento debe ser menor que el precio de lista del combo.");
 }

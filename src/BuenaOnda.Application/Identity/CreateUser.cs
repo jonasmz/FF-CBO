@@ -17,6 +17,7 @@ public sealed class CreateUser(
     IIdentityService identity,
     IEmailSender emailSender,
     PasswordResetSettings settings,
+    IRestaurantSettingsRepository restaurant,
     TimeProvider timeProvider,
     IAuditWriter audit,
     IUnitOfWork unitOfWork)
@@ -95,7 +96,8 @@ public sealed class CreateUser(
 
         if (invitation is not null)
         {
-            await emailSender.SendAsync(InvitationEmail.Create(invitation, settings), cancellationToken);
+            var name = (await restaurant.GetAsync(cancellationToken)).Name;
+            await emailSender.SendAsync(InvitationEmail.Create(invitation, settings, name), cancellationToken);
         }
 
         return result;

@@ -125,6 +125,14 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
   - [ ] Etapa 8: rango con fecha y hora (rama `spec/11-rango-con-hora`)
   - [ ] Integrada en `main` (rama `spec/11-reportes`)
 
+## Posteriores al MVP
+
+- **[10 Combos](specs/10-combos.md)**
+  - [x] Etapa 1: combos en el catálogo
+  - [x] Etapa 2: combos en la venta
+  - [x] Etapa 3: reversas y cierre
+  - [ ] Integrada en `main` (rama `spec/10-combos`)
+
 ## Decisiones pendientes antes de cada hito
 
 | Antes de | Validar supuestos |

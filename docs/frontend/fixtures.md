@@ -172,3 +172,39 @@ La API no permite retrasar fechas, así que no hay deuda de más de 7 días; ese
 - Cada etapa agrega su verificación en `checks/`, si la tiene.
 - Cambiar un dato de un dataset obliga a revisar los valores esperados de todos los fixtures que lo usan.
 - Las fechas son relativas al día de la carga.
+
+## FX-12-01: gestión de combos
+
+Dataset `maestros`, con dos productos cargados.
+
+1. Como ADMIN, en **Catálogo → Combos**, crear un combo con 1 unidad de cada producto y 10 % de descuento. Antes de guardar, el formulario muestra precio de lista, descuento y precio final; el listado muestra los mismos importes.
+2. Editarlo a importe fijo igual al precio de lista: se rechaza junto al campo **Importe**.
+3. Desactivarlo y volver a activarlo.
+4. Como CASHIER, el menú no muestra **Combos** y `/catalog/combos` no se abre.
+
+## FX-12-02: combos en la venta
+
+Dataset `ventas`, con un combo creado.
+
+1. Abrir una mesa y tocar dos veces el combo: queda un bloque de cantidad 2 con el total esperado, y **Agregar descuento** está deshabilitado.
+2. Tocar un producto del combo: aparece como línea suelta a precio de lista.
+3. Restar y sumar uno desde el bloque, y quitar el combo entero.
+4. En otra venta con un descuento aplicado, los combos están deshabilitados con su motivo.
+
+## FX-12-03: ticket con combos
+
+**Continúa FX-12-02.**
+
+1. Completar una venta con un combo de cantidad 2 y un producto suelto, y abrir **Ticket**: el combo encabeza sus productos, sangrados, con su descuento; el producto suelto va después.
+2. Subtotal menos **Descuentos de combos** es el total.
+3. Imprimir: el papel coincide con la vista previa.
+
+## FX-12-04: combos en la carta pública
+
+Dataset `maestros`, con dos combos creados.
+
+1. Sin iniciar sesión, abrir `/menu`: los combos están arriba, en un carrusel, con su precio final, el de lista tachado y lo que se ahorra.
+2. En teléfono se desliza con el dedo; en PC, con las flechas si no entran todos.
+3. Sumar un combo a **Mi pedido**: figura con su precio final.
+4. Marcar no disponible un producto de un combo: el combo deja de verse.
+5. Crear un combo eligiendo una imagen: la carta la muestra en lugar de las de sus productos. Al quitarla, vuelven las de los productos.

@@ -53,7 +53,7 @@ internal static class AuthEndpoints
             .WithSummary("Pide el enlace de recuperación")
             .WithDescription(
                 "Acceso anónimo. Responde 202 siempre: si el correo es de un usuario activo, recibe un enlace "
-                + "que vence en 1 hora y sirve una sola vez.")
+                + "que vence en 1 hora y sirve una sola vez, como mucho uno cada 5 minutos por cuenta.")
             .ProducesValidationProblem();
 
         auth.MapPost("/reset-password", ResetPasswordAsync)
