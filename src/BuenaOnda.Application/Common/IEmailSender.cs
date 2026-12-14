@@ -13,4 +13,4 @@ public interface IEmailSender
 }
 
 /// <summary>Correo en texto plano.</summary>
-public sealed record EmailMessage(string To, string Subject, string Body);
+public sealed record EmailMessage(string To, string Subject, string Body, string? FromName = null);
