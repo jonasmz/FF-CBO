@@ -190,3 +190,11 @@ Dataset `ventas`, con un combo creado.
 2. Tocar un producto del combo: aparece como línea suelta a precio de lista.
 3. Restar y sumar uno desde el bloque, y quitar el combo entero.
 4. En otra venta con un descuento aplicado, los combos están deshabilitados con su motivo.
+
+## FX-12-03: ticket con combos
+
+**Continúa FX-12-02.**
+
+1. Completar una venta con un combo de cantidad 2 y un producto suelto, y abrir **Ticket**: el combo encabeza sus productos, sangrados, con su descuento; el producto suelto va después.
+2. Subtotal menos **Descuentos de combos** es el total.
+3. Imprimir: el papel coincide con la vista previa.
