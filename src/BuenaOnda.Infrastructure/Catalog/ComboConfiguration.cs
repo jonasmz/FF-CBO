@@ -33,6 +33,7 @@ internal sealed class ComboConfiguration : IEntityTypeConfiguration<Combo>
             .HasMaxLength(20);
         builder.Property(combo => combo.DiscountValue).HasPrecision(ValuePrecision, Money.Decimals);
         builder.Property(combo => combo.IsActive).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(combo => combo.ImageUpdatedAt);
         builder.Property(combo => combo.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         builder.Property(combo => combo.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         // Columna de sistema xmin: no agrega nada a la tabla.

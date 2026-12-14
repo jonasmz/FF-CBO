@@ -30,6 +30,8 @@ export interface Combo {
     updatedAt: string;
     /** Se envía al editar. */
     version: string;
+    /** Imagen propia; `null` si no tiene. */
+    imageUrl: string | null;
 }
 
 export type ComboData = Pick<Combo, 'name' | 'description' | 'discountType' | 'discountValue'> & {
@@ -55,6 +57,19 @@ export class CombosApi {
 
     create(data: ComboData): Observable<Combo> {
         return this.api.post<Combo>('/combos', data);
+    }
+
+    /** Carga o reemplaza la imagen (JPEG, PNG o WebP, hasta 2 MB). */
+    setImage(id: number, file: File): Observable<Combo> {
+        const body = new FormData();
+
+        body.append('file', file);
+
+        return this.api.put<Combo>(`/combos/${id}/image`, body);
+    }
+
+    removeImage(id: number): Observable<Combo> {
+        return this.api.delete<Combo>(`/combos/${id}/image`);
     }
 
     /** Reemplaza los datos, los productos y el estado. */

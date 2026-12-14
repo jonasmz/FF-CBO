@@ -38,6 +38,16 @@ public class ComboSaleTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOn
         var shown = (await visitor.GetFromJsonAsync<JsonElement>("/api/v1/public/combos", cancellationToken))[0];
         Assert.Equal((13.35m, 11.35m), (
             shown.GetProperty("listPrice").GetDecimal(), shown.GetProperty("finalPrice").GetDecimal()));
+        // Su imagen propia la ve la carta.
+        using var form = new MultipartFormDataContent
+        {
+            { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "file", "combo.png" },
+        };
+        await ReadAsync(await admin.PutAsync($"/api/v1/combos/{comboId}/image", form, cancellationToken));
+        var imageUrl = (await visitor.GetFromJsonAsync<JsonElement>("/api/v1/public/combos", cancellationToken))[0]
+            .GetProperty("imageUrl").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(imageUrl, cancellationToken)).StatusCode);
+
         await ReadAsync(await admin.PutAsJsonAsync(
             $"/api/v1/menu-items/{friesId}/availability", new { isAvailable = false }, cancellationToken));
         Assert.Empty((await visitor.GetFromJsonAsync<JsonElement>("/api/v1/public/combos", cancellationToken))

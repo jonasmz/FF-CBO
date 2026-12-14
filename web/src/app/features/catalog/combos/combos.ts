@@ -72,7 +72,7 @@ import { Combo, CombosApi } from './combos-api';
         </div>
 
         @if (editing(); as dialog) {
-            <app-combo-dialog [combo]="dialog.combo" (saved)="onSaved(dialog.combo, $event)" (outdated)="close(true)" (closed)="close(false)" />
+            <app-combo-dialog [combo]="dialog.combo" (saved)="onSaved(dialog.combo, $event)" (outdated)="close(true)" (imageChanged)="imageDirty = true" (closed)="close(imageDirty)" />
         }`
 })
 export class Combos {
@@ -88,7 +88,11 @@ export class Combos {
     /** `null` con el diálogo cerrado; `combo: null` para un alta. */
     protected readonly editing = signal<{ combo: Combo | null } | null>(null);
 
+    /** Se guardó una imagen con el diálogo abierto. */
+    protected imageDirty = false;
+
     protected open(combo: Combo | null): void {
+        this.imageDirty = false;
         this.editing.set({ combo });
     }
 

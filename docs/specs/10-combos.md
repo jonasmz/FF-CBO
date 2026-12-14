@@ -10,7 +10,7 @@ Vender varios productos juntos con un descuento propio: el combo agrega sus prod
 ## Alcance
 
 Incluye la gestión de combos, su uso en la venta y su efecto en anulaciones, cortesías y reintegros.
-No incluye combos con opciones a elegir (por ejemplo, "gaseosa a elección"), vigencia por fechas o días ni imagen propia. La carta pública muestra los que se ofrecen.
+No incluye combos con opciones a elegir (por ejemplo, "gaseosa a elección"), vigencia por fechas o días. La carta pública muestra los que se ofrecen.
 
 ## Reglas de negocio
 
@@ -69,6 +69,7 @@ Completar no cambia: el asiento es por el total de la venta y el consumo de stoc
 ## Persistencia
 
 - `combos`: `id`, `name`, `description`, `discount_type`, `discount_value`, `is_active`, `created_at`, `updated_at`, versión.
+- `combo_images`: `combo_id`, `content_type`, `content`; `combos.image_updated_at` indica si tiene.
 - `combo_items`: `combo_id`, `menu_item_id`, `quantity NUMERIC(12,3)`; clave `(combo_id, menu_item_id)`; productos con `ON DELETE RESTRICT`.
 - `sale_combos`: `id`, `sale_id`, `combo_id`, `combo_name`, `quantity INTEGER > 0`, `discount_type`, `discount_value`, `discount_amount NUMERIC(12,2)`, `created_at`; índice por venta.
 - `sale_items.sale_combo_id`: nulo o el combo de la misma venta; se elimina con él.
@@ -77,6 +78,8 @@ Completar no cambia: el asiento es por el total de la venta y el consumo de stoc
 
 | Método y ruta | Acceso |
 |---|---|
+| `PUT`, `DELETE /api/v1/combos/{id}/image` | ADMIN. Imagen propia: JPEG, PNG o WebP de hasta 2 MB, como la de un producto |
+| `GET /api/v1/public/combos/{id}/image` | Anónimo |
 | `GET /api/v1/public/combos` | Anónimo: solo los que se ofrecen, con nombre, descripción, precio de lista, precio final y productos con su imagen |
 | `GET /api/v1/combos`, `GET /api/v1/combos/{id}` | ADMIN, CASHIER |
 | `POST /api/v1/combos`, `PUT /api/v1/combos/{id}` | ADMIN |

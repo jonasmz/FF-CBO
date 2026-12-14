@@ -48,6 +48,9 @@ public sealed class Combo : Entity<long>
 
     public bool IsActive { get; private set; }
 
+    /// <summary>Cuándo se cargó la imagen propia; sin valor si no tiene.</summary>
+    public DateTimeOffset? ImageUpdatedAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -172,6 +175,26 @@ public sealed class Combo : Entity<long>
         DiscountValue = newValue;
         IsActive = isActive;
         ReplaceItems(quantities);
+        UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>Registra que se cargó (o reemplazó) la imagen del combo.</summary>
+    public void SetImage(DateTimeOffset now)
+    {
+        ImageUpdatedAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Registra que se quitó la imagen. Devuelve <c>false</c> si no tenía.</summary>
+    public bool ClearImage(DateTimeOffset now)
+    {
+        if (ImageUpdatedAt is null)
+        {
+            return false;
+        }
+
+        ImageUpdatedAt = null;
         UpdatedAt = now;
         return true;
     }

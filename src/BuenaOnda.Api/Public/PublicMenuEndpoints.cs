@@ -32,6 +32,13 @@ internal static class PublicMenuEndpoints
                 "Sin autenticación. Solo combos activos con todos sus productos ofrecidos, ordenados por nombre, "
                 + "con su precio de lista y su precio final.");
 
+        group.MapGet("/combos/{id:long}/image", GetComboImageAsync)
+            .WithName("GetPublicComboImage")
+            .WithSummary("Imagen de un combo")
+            .WithDescription("Sin autenticación. La URL incluye la versión (v): se puede guardar en caché por un año.")
+            .Produces(StatusCodes.Status200OK, contentType: "image/jpeg")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapGet("/menu-items/{id:long}/image", GetImageAsync)
             .WithName("GetPublicMenuItemImage")
             .WithSummary("Imagen ilustrativa de un producto")
@@ -59,11 +66,26 @@ internal static class PublicMenuEndpoints
     {
         var image = await queries.FindImageAsync(id, cancellationToken);
 
-        if (image is null)
-        {
-            return BuenaOnda.Domain.Catalog.CatalogErrors.MenuItemImageNotFound.ToProblem();
-        }
+        return image is null
+            ? BuenaOnda.Domain.Catalog.CatalogErrors.MenuItemImageNotFound.ToProblem()
+            : ImageFile(image, context);
+    }
 
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> GetComboImageAsync(
+        long id,
+        PublicMenuQueries queries,
+        HttpContext context,
+        CancellationToken cancellationToken)
+    {
+        var image = await queries.FindComboImageAsync(id, cancellationToken);
+
+        return image is null
+            ? BuenaOnda.Domain.Catalog.CatalogErrors.ComboImageNotFound.ToProblem()
+            : ImageFile(image, context);
+    }
+
+    private static FileContentHttpResult ImageFile(MenuItemImage image, HttpContext context)
+    {
         context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
 

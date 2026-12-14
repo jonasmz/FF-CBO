@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<CategoryQueries>();
         services.AddScoped<PublicMenuQueries>();
         services.AddScoped<MenuItemImages>();
+        services.AddScoped<ComboImages>();
         services.AddScoped<CreateCategory>();
         services.AddScoped<UpdateCategory>();
         services.AddScoped<MenuItemQueries>();

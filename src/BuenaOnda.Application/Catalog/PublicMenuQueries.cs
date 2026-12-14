@@ -18,7 +18,8 @@ public sealed record PublicCombo(
     string? Description,
     decimal ListPrice,
     decimal FinalPrice,
-    IReadOnlyList<PublicComboItem> Items);
+    IReadOnlyList<PublicComboItem> Items,
+    DateTimeOffset? ImageUpdatedAt);
 
 /// <summary>
 /// Catálogo de lectura abierta: solo categorías activas, y productos y combos que se ofrecen. No expone SKU,
@@ -28,8 +29,13 @@ public sealed class PublicMenuQueries(
     IMenuItemRepository menuItems,
     ICategoryRepository categories,
     IMenuItemImageStore images,
-    IComboRepository combos)
+    IComboRepository combos,
+    IComboImageStore comboImages)
 {
+    /// <summary>Imagen propia de un combo; <c>null</c> si no tiene.</summary>
+    public Task<MenuItemImage?> FindComboImageAsync(long id, CancellationToken cancellationToken = default) =>
+        comboImages.FindAsync(id, cancellationToken);
+
     /// <summary>Todos los combos que se ofrecen, por nombre.</summary>
     public async Task<IReadOnlyList<PublicCombo>> ListCombosAsync(CancellationToken cancellationToken = default)
     {
@@ -59,7 +65,8 @@ public sealed class PublicMenuQueries(
             details.Description,
             details.ListPrice,
             details.FinalPrice,
-            [.. details.Items.Select(item => new PublicComboItem(item.MenuItemId, item.Name, item.Quantity, images[item.MenuItemId]))]);
+            [.. details.Items.Select(item => new PublicComboItem(item.MenuItemId, item.Name, item.Quantity, images[item.MenuItemId]))],
+            details.ImageUpdatedAt);
     }
 
     public async Task<IReadOnlyList<PublicCategory>> ListCategoriesAsync(

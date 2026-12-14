@@ -26,12 +26,23 @@ public sealed record PublicComboResponse(
     string? Description,
     decimal ListPrice,
     decimal FinalPrice,
-    IReadOnlyList<PublicComboItemResponse> Items)
+    IReadOnlyList<PublicComboItemResponse> Items,
+    string? ImageUrl)
 {
     internal static PublicComboResponse From(PublicCombo combo) => new(
         combo.Id, combo.Name, combo.Description, combo.ListPrice, combo.FinalPrice,
         [.. combo.Items.Select(item => new PublicComboItemResponse(
-            item.Name, item.Quantity, MenuItemImageUrl.For(item.MenuItemId, item.ImageUpdatedAt)))]);
+            item.Name, item.Quantity, MenuItemImageUrl.For(item.MenuItemId, item.ImageUpdatedAt)))],
+        ComboImageUrl.For(combo.Id, combo.ImageUpdatedAt));
+}
+
+internal static class ComboImageUrl
+{
+    /// <summary>URL versionada, como la de los productos.</summary>
+    public static string? For(long comboId, DateTimeOffset? imageUpdatedAt) =>
+        imageUpdatedAt is { } version
+            ? $"/api/v1/public/combos/{comboId}/image?v={version.ToUnixTimeMilliseconds()}"
+            : null;
 }
 
 internal static class MenuItemImageUrl

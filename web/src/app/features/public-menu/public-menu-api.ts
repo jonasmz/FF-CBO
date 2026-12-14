@@ -24,6 +24,8 @@ export interface PublicCombo {
     description: string | null;
     listPrice: number;
     finalPrice: number;
+    /** Imagen propia; `null` si no tiene. */
+    imageUrl: string | null;
     items: { name: string; quantity: number; imageUrl: string | null }[];
 }
 

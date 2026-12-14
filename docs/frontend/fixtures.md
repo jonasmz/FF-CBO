@@ -207,3 +207,4 @@ Dataset `maestros`, con dos combos creados.
 2. En teléfono se desliza con el dedo; en PC, con las flechas si no entran todos.
 3. Sumar un combo a **Mi pedido**: figura con su precio final.
 4. Marcar no disponible un producto de un combo: el combo deja de verse.
+5. Crear un combo eligiendo una imagen: la carta la muestra en lugar de las de sus productos. Al quitarla, vuelven las de los productos.
