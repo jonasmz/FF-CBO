@@ -15,6 +15,8 @@ MEGA_DIR="/buena-onda-backups"
 KEEP_DAILY=30
 KEEP_WEEKLY=12
 KEEP_MONTHLY=12
+# Subir o no las imágenes de Docker de cada versión.
+UPLOAD_IMAGES=true
 KEEP_IMAGES=2
 KEEP_LOCAL=7
 # Archivo de variables de Compose.
@@ -125,6 +127,7 @@ rotate() {
 }
 
 step="comprobación de requisitos"
+[[ "$UPLOAD_IMAGES" == true || "$UPLOAD_IMAGES" == false ]] || { say "UPLOAD_IMAGES debe ser true o false." >&2; exit 2; }
 [[ "$AGE_RECIPIENT" == age1* ]] || { say "Falta AGE_RECIPIENT en backup.conf." >&2; exit 2; }
 for command in age mega-put mega-get mega-ls mega-rm mega-mkdir mega-whoami flock; do
     command -v "$command" > /dev/null || { say "Falta el programa $command." >&2; exit 2; }
@@ -174,17 +177,19 @@ step="rotación local"
 find backups/nightly -maxdepth 1 -name 'buena-onda-*.dump' | sort | head -n "-$KEEP_LOCAL" | xargs -r rm -f
 
 # Las imágenes de cada versión, una sola vez: permiten recuperar sin volver a compilar.
-step="copia de las imágenes"
-images_dir="$MEGA_DIR/imagenes"
-ensure_folder "$images_dir"
-if ! remote_files "$images_dir" '\.tar\.gz\.age$' | grep -q -- "-$version\.tar\.gz\.age$"; then
-    images="$work/imagenes-$stamp-$version.tar.gz.age"
-    docker save "buena-onda-api:$version" "buena-onda-web:$version" "buena-onda-migrations:$version" |
-        gzip | age -r "$AGE_RECIPIENT" -o "$images"
-    upload "$images" "$images_dir"
-    say "Imágenes de la versión $version subidas."
-    step="rotación de las imágenes"
-    rotate "$images_dir" "$KEEP_IMAGES" '^imagenes-[0-9]{8}T[0-9]{6}Z-.*\.tar\.gz\.age$'
+if [ "$UPLOAD_IMAGES" = true ]; then
+    step="copia de las imágenes"
+    images_dir="$MEGA_DIR/imagenes"
+    ensure_folder "$images_dir"
+    if ! remote_files "$images_dir" '\.tar\.gz\.age$' | grep -q -- "-$version\.tar\.gz\.age$"; then
+        images="$work/imagenes-$stamp-$version.tar.gz.age"
+        docker save "buena-onda-api:$version" "buena-onda-web:$version" "buena-onda-migrations:$version" |
+            gzip | age -r "$AGE_RECIPIENT" -o "$images"
+        upload "$images" "$images_dir"
+        say "Imágenes de la versión $version subidas."
+        step="rotación de las imágenes"
+        rotate "$images_dir" "$KEEP_IMAGES" '^imagenes-[0-9]{8}T[0-9]{6}Z-.*\.tar\.gz\.age$'
+    fi
 fi
 
 say "Copia terminada."
