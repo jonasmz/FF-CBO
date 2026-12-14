@@ -24,5 +24,6 @@ internal static class PasswordResetEmail
 
             El enlace vence en {PasswordResetSettings.TokenLifetime.TotalMinutes} minutos y sirve una sola vez.
             Si no hizo este pedido, ignore el correo: su contraseña no cambia.
-            """);
+            """,
+            restaurantName);
 }

@@ -23,5 +23,6 @@ internal static class InvitationEmail
 
             El enlace vence en {PasswordResetSettings.TokenLifetime.TotalMinutes} minutos y sirve una sola vez.
             Si venció, pida otro con la opción para recuperar la contraseña.
-            """);
+            """,
+            restaurantName);
 }

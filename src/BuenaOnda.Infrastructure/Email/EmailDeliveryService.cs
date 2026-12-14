@@ -38,7 +38,9 @@ internal sealed class EmailDeliveryService(
         var settings = options.Value;
 
         using var mime = new MimeMessage();
-        mime.From.Add(MailboxAddress.Parse(settings.From));
+        var from = MailboxAddress.Parse(settings.From);
+        from.Name = message.FromName ?? from.Name;
+        mime.From.Add(from);
         mime.To.Add(MailboxAddress.Parse(message.To));
         mime.Subject = message.Subject;
         mime.Body = new TextPart("plain") { Text = message.Body };
