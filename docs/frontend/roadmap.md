@@ -120,7 +120,7 @@ Una etapa se marca cuando su [fixture](fixtures.md) pasa. **Verificación:** `Au
 | ☐ | F12 2: combos en la venta (implementada, falta FX-12-02) | FX-12-02 | `ventas` | Manual |
 | ☐ | F12 3: ticket (implementada, falta FX-12-03) | FX-12-03 | `ventas` | Manual |
 | ☐ | F12 4: combos en la carta pública (implementada, falta FX-12-04) | FX-12-04 | `maestros` | Manual |
-| ☐ | **F12 integrada en `main`** (`spec/f12-combos-web`) | | | |
+| ☑ | **F12 integrada en `main`** (`spec/f12-combos-web`) | | | |
 
 ## Decisiones
 

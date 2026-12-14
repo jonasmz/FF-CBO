@@ -131,7 +131,7 @@ Detalle en la [revisión de cierre](revision-cierre.md) y el [despliegue](despli
   - [x] Etapa 1: combos en el catálogo
   - [x] Etapa 2: combos en la venta
   - [x] Etapa 3: reversas y cierre
-  - [ ] Integrada en `main` (rama `spec/10-combos`)
+  - [x] Integrada en `main` (rama `spec/10-combos`)
 
 ## Decisiones pendientes antes de cada hito
 
