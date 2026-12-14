@@ -45,7 +45,7 @@ import { PublicMenuApi } from './public-menu-api';
         <main class="max-w-6xl mx-auto px-4 py-14">
             <!-- Si no hay combos o falla su lectura, la carta se muestra igual. -->
             @if (combos.hasValue() && combos.value().length > 0) {
-                <app-combo-carousel [combos]="combos.value()" class="mb-12 -mt-8" />
+                <app-combo-carousel [combos]="combos.value()" class="mb-10 -mt-8" />
             }
 
             <div class="text-center mb-8">
