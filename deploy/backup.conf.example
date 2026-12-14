@@ -6,6 +6,8 @@ AGE_RECIPIENT=""
 ALERT_EMAIL=""
 
 # Opcionales.
+# Subir las imágenes de Docker de cada versión (ocupan varios cientos de MB): true o false.
+# UPLOAD_IMAGES=true
 # MEGA_DIR="/buena-onda-backups"
 # KEEP_DAILY=30
 # KEEP_WEEKLY=12

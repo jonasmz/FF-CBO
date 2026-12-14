@@ -172,6 +172,8 @@ docker compose exec postgres sh -c 'dropdb -U "$POSTGRES_USER" NOMBRE'
 | `mensuales` | Día 1 | 12 |
 | `imagenes` | Al cambiar `APP_VERSION` | 2 |
 
+Las imágenes ocupan varios cientos de MB por versión. Con `UPLOAD_IMAGES=false` en `backup.conf` no se suben (las ya subidas se conservan); al recuperar habrá que compilar.
+
 En el servidor quedan las 7 últimas bases en `backups/nightly/`. La rotación es por cantidad y solo borra después de subir con éxito. Si algo falla, envía un correo con los datos SMTP de `.env`.
 
 Preparación, una sola vez:
