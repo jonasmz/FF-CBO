@@ -29,6 +29,7 @@ No incluye registro público, proveedores externos, doble factor ni passkeys.
 | RN-01-11 | Las respuestas de inicio de sesión y recuperación no revelan si el email existe |
 | RN-01-12 | El enlace de recuperación vence en 1 hora y deja de servir al cambiar la contraseña |
 | RN-01-13 | Siempre queda al menos un ADMIN activo |
+| RN-01-14 | Se envía como mucho un correo de recuperación por cuenta cada 5 minutos; la respuesta no cambia cuando se omite |
 
 Un access token ya emitido sigue siendo válido hasta vencer, incluso tras desactivar al usuario.
 
