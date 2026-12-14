@@ -79,6 +79,14 @@ fi
 
 mega() { timeout 3600 "$@"; }
 
+# MEGAcmd dibuja barras de progreso: su salida solo se muestra si la orden falla.
+transfer() {
+    mega "$@" > "$work/mega.log" 2>&1 < /dev/null || {
+        tr '\r' '\n' < "$work/mega.log" | grep -v TRANSFERRING | tail -5 >&2
+        return 1
+    }
+}
+
 # Archivos de una carpeta remota que siguen el patrón, del más antiguo al más nuevo.
 remote_files() {
     local listing
@@ -95,10 +103,10 @@ upload() {
     local file="$1" folder="$2" name
     name="$(basename "$file")"
     ensure_folder "$folder"
-    mega mega-put "$file" "$folder/" > /dev/null
+    transfer mega-put "$file" "$folder/"
     rm -rf "$work/check"
     mkdir "$work/check"
-    mega mega-get "$folder/$name" "$work/check/" > /dev/null
+    transfer mega-get "$folder/$name" "$work/check/"
     cmp -s "$file" "$work/check/$name"
     rm -rf "$work/check"
 }
