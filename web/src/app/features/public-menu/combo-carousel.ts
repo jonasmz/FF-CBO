@@ -43,7 +43,7 @@ import { PublicCombo } from './public-menu-api';
         <ul #track class="flex gap-4 overflow-x-auto snap-x snap-mandatory motion-safe:scroll-smooth list-none p-0 m-0" (scroll)="measure()">
             @for (combo of combos(); track combo.id) {
                 <li class="snap-start shrink-0 rounded-[18px] overflow-hidden bg-white dark:bg-[#221b18] flex flex-col" [class]="combos().length === 1 ? 'basis-full md:flex-row' : 'basis-[85%] md:basis-[calc(50%-0.5rem)]'">
-                    <div class="flex h-44 bg-gradient-to-br from-[#fde7d9] to-[#fbd3a4] dark:from-[#2b211c] dark:to-[#1c1613]" [class]="combos().length === 1 ? 'md:h-auto md:min-h-64 md:w-1/2' : ''">
+                    <div class="flex h-44 bg-gradient-to-br from-[#fde7d9] to-[#fbd3a4] dark:from-[#2b211c] dark:to-[#1c1613]" [class]="combos().length === 1 ? 'md:h-72 md:w-1/2 md:shrink-0' : ''">
                         @for (image of images(combo); track image.url) {
                             <img [src]="image.url" [alt]="image.name" width="640" height="480" class="flex-1 min-w-0 h-full object-cover" />
                         } @empty {
