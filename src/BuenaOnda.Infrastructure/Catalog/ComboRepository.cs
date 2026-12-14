@@ -75,10 +75,10 @@ internal sealed class ComboRepository(BuenaOndaDbContext dbContext) : IComboRepo
             from menuItem in dbContext.Set<MenuItem>().AsNoTracking()
             join category in dbContext.Set<Category>() on menuItem.CategoryId equals category.Id
             where ids.Contains(menuItem.Id)
-            select new { menuItem.Id, menuItem.Name, menuItem.Price, menuItem.IsAvailable, category.IsActive })
+            select new { menuItem.Id, menuItem.Name, menuItem.Price, menuItem.IsAvailable, menuItem.ImageUpdatedAt, category.IsActive })
             .ToDictionaryAsync(
                 row => row.Id,
-                row => new ComboProductListing(row.Id, row.Name, row.Price, row.IsAvailable && row.IsActive),
+                row => new ComboProductListing(row.Id, row.Name, row.Price, row.IsAvailable && row.IsActive, row.ImageUpdatedAt),
                 cancellationToken);
 
         return

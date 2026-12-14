@@ -31,7 +31,7 @@ La carta pública muestra los combos que se ofrecen (etapa 4).
 | RU-12-06 | Con un combo en la cuenta, **Aplicar descuento** se deshabilita con su motivo; con un descuento aplicado, los combos se deshabilitan con su motivo |
 | RU-12-07 | Anular, dar en cortesía o reintegrar sigue siendo por producto, también dentro del bloque (F06) |
 | RU-12-08 | El ticket agrupa los productos bajo el nombre del combo y muestra su descuento (F10) |
-| RU-12-09 | La carta pública muestra cada combo ofrecido con sus productos, el precio final y, tachado, el de lista |
+| RU-12-09 | La carta pública muestra los combos ofrecidos arriba de todo, en un carrusel destacado, con sus productos, el precio final, tachado el de lista y lo que se ahorra. Se pueden sumar a "Mi pedido" |
 
 ## Etapas
 

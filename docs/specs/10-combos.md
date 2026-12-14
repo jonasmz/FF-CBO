@@ -10,7 +10,7 @@ Vender varios productos juntos con un descuento propio: el combo agrega sus prod
 ## Alcance
 
 Incluye la gestión de combos, su uso en la venta y su efecto en anulaciones, cortesías y reintegros.
-No incluye combos con opciones a elegir (por ejemplo, "gaseosa a elección"), vigencia por fechas o días, imagen ni su publicación en la carta pública.
+No incluye combos con opciones a elegir (por ejemplo, "gaseosa a elección"), vigencia por fechas o días ni imagen propia. La carta pública muestra los que se ofrecen.
 
 ## Reglas de negocio
 
@@ -77,6 +77,7 @@ Completar no cambia: el asiento es por el total de la venta y el consumo de stoc
 
 | Método y ruta | Acceso |
 |---|---|
+| `GET /api/v1/public/combos` | Anónimo: solo los que se ofrecen, con nombre, descripción, precio de lista, precio final y productos con su imagen |
 | `GET /api/v1/combos`, `GET /api/v1/combos/{id}` | ADMIN, CASHIER |
 | `POST /api/v1/combos`, `PUT /api/v1/combos/{id}` | ADMIN |
 | `POST /api/v1/sales/{id}/combos` (`comboId`, `quantity`) | ADMIN, CASHIER |

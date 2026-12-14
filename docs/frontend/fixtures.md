@@ -198,3 +198,12 @@ Dataset `ventas`, con un combo creado.
 1. Completar una venta con un combo de cantidad 2 y un producto suelto, y abrir **Ticket**: el combo encabeza sus productos, sangrados, con su descuento; el producto suelto va después.
 2. Subtotal menos **Descuentos de combos** es el total.
 3. Imprimir: el papel coincide con la vista previa.
+
+## FX-12-04: combos en la carta pública
+
+Dataset `maestros`, con dos combos creados.
+
+1. Sin iniciar sesión, abrir `/menu`: los combos están arriba, en un carrusel, con su precio final, el de lista tachado y lo que se ahorra.
+2. En teléfono se desliza con el dedo; en PC, con las flechas si no entran todos.
+3. Sumar un combo a **Mi pedido**: figura con su precio final.
+4. Marcar no disponible un producto de un combo: el combo deja de verse.
