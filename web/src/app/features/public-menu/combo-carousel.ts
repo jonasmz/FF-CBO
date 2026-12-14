@@ -115,8 +115,12 @@ export class ComboCarousel {
         element.scrollBy({ left: direction * (card ? card.offsetWidth + 16 : element.clientWidth) });
     }
 
-    /** Las de sus productos, hasta tres. */
+    /** La propia del combo o, si no tiene, las de sus productos, hasta tres. */
     protected images(combo: PublicCombo): { url: string; name: string }[] {
+        if (combo.imageUrl) {
+            return [{ url: combo.imageUrl, name: combo.name }];
+        }
+
         return combo.items.flatMap((item) => (item.imageUrl ? [{ url: item.imageUrl, name: item.name }] : [])).slice(0, 3);
     }
 

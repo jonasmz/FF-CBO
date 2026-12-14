@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BuenaOnda.Api.Public;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Domain.Sales;
 
@@ -104,7 +105,8 @@ public sealed record ComboResponse(
     decimal FinalPrice,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string Version)
+    string Version,
+    string? ImageUrl)
 {
     internal static ComboResponse From(ComboDetails combo) => new(
         combo.Id,
@@ -120,5 +122,6 @@ public sealed record ComboResponse(
         combo.FinalPrice,
         combo.CreatedAt,
         combo.UpdatedAt,
-        combo.Version);
+        combo.Version,
+        ComboImageUrl.For(combo.Id, combo.ImageUpdatedAt));
 }

@@ -48,6 +48,14 @@ public static class CatalogErrors
         "menu_items.image_not_found",
         "El producto no tiene imagen.");
 
+    public static readonly DomainError InvalidComboImage = DomainError.Validation(
+        "combos.invalid_image",
+        "La imagen debe ser JPEG, PNG o WebP y no superar los 2 MB.");
+
+    public static readonly DomainError ComboImageNotFound = DomainError.NotFound(
+        "combos.image_not_found",
+        "El combo no tiene imagen.");
+
     public static readonly DomainError InvalidMenuItemSku = DomainError.Validation(
         "menu_items.invalid_sku",
         $"El SKU no puede superar los {MenuItem.SkuMaxLength} caracteres.");

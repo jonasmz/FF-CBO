@@ -28,7 +28,8 @@ public sealed record ComboDetails(
     decimal FinalPrice,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    string Version)
+    string Version,
+    DateTimeOffset? ImageUpdatedAt)
 {
     public static ComboDetails From(ComboListing listing)
     {
@@ -59,6 +60,7 @@ public sealed record ComboDetails(
             price.FinalPrice.Amount,
             combo.CreatedAt,
             combo.UpdatedAt,
-            combo.Version.ToString(CultureInfo.InvariantCulture));
+            combo.Version.ToString(CultureInfo.InvariantCulture),
+            combo.ImageUpdatedAt);
     }
 }

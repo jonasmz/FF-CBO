@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ButtonModule } from '@openng/optimus-ui/button';
@@ -6,7 +6,9 @@ import { InputNumberModule } from '@openng/optimus-ui/inputnumber';
 import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { SelectModule } from '@openng/optimus-ui/select';
 import { TextareaModule } from '@openng/optimus-ui/textarea';
-import { Observable, map, startWith } from 'rxjs';
+import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { ApiError } from '@/app/core/api/api-error';
+import { Notifier } from '@/app/core/notifications/notifier';
 import { EntityDialog } from '@/app/shared/entity-dialog/entity-dialog';
 import { FieldError } from '@/app/shared/field-error/field-error';
 import { MoneyPipe } from '@/app/shared/format/format.pipes';
@@ -122,12 +124,44 @@ function newRow(item?: ComboItem): Row {
                 <dt class="font-semibold">Precio final</dt>
                 <dd class="m-0 text-right font-semibold">{{ price()?.finalPrice != null ? (price()!.finalPrice! | money) : '—' }}</dd>
             </dl>
+
+            <div>
+                <span class="block font-medium mb-2">Imagen (opcional)</span>
+                <div class="flex items-center gap-4">
+                    @if (imageUrl(); as url) {
+                        <img [src]="url" alt="Imagen actual del combo" class="w-24 h-24 object-cover rounded-border" />
+                    } @else {
+                        <div class="w-24 h-24 rounded-border border border-surface flex items-center justify-center text-muted-color text-sm text-center">Sin imagen</div>
+                    }
+                    <div class="flex flex-col gap-2">
+                        <input #picker type="file" accept="image/jpeg,image/png,image/webp" class="hidden" aria-label="Elegir imagen" (change)="upload(picker)" />
+                        <p-button type="button" [label]="imageUrl() ? 'Cambiar imagen' : 'Cargar imagen'" icon="pi pi-upload" severity="secondary" [outlined]="true" [loading]="uploading()" [disabled]="uploading()" (onClick)="picker.click()" />
+                        @if (imageUrl()) {
+                            <p-button type="button" label="Quitar imagen" icon="pi pi-trash" severity="danger" [text]="true" [disabled]="uploading()" (onClick)="removeImage()" />
+                        }
+                    </div>
+                </div>
+                <small class="block mt-1 text-muted-color">JPEG, PNG o WebP de hasta 2 MB. {{ combo() ? 'Se guarda al elegirla.' : 'Se guarda al crear el combo.' }} Sin imagen, la carta muestra las de sus productos.</small>
+            </div>
         </div>
     </app-entity-dialog>`
 })
 export class ComboDialog implements OnInit {
     private readonly combos = inject(CombosApi);
     private readonly menuItems = inject(MenuItemsApi);
+    private readonly notifier = inject(Notifier);
+
+    /** La imagen se guarda al elegirla y cambia la versión del combo: se sigue la última. */
+    private readonly current = signal<Combo | null>(null);
+
+    /** En un alta, la imagen elegida espera a que exista el combo. La vista previa es `data:`, que admite la CSP. */
+    private readonly pending = signal<{ file: File; url: string } | null>(null);
+
+    protected readonly imageUrl = computed(() => this.pending()?.url ?? (this.current() ?? this.combo())?.imageUrl ?? null);
+    protected readonly uploading = signal(false);
+
+    /** La imagen ya quedó guardada: el listado cambió aunque no se guarde el formulario. */
+    readonly imageChanged = output<void>();
 
     /** `null` para un alta. */
     readonly combo = input<Combo | null>(null);
@@ -181,6 +215,8 @@ export class ComboDialog implements OnInit {
     ngOnInit(): void {
         const combo = this.combo();
 
+        this.current.set(combo);
+
         if (combo) {
             combo.items.forEach((item) => this.rows.push(newRow(item)));
             const { name, description, discountType, discountValue } = combo;
@@ -211,8 +247,75 @@ export class ComboDialog implements OnInit {
             discountValue: discountValue!,
             items: items.map((row) => ({ menuItemId: row.menuItemId!, quantity: row.quantity! }))
         };
-        const combo = this.combo();
+        const combo = this.current() ?? this.combo();
 
-        return combo ? this.combos.update(combo.id, { ...data, isActive: combo.isActive, version: combo.version }) : this.combos.create(data);
+        if (combo) {
+            return this.combos.update(combo.id, { ...data, isActive: combo.isActive, version: combo.version });
+        }
+
+        // El combo queda creado aunque falle la imagen: se avisa y se puede cargar al editarlo.
+        const image = this.pending()?.file;
+
+        return this.combos.create(data).pipe(
+            switchMap((created) =>
+                image
+                    ? this.combos.setImage(created.id, image).pipe(
+                          catchError((error: unknown) => {
+                              this.notifier.warn('Combo creado sin imagen', error instanceof ApiError ? error.message : 'Puede cargarla al editarlo.');
+                              return of(created);
+                          })
+                      )
+                    : of(created)
+            )
+        );
     };
+
+    protected upload(picker: HTMLInputElement): void {
+        const file = picker.files?.[0];
+        const combo = this.current();
+
+        picker.value = '';
+
+        if (!file) {
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            this.notifier.warn('Imagen demasiado grande', 'No puede superar los 2 MB.');
+            return;
+        }
+
+        if (combo) {
+            this.change(this.combos.setImage(combo.id, file));
+        } else {
+            const reader = new FileReader();
+            reader.onload = () => this.pending.set({ file, url: reader.result as string });
+            reader.readAsDataURL(file);
+        }
+    }
+
+    protected removeImage(): void {
+        const combo = this.current();
+
+        if (combo) {
+            this.change(this.combos.removeImage(combo.id));
+        } else {
+            this.pending.set(null);
+        }
+    }
+
+    private change(request: Observable<Combo>): void {
+        this.uploading.set(true);
+        request.subscribe({
+            next: (updated) => {
+                this.current.set(updated);
+                this.uploading.set(false);
+                this.imageChanged.emit();
+            },
+            error: (error: unknown) => {
+                this.uploading.set(false);
+                this.notifier.warn('No se pudo cambiar la imagen', error instanceof ApiError ? error.message : undefined);
+            }
+        });
+    }
 }

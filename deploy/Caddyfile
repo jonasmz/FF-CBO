@@ -49,12 +49,12 @@
 
 	@api path /api /api/* /health /health/*
 	handle @api {
-		# La imagen de un producto admite hasta 2 MB más el formulario; ningún otro cuerpo se acerca a 1 MB.
-		@menuItemImage path_regexp ^/api/v1/menu-items/[0-9]+/image$
+		# La imagen de un producto o combo admite hasta 2 MB más el formulario; ningún otro cuerpo se acerca a 1 MB.
+		@menuItemImage path_regexp ^/api/v1/(menu-items|combos)/[0-9]+/image$
 		request_body @menuItemImage {
 			max_size 3MB
 		}
-		@otherBodies not path_regexp ^/api/v1/menu-items/[0-9]+/image$
+		@otherBodies not path_regexp ^/api/v1/(menu-items|combos)/[0-9]+/image$
 		request_body @otherBodies {
 			max_size 1MB
 		}

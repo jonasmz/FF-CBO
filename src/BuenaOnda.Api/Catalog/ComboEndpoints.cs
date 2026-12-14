@@ -2,6 +2,8 @@ using BuenaOnda.Api.Common;
 using BuenaOnda.Api.Identity;
 using BuenaOnda.Application.Catalog;
 using BuenaOnda.Application.Common;
+using BuenaOnda.Domain.Catalog;
+using BuenaOnda.Domain.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BuenaOnda.Api.Catalog;
@@ -59,7 +61,58 @@ internal static class ComboEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        combos.MapPut("/{id:long}/image", SetImageAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .DisableAntiforgery()
+            .WithName("SetComboImage")
+            .WithSummary("Carga la imagen de un combo")
+            .WithDescription(
+                "Solo ADMIN. Cuerpo multipart/form-data con el campo file: JPEG, PNG o WebP de hasta 2 MB; el "
+                + "tipo se reconoce por el contenido. Reemplaza la imagen anterior. La muestra el catálogo "
+                + "público en imageUrl.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        combos.MapDelete("/{id:long}/image", RemoveImageAsync)
+            .RequireAuthorization(AuthorizationPolicies.AdminOnly)
+            .WithName("RemoveComboImage")
+            .WithSummary("Quita la imagen de un combo")
+            .WithDescription("Solo ADMIN. Repetirlo no produce cambios.")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static async Task<Results<Ok<ComboResponse>, ProblemHttpResult>> SetImageAsync(
+        long id,
+        IFormFile? file,
+        ComboImages images,
+        CancellationToken cancellationToken)
+    {
+        // Más de 2 MB no se lee: se descarta por el tamaño declarado.
+        if (file is null or { Length: 0 } or { Length: > MenuItemImages.MaxBytes })
+        {
+            return CatalogErrors.InvalidComboImage.ToProblem();
+        }
+
+        await using var stream = file.OpenReadStream();
+        using var buffer = new MemoryStream((int)file.Length);
+        await stream.CopyToAsync(buffer, cancellationToken);
+
+        return ToResponse(await images.SetAsync(id, buffer.ToArray(), cancellationToken));
+    }
+
+    private static async Task<Results<Ok<ComboResponse>, ProblemHttpResult>> RemoveImageAsync(
+        long id,
+        ComboImages images,
+        CancellationToken cancellationToken) =>
+        ToResponse(await images.RemoveAsync(id, cancellationToken));
+
+    private static Results<Ok<ComboResponse>, ProblemHttpResult> ToResponse(Result<ComboDetails> result) =>
+        result.IsSuccess
+            ? TypedResults.Ok(ComboResponse.From(result.Value))
+            : result.Error.ToProblem();
 
     private static async Task<Results<Ok<Page<ComboResponse>>, ProblemHttpResult>> ListAsync(
         bool? offeredOnly,
