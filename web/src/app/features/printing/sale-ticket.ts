@@ -2,7 +2,7 @@ import { TICKET_WIDTH, TicketLine, columns, rule, wrap } from '@/app/core/printi
 import { PaymentMethod } from '@/app/features/catalog/payment-methods/payment-methods-api';
 import { Adjustment } from '@/app/features/reversals/adjustments-api';
 import { Refund } from '@/app/features/reversals/refunds-api';
-import { Sale } from '@/app/features/sales/sales-api';
+import { Sale, SaleItem } from '@/app/features/sales/sales-api';
 import { formatDateTime, formatQuantity } from '@/app/shared/format/format';
 
 /** Todo lo que lleva el ticket de una venta (SPEC-F10). */
@@ -61,16 +61,30 @@ export function saleTicketLines(data: SaleTicketData): TicketLine[] {
     lines.push(...text(data.employeeName ? `${place} · Atendió: ${data.employeeName}` : place));
     divider();
 
-    for (const item of sale.items) {
-        lines.push(...row(`${formatQuantity(item.quantity)} x ${item.itemName}`, item.lineTotalAmount));
+    // Primero cada combo con sus productos y su descuento, después las líneas sueltas (RU-12-08).
+    const itemLines = (item: SaleItem, indent: string) => {
+        lines.push(...columns(`${formatQuantity(item.quantity)} x ${item.itemName}`, amount(item.lineTotalAmount), TICKET_WIDTH - indent.length).map((line) => ({ text: indent + line })));
 
         if (item.notes) {
-            lines.push(...wrap(`(${item.notes})`, TICKET_WIDTH - 4).map((note) => ({ text: `    ${note}` })));
+            lines.push(...wrap(`(${item.notes})`, TICKET_WIDTH - indent.length - 4).map((note) => ({ text: `${indent}    ${note}` })));
         }
+    };
+
+    for (const combo of sale.combos) {
+        lines.push(...text(`${formatQuantity(combo.quantity)} x ${combo.name}`, { bold: true }));
+        sale.items.filter((item) => item.saleComboId === combo.saleComboId).forEach((item) => itemLines(item, '  '));
+        lines.push(...columns('Descuento del combo', amount(-combo.discountAmount), TICKET_WIDTH - 2).map((line) => ({ text: `  ${line}` })));
     }
+
+    sale.items.filter((item) => item.saleComboId === null).forEach((item) => itemLines(item, ''));
 
     divider();
     lines.push(...row('Subtotal', sale.subtotalAmount));
+
+    // Con combos no hay otros descuentos: la suma de los suyos es el descuento de la venta.
+    if (sale.combos.length > 0) {
+        lines.push(...row('Descuentos de combos', -sale.discountAmount));
+    }
 
     for (const discount of sale.discounts) {
         lines.push(...row(`Descuento ${discount.name}`, -discount.appliedAmount));

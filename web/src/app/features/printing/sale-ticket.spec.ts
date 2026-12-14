@@ -78,6 +78,25 @@ describe('ticket de venta', () => {
         expect(lines.some((line) => line.startsWith('Saldo pendiente'))).toBe(false);
     });
 
+    it('agrupa los productos de un combo y muestra su descuento', () => {
+        const withCombo: Sale = {
+            ...sale,
+            discountAmount: 1200,
+            discounts: [],
+            combos: [{ saleComboId: 7, comboId: 1, name: 'Combo simple', quantity: 2, listAmount: 12000, discountAmount: 1200, totalAmount: 10800 }],
+            items: [{ ...sale.items[0], notes: null, saleComboId: 7 }, sale.items[1]]
+        };
+        const lines = saleTicketLines({ ...data, sale: withCombo }).map((line) => line.text);
+        const header = lines.indexOf('2 x Combo simple');
+        const discount = lines.findIndex((line) => /^  Descuento del combo +-1\.200,00$/.test(line));
+
+        expect(lines[header + 1].startsWith('  2 x Hamburguesa')).toBe(true);
+        expect(discount).toBeGreaterThan(header);
+        expect(lines[discount + 1]).toBe(row('1 x Gaseosa lata', '1.500,00'));
+        expect(lines).toContain(row('Descuentos de combos', '-1.200,00'));
+        expect(lines.every((line) => line.length <= TICKET_WIDTH)).toBe(true);
+    });
+
     it('lleva la fecha de completada en la zona del restaurante y la leyenda', () => {
         expect(lines).toContain(row('Venta N° 123', '03/12/2026 21:40:00'));
         expect(lines).toContain('Mesa 4 · Atendió: Juan Pérez');
