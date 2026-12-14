@@ -18,6 +18,15 @@ export interface PublicMenuItem {
     imageUrl: string | null;
 }
 
+export interface PublicCombo {
+    id: number;
+    name: string;
+    description: string | null;
+    listPrice: number;
+    finalPrice: number;
+    items: { name: string; quantity: number; imageUrl: string | null }[];
+}
+
 /** Lectura del catálogo público. No hay ninguna operación de pedidos: el carrito es solo del navegador. */
 @Injectable({ providedIn: 'root' })
 export class PublicMenuApi {
@@ -25,6 +34,10 @@ export class PublicMenuApi {
 
     categories(): Observable<PublicCategory[]> {
         return this.api.get<PublicCategory[]>('/public/categories');
+    }
+
+    combos(): Observable<PublicCombo[]> {
+        return this.api.get<PublicCombo[]>('/public/combos');
     }
 
     items(categoryId: number | null, search: string): Observable<PublicMenuItem[]> {

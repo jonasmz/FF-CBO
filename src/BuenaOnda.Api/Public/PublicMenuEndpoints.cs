@@ -25,6 +25,13 @@ internal static class PublicMenuEndpoints
             .WithSummary("Lista las categorías activas")
             .WithDescription("Sin autenticación. Solo categorías activas, ordenadas por nombre.");
 
+        group.MapGet("/combos", ListCombosAsync)
+            .WithName("ListPublicCombos")
+            .WithSummary("Lista los combos que se ofrecen")
+            .WithDescription(
+                "Sin autenticación. Solo combos activos con todos sus productos ofrecidos, ordenados por nombre, "
+                + "con su precio de lista y su precio final.");
+
         group.MapGet("/menu-items/{id:long}/image", GetImageAsync)
             .WithName("GetPublicMenuItemImage")
             .WithSummary("Imagen ilustrativa de un producto")
@@ -67,6 +74,15 @@ internal static class PublicMenuEndpoints
         PublicMenuQueries queries,
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await queries.ListCategoriesAsync(cancellationToken));
+
+    private static async Task<Ok<IReadOnlyList<PublicComboResponse>>> ListCombosAsync(
+        PublicMenuQueries queries,
+        CancellationToken cancellationToken)
+    {
+        var combos = await queries.ListCombosAsync(cancellationToken);
+
+        return TypedResults.Ok<IReadOnlyList<PublicComboResponse>>([.. combos.Select(PublicComboResponse.From)]);
+    }
 
     private static async Task<Results<Ok<Page<PublicMenuItemResponse>>, ProblemHttpResult>> ListItemsAsync(
         long? categoryId,

@@ -33,6 +33,18 @@ public class ComboSaleTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOn
                 discountValue = 15m,
                 items = new[] { new { menuItemId = burgerId, quantity = 1m }, new { menuItemId = friesId, quantity = 1m } },
             });
+        // La carta pública lo muestra sin sesión (15 % de 13,35 = 2,00) mientras sus productos se ofrezcan.
+        using var visitor = factory.CreateClient();
+        var shown = (await visitor.GetFromJsonAsync<JsonElement>("/api/v1/public/combos", cancellationToken))[0];
+        Assert.Equal((13.35m, 11.35m), (
+            shown.GetProperty("listPrice").GetDecimal(), shown.GetProperty("finalPrice").GetDecimal()));
+        await ReadAsync(await admin.PutAsJsonAsync(
+            $"/api/v1/menu-items/{friesId}/availability", new { isAvailable = false }, cancellationToken));
+        Assert.Empty((await visitor.GetFromJsonAsync<JsonElement>("/api/v1/public/combos", cancellationToken))
+            .EnumerateArray());
+        await ReadAsync(await admin.PutAsJsonAsync(
+            $"/api/v1/menu-items/{friesId}/availability", new { isAvailable = true }, cancellationToken));
+
         var discountId = await CreateAsync(
             "/api/v1/discounts", new { name = "Combo diez", discountType = "PERCENTAGE", value = 10m });
         var saleId = await CreateAsync("/api/v1/sales", new { saleType = "DIRECT" });
