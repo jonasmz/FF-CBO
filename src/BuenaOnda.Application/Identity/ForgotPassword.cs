@@ -1,3 +1,4 @@
+using BuenaOnda.Application.Administration;
 using BuenaOnda.Application.Common;
 
 namespace BuenaOnda.Application.Identity;
@@ -8,7 +9,8 @@ namespace BuenaOnda.Application.Identity;
 public sealed class ForgotPassword(
     IIdentityService identity,
     IEmailSender emailSender,
-    PasswordResetSettings settings)
+    PasswordResetSettings settings,
+    IRestaurantSettingsRepository restaurant)
 {
     /// <remarks>No informa si el correo corresponde a una cuenta.</remarks>
     public async Task ExecuteAsync(string email, CancellationToken cancellationToken = default)
@@ -17,7 +19,8 @@ public sealed class ForgotPassword(
 
         if (request is not null)
         {
-            await emailSender.SendAsync(PasswordResetEmail.Create(request, settings), cancellationToken);
+            var name = (await restaurant.GetAsync(cancellationToken)).Name;
+            await emailSender.SendAsync(PasswordResetEmail.Create(request, settings, name), cancellationToken);
         }
     }
 }

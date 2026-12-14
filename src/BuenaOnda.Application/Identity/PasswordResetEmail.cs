@@ -7,14 +7,17 @@ namespace BuenaOnda.Application.Identity;
 /// </summary>
 internal static class PasswordResetEmail
 {
-    public static EmailMessage Create(PasswordResetRequest request, PasswordResetSettings settings) =>
+    public static EmailMessage Create(
+        PasswordResetRequest request,
+        PasswordResetSettings settings,
+        string restaurantName) =>
         new(
             request.Email,
-            "Buena Onda: definir una contraseña nueva",
+            $"{restaurantName}: definir una contraseña nueva",
             $"""
             Hola:
 
-            Recibimos un pedido para definir una contraseña nueva en su cuenta de Buena Onda.
+            Recibimos un pedido para definir una contraseña nueva en su cuenta de {restaurantName}.
             Abra este enlace para continuar:
 
             {settings.LinkFor(request)}
