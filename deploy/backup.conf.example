@@ -1,0 +1,14 @@
+# Copiar como backup.conf (chmod 600) para backup-offsite.sh.
+
+# Clave pública de age (age-keygen). La privada se guarda fuera del servidor.
+AGE_RECIPIENT=""
+# Dirección que recibe el aviso cuando una copia falla.
+ALERT_EMAIL=""
+
+# Opcionales.
+# MEGA_DIR="/buena-onda-backups"
+# KEEP_DAILY=30
+# KEEP_WEEKLY=12
+# KEEP_MONTHLY=12
+# KEEP_IMAGES=2
+# KEEP_LOCAL=7
