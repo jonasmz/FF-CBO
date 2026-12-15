@@ -154,12 +154,59 @@ Programar la copia diaria, por ejemplo con `crontab -e`:
 0 4 * * * /opt/cbo-app/deploy/backup.sh >> /opt/cbo-app/deploy/backups/backup.log 2>&1
 ```
 
-- Los scripts no cifran las copias, no las envían a otro equipo ni eliminan las antiguas: copiarlas fuera del servidor y definir cuánto conservarlas.
+- `backup.sh` no cifra las copias, no las envía a otro equipo ni elimina las antiguas. Para eso está `backup-offsite.sh` (ver [Copias fuera del servidor](#copias-fuera-del-servidor)), que la reemplaza en la tarea diaria.
 - `restore.sh` restaura primero en una base aparte; si la copia está dañada, la base en uso no cambia. Si está bien, detiene la API, intercambia las bases y la arranca. La anterior queda como `<base>_before_<fecha>` hasta que se elimine:
 
 ```sh
 docker compose exec postgres sh -c 'dropdb -U "$POSTGRES_USER" NOMBRE'
 ```
+
+### Copias fuera del servidor
+
+`backup-offsite.sh` arma una copia integral (base, `.env`, `secrets/` y versión), la cifra con [age](https://age-encryption.org), la sube a MEGA con [MEGAcmd](https://mega.io/cmd), comprueba lo subido y rota:
+
+| Grupo en MEGA | Cuándo | Se conservan |
+|---|---|---|
+| `diarias` | Cada ejecución | 30 |
+| `semanales` | Domingos | 12 |
+| `mensuales` | Día 1 | 12 |
+| `imagenes` | Al cambiar `APP_VERSION` | 2 |
+
+Las imágenes ocupan varios cientos de MB por versión. Con `UPLOAD_IMAGES=false` en `backup.conf` no se suben (las ya subidas se conservan); al recuperar habrá que compilar.
+
+En el servidor quedan las 7 últimas bases en `backups/nightly/`. La rotación es por cantidad y solo borra después de subir con éxito. Si algo falla, envía un correo con los datos SMTP de `.env`.
+
+Preparación, una sola vez:
+
+1. Instalar `age` (`sudo apt install age`) y MEGAcmd desde [mega.io/cmd](https://mega.io/cmd).
+2. En **otro equipo**, `age-keygen -o buena-onda-backup.key`. Guardar el archivo fuera del servidor y de MEGA: sin él las copias no se pueden abrir.
+3. `cp backup.conf.example backup.conf && chmod 600 backup.conf` y completar la clave pública (`age1...`) y el correo de aviso.
+4. Con el usuario que ejecutará la tarea: `mega-cmd` y, dentro, `login CORREO --auth-code=CODIGO` (pide la clave aparte). La sesión queda guardada.
+5. `./backup-offsite.sh --test-alert` y luego `./backup-offsite.sh`.
+6. Programarla con `crontab -e`:
+
+   ```
+   0 0 * * * /opt/cbo-app/deploy/backup-offsite.sh >> /opt/cbo-app/deploy/backups/offsite.log 2>&1
+   ```
+
+El aviso no cubre que la tarea no llegue a ejecutarse (servidor apagado, `cron` detenido): revisar de vez en cuando las fechas en MEGA.
+
+#### Restaurar desde MEGA
+
+Descargar la copia y abrirla en el equipo que tiene la clave privada:
+
+```sh
+mkdir copia && age -d -i buena-onda-backup.key buena-onda-FECHA.tar.age | tar -x -C copia
+(cd copia && sha256sum -c SHA256SUMS)
+```
+
+Contiene `base.dump`, `env` (es el `.env`), `secrets/` y `version.txt` (commit y versión). Seguir [Recuperar en un servidor nuevo](#recuperar-en-un-servidor-nuevo). Con las imágenes guardadas no hace falta compilar:
+
+```sh
+age -d -i buena-onda-backup.key imagenes-FECHA-VERSION.tar.gz.age | gunzip | docker load
+```
+
+Probar una restauración cada mes.
 
 ### Recuperar en un servidor nuevo
 
