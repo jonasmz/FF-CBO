@@ -14,12 +14,22 @@ public class SessionTests(BuenaOndaApiFactory factory) : IClassFixture<BuenaOnda
         using var client = factory.CreateClient();
         var credentials = new { email = factory.AdminEmail, password = factory.AdminPassword };
 
+        var rejected = await client.PostAsJsonAsync(
+            "/api/v1/auth/login", new { email = factory.AdminEmail, password = "incorrecta" }, cancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
+
         var first = await ReadTokensAsync(
             await client.PostAsJsonAsync("/api/v1/auth/login", credentials, cancellationToken));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", first.Access);
 
         var session = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me", cancellationToken);
         Assert.Equal("ADMIN", session.GetProperty("role").GetString());
+
+        // El intento fallido con el correo de una cuenta registrada queda a nombre de esa cuenta.
+        var failed = (await client.GetFromJsonAsync<JsonElement>(
+            "/api/v1/audit-events?eventType=identity.login_failed", cancellationToken)).GetProperty("items")[0];
+        Assert.Equal("USER", failed.GetProperty("actorType").GetString());
+        Assert.Equal(failed.GetProperty("userId").GetInt64(), failed.GetProperty("entityId").GetInt64());
 
         var second = await ReadTokensAsync(await RefreshAsync(first.Refresh));
         Assert.NotEqual(first.Refresh, second.Refresh);

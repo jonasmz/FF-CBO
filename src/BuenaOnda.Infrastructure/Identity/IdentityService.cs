@@ -23,23 +23,26 @@ internal sealed class IdentityService(
     {
         var user = await FindByEmailForUpdateAsync(email, cancellationToken);
 
+        var attempted = user is null ? (UserId?)null : new UserId(user.Id);
+
         if (user?.PasswordHash is null || await userManager.IsLockedOutAsync(user))
         {
             // Mismo costo que una comprobación real, para que el tiempo de respuesta no delate la cuenta.
             userManager.PasswordHasher.HashPassword(new AppUser(), password);
-            return new AuthenticationAttempt(null);
+            return new AuthenticationAttempt(null, AttemptedUserId: attempted);
         }
 
         if (!await userManager.CheckPasswordAsync(user, password))
         {
             return new AuthenticationAttempt(
                 null,
-                await RegisterFailedAttemptAsync(user) ? new UserId(user.Id) : null);
+                await RegisterFailedAttemptAsync(user) ? attempted : null,
+                attempted);
         }
 
         if (!user.IsActive)
         {
-            return new AuthenticationAttempt(null);
+            return new AuthenticationAttempt(null, AttemptedUserId: attempted);
         }
 
         user.AccessFailedCount = 0;
