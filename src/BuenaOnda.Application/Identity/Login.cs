@@ -30,11 +30,16 @@ public sealed class Login(
 
                 if (attempt.User is not { } user)
                 {
-                    // Sin usuario ni correo: el evento no revela si la cuenta existe.
-                    audit.Write(new AuditEntry(IdentityAudit.LoginFailed, IdentityAudit.UserEntity)
-                    {
-                        Actor = AuditActor.System,
-                    });
+                    // Con una cuenta registrada, el evento la identifica; nunca guarda lo que se escribió.
+                    audit.Write(attempt.AttemptedUserId is { } attempted
+                        ? IdentityAudit.OnUser(IdentityAudit.LoginFailed, attempted) with
+                        {
+                            Actor = AuditActor.User(attempted),
+                        }
+                        : new AuditEntry(IdentityAudit.LoginFailed, IdentityAudit.UserEntity)
+                        {
+                            Actor = AuditActor.System,
+                        });
 
                     if (attempt.LockedUserId is { } locked)
                     {

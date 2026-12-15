@@ -63,7 +63,11 @@ public interface IIdentityService
 /// <summary>Resultado de comprobar unas credenciales.</summary>
 /// <param name="User">Usuario identificado, o <c>null</c> si se rechazan.</param>
 /// <param name="LockedUserId">Cuenta que este intento dejó bloqueada, si lo hizo.</param>
-public sealed record AuthenticationAttempt(AuthenticatedUser? User, UserId? LockedUserId = null);
+/// <param name="AttemptedUserId">Cuenta registrada con el correo enviado, si existe y se rechaza el intento.</param>
+public sealed record AuthenticationAttempt(
+    AuthenticatedUser? User,
+    UserId? LockedUserId = null,
+    UserId? AttemptedUserId = null);
 
 /// <summary>Resultado de un cambio de contraseña.</summary>
 /// <param name="LockedAccount">Si este intento dejó bloqueada la cuenta.</param>

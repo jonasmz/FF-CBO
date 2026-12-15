@@ -21,7 +21,7 @@ Incluye escritura y consulta de eventos. No incluye reportes analíticos, export
 | RN-02-05 | Nunca se guardan contraseñas, hashes, tokens ni claves |
 | RN-02-06 | `event_type` usa el formato `modulo.accion` (`sales.completed`) |
 
-Los inicios de sesión fallidos se registran con actor `SYSTEM` y sin revelar si la cuenta existe.
+Los inicios de sesión fallidos se registran siempre; la respuesta no revela si la cuenta existe.
 
 ## Diseño
 
@@ -45,7 +45,7 @@ Todos refieren a la entidad `user`, salvo `identity.role_created` (`role`).
 | `identity.user_updated` | Cambio de correo o rol | ADMIN | Correo, rol y estado, antes y después |
 | `identity.user_activated`, `identity.user_deactivated` | Cambio de estado | ADMIN | Estado, antes y después |
 | `identity.logged_in` | Inicio de sesión | Usuario | Sesión |
-| `identity.login_failed` | Inicio de sesión rechazado | `SYSTEM` | Sin entidad ni datos |
+| `identity.login_failed` | Inicio de sesión rechazado | Usuario de la cuenta con ese correo, o `SYSTEM` si no existe | Entidad: esa cuenta; sin datos |
 | `identity.session_refreshed` | Renovación | Usuario | Sesión |
 | `identity.logged_out` | Cierre de sesión | Usuario | Sesión |
 | `identity.refresh_token_reused` | Uso de un token ya rotado | `SYSTEM` | Sesión |
@@ -58,7 +58,7 @@ Todos refieren a la entidad `user`, salvo `identity.role_created` (`role`).
 - La sesión se identifica con `metadata.sessionId`, la familia de refresh tokens; nunca con un token.
 - Las revocaciones que provoca un cambio de contraseña, rol o estado no agregan eventos: las explica el de la operación.
 - No generan evento las solicitudes que no cambian estado (pedir la recuperación, repetir un cierre de sesión o una edición sin cambios), salvo los inicios de sesión fallidos.
-- El inicio de sesión fallido no guarda el correo enviado: el registro no se puede borrar y ese campo puede contener datos sensibles.
+- El inicio de sesión fallido no guarda el correo enviado ni la contraseña: el registro no se puede borrar y ese campo puede contener datos sensibles. Si el correo pertenece a una cuenta, el evento la identifica por su id y la consulta muestra su correo.
 
 ## Persistencia
 
